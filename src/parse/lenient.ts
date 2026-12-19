@@ -7,6 +7,7 @@ import type {
   SvgText,
 } from "../ast";
 import {
+  replaceInvalidXmlChars,
   isNameStartChar,
   isXmlChar,
   isXmlWhitespace,
@@ -117,7 +118,10 @@ export function parseLenient(input: string): SvgDocument {
     );
   }
 
-  const scanner: Scanner = new Scanner(replaceInvalidChars(input));
+  // Characters not allowed in XML, lone surrogates included, become U+FFFD.
+  // The length stays the same, so offsets in errors still point into the
+  // input.
+  const scanner: Scanner = new Scanner(replaceInvalidXmlChars(input));
   if (scanner.peek() === 0xfeff) scanner.pos = 1;
 
   const state: State = {
@@ -152,33 +156,6 @@ export function parseLenient(input: string): SvgDocument {
     );
   }
   return state.document;
-}
-
-/**
- * Replaces characters not allowed in XML, lone surrogates included, with
- * U+FFFD. The length stays the same, so offsets in errors still point into
- * the input.
- */
-function replaceInvalidChars(input: string): string {
-  let result = "";
-  let chunkStart = 0;
-  let index = 0;
-  while (index < input.length) {
-    const char = input.charCodeAt(index);
-    if (char >= 0x20 && char < 0xd800) {
-      index++;
-      continue;
-    }
-    const code = input.codePointAt(index) ?? 0;
-    const size = code > 0xffff ? 2 : 1;
-    if (isXmlChar(code)) {
-      index += size;
-      continue;
-    }
-    result += `${input.slice(chunkStart, index)}\uFFFD`;
-    chunkStart = ++index;
-  }
-  return chunkStart === 0 ? input : result + input.slice(chunkStart);
 }
 
 /**

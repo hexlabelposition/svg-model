@@ -4,13 +4,13 @@ The measured results of svg-model: speed, bundle sizes and what the optimization
 
 ## Speed
 
-From the benchmark suite in [`scripts/benchmarks/`](../scripts/benchmarks/) (`bun run bench`), compared with svgson 5.3.1 and svg-parser 2.1.0 on Node.js 26.8.1, Linux, Intel Core i5-11400H. Each cell shows how many times more operations per second svg-model runs; below 1× means svg-model is slower.
+From the benchmark suite in [`scripts/benchmarks/`](../scripts/benchmarks/) (`bun run bench`), compared with svgson 5.3.1 and svg-parser 2.1.0 on Node.js 26.13.1, Linux, Intel Core i5-11400H. Each cell shows how many times more operations per second svg-model runs; below 1× means svg-model is slower.
 
 | Input                          | `parse` vs svg-parser | `parse` vs svgson | `stringify` vs svgson |
 | ------------------------------ | --------------------- | ----------------- | --------------------- |
-| Bootstrap Icons, 2,078 files   | 4.0×                  | 13.5×             | 0.8×                  |
-| Inkscape export, 4 KB          | 3.0×                  | 6.6×              | 1.5×                  |
-| Bootstrap Icons sprite, 1.1 MB | 3.7×                  | 13.4×             | 0.75×                 |
+| Bootstrap Icons, 2,078 files   | 5.4×                  | 18.7×             | 0.75×                 |
+| Inkscape export, 4 KB          | 3.5×                  | 7.0×              | 1.6×                  |
+| Bootstrap Icons sprite, 1.1 MB | 5.5×                  | 22.0×             | 0.8×                  |
 
 svg-parser has no serializer, and svgson's tree leaves out comments, DOCTYPE and whitespace-only text, so it has less to write. Numbers depend on the machine and the runtime: run the benchmarks to compare on yours.
 
@@ -25,9 +25,9 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | Export                     | Minified, kB | Gzipped, kB |
 | -------------------------- | ------------ | ----------- |
 | **Parse and stringify**    |              |             |
-| `parse`                    | 14.4         | 5.1         |
-| `parseLenient`             | 15.9         | 5.8         |
-| `stringify`                | 4.2          | 1.8         |
+| `parse`                    | 14.8         | 5.3         |
+| `parseLenient`             | 16.2         | 6.0         |
+| `stringify`                | 4.5          | 1.8         |
 | `SvgParseError`            | 0.3          | 0.2         |
 | **Tree**                   |              |             |
 | `getRoot`                  | 0.2          | 0.2         |

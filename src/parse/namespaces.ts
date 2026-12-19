@@ -22,6 +22,8 @@ export class Namespaces {
   }
 
   reset(mark: number): void {
+    // Most elements declare nothing: setting the length is not free.
+    if (this.prefixes.length === mark) return;
     this.prefixes.length = mark;
     this.uris.length = mark;
   }

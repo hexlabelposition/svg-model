@@ -12,7 +12,6 @@ export function readComment(scanner: Scanner): SvgComment {
   if (scanner.input.charCodeAt(end + 2) !== 0x3e) {
     scanner.fail("MALFORMED_XML", "'--' is not allowed in a comment", end);
   }
-  scanner.checkChars(start, end);
   scanner.pos = end + 3;
   return { type: "comment", value: scanner.slice(start, end) };
 }
@@ -42,7 +41,6 @@ export function readInstruction(scanner: Scanner): SvgInstruction {
   if (end === -1) {
     scanner.fail("MALFORMED_XML", "Unterminated processing instruction", start);
   }
-  scanner.checkChars(valueStart, end);
   scanner.pos = end + 2;
   return { type: "instruction", target, value: scanner.slice(valueStart, end) };
 }
@@ -56,7 +54,6 @@ export function readCData(scanner: Scanner): SvgCData {
   if (end === -1) {
     scanner.fail("MALFORMED_XML", "Unterminated CDATA section", scanner.pos);
   }
-  scanner.checkChars(start, end);
   scanner.pos = end + 3;
   return { type: "cdata", value: scanner.slice(start, end) };
 }

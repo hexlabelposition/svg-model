@@ -2,15 +2,57 @@ import { isXmlWhitespace, scanName, scanXmlChar } from "../shared";
 import { createParseError, type SvgParseErrorCode } from "./errors";
 
 /**
- * A cursor over the input with the low-level reading steps shared by all
- * parts of the parser.
+ * Strings the scanner finds with `next()`.
  */
+export type Search = "<" | "&" | "\t" | "\n" | "\r" | "]]>";
+
+/**
+ * The index of a search string in the cache of `Scanner.next()`.
+ */
+function slotOf(search: Search): number {
+  switch (search) {
+    case "<":
+      return 0;
+    case "&":
+      return 1;
+    case "\t":
+      return 2;
+    case "\n":
+      return 3;
+    case "\r":
+      return 4;
+    case "]]>":
+      return 5;
+  }
+}
+
 export class Scanner {
   readonly input: string;
   pos = 0;
+  /**
+   * The offset of the next occurrence of each search string found so far,
+   * by `slotOf()`.
+   */
+  private readonly nextIndex: number[] = [-1, -1, -1, -1, -1, -1];
 
   constructor(input: string) {
     this.input = input;
+  }
+
+  /**
+   * Returns the offset of the next `search` at or after `from`, or the input
+   * length if there is none. A search runs again only once `from` has moved
+   * past the previous result, so the input is scanned for each string at most
+   * once in total, with native `indexOf()`.
+   */
+  next(search: Search, from: number): number {
+    const slot = slotOf(search);
+    const cached = this.nextIndex[slot] ?? -1;
+    if (cached >= from) return cached;
+    const index = this.input.indexOf(search, from);
+    const result = index === -1 ? this.input.length : index;
+    this.nextIndex[slot] = result;
+    return result;
   }
 
   /**
@@ -88,7 +130,6 @@ export class Scanner {
     const start = this.pos + 1;
     const end = this.input.indexOf(quote === 0x22 ? '"' : "'", start);
     if (end === -1) this.fail("MALFORMED_XML", "Unterminated quoted value");
-    this.checkChars(start, end);
     this.pos = end + 1;
     return this.slice(start, end);
   }
@@ -103,17 +144,6 @@ export class Scanner {
     const char = this.input.charCodeAt(index);
     const hex = char.toString(16).toUpperCase().padStart(4, "0");
     return this.fail("MALFORMED_XML", `Invalid character U+${hex}`, index);
-  }
-
-  /**
-   * Checks that every character in `[start, end)` is allowed in XML.
-   */
-  checkChars(start: number, end: number): void {
-    let index = start;
-    while (index < end) {
-      const char = this.input.charCodeAt(index);
-      index = char >= 0x20 && char < 0xd800 ? index + 1 : this.checkChar(index);
-    }
   }
 
   /**

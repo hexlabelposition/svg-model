@@ -13,6 +13,35 @@ export function isXmlChar(code: number): boolean {
 }
 
 /**
+ * Matches a character not allowed in an XML 1.0 document. In Unicode mode a
+ * valid surrogate pair is one code point, so the surrogate range matches only
+ * lone surrogates. A native regular expression pass over a whole document is
+ * several times faster than checking every character in a loop.
+ */
+const INVALID_XML_CHARS =
+  // eslint-disable-next-line no-control-regex -- XML 1.0 forbids these controls.
+  /[\0-\x08\v\f\x0E-\x1F\uD800-\uDFFF\uFFFE\uFFFF]/gu;
+
+/**
+ * Returns the index of the first character not allowed in XML, or -1.
+ */
+export function findInvalidXmlChar(text: string): number {
+  INVALID_XML_CHARS.lastIndex = 0;
+  const match = INVALID_XML_CHARS.exec(text);
+  return match === null ? -1 : match.index;
+}
+
+/**
+ * Replaces every character not allowed in XML with U+FFFD. Each one is a
+ * single UTF-16 code unit, so the length stays the same.
+ */
+export function replaceInvalidXmlChars(text: string): string {
+  return findInvalidXmlChar(text) === -1
+    ? text
+    : text.replace(INVALID_XML_CHARS, "\uFFFD");
+}
+
+/**
  * Checks whether a code point is XML whitespace (`S`): space, tab, line feed
  * or carriage return.
  */
@@ -74,6 +103,37 @@ export function isNameChar(code: number): boolean {
  * `start` if no name starts there.
  */
 export function scanName(text: string, start: number): number {
+  // Fast path for ASCII names, which almost every SVG uses.
+  let index = start;
+  let char = text.charCodeAt(index);
+  if (!(
+    (char >= 0x61 && char <= 0x7a) ||
+    (char >= 0x41 && char <= 0x5a) ||
+    char === 0x5f ||
+    char === 0x3a
+  )) {
+    return char >= 0x80 ? scanUnicodeName(text, start) : start;
+  }
+  for (;;) {
+    char = text.charCodeAt(++index);
+    if (
+      (char >= 0x61 && char <= 0x7a) ||
+      (char >= 0x41 && char <= 0x5a) ||
+      (char >= 0x30 && char <= 0x3a) ||
+      char === 0x2d ||
+      char === 0x2e ||
+      char === 0x5f
+    ) {
+      continue;
+    }
+    return char >= 0x80 ? scanUnicodeName(text, start) : index;
+  }
+}
+
+/**
+ * Scans a name that contains a character outside ASCII.
+ */
+function scanUnicodeName(text: string, start: number): number {
   let index = start;
   let code = text.codePointAt(index);
   if (code === undefined || !isNameStartChar(code)) return start;

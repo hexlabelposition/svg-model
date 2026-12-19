@@ -12,6 +12,7 @@ import { MAX_DEPTH, MAX_INPUT_LENGTH } from "./limits";
 import { readCData, readComment, readInstruction } from "./markup";
 import { Namespaces } from "./namespaces";
 import { Scanner } from "./scanner";
+import { findInvalidXmlChar } from "../shared";
 
 interface OpenElement {
   element: SvgElement;
@@ -62,6 +63,10 @@ export function parse(input: string): SvgDocument {
       `Input is longer than ${String(MAX_INPUT_LENGTH)} characters`,
       MAX_INPUT_LENGTH,
     );
+  }
+  const invalid = findInvalidXmlChar(input);
+  if (invalid !== -1) {
+    scanner.checkChar(invalid);
   }
   if (input.charCodeAt(0) === 0xfeff) scanner.pos = 1;
 
@@ -198,49 +203,28 @@ function readDocumentWhitespace(scanner: Scanner): string {
  * Reads text inside an element up to the next `<`, decoding references.
  */
 function readText(scanner: Scanner, entities: Entities): string {
-  const input = scanner.input;
+  const start = scanner.pos;
+  const end = scanner.next("<", start);
+  // References before a `]]>` are read first, so errors come in input order.
+  const cdataEnd = scanner.next("]]>", start);
+  const limit = Math.min(end, cdataEnd);
+
   let value = "";
-  let chunkStart = scanner.pos;
-  let index = chunkStart;
-
-  for (;;) {
-    const char = input.charCodeAt(index);
-
-    if (
-      char >= 0x20 &&
-      char < 0xd800 &&
-      char !== 0x3c &&
-      char !== 0x26 &&
-      char !== 0x3e
-    ) {
-      index++;
-    } else if (char === 0x3c || Number.isNaN(char)) {
-      break;
-    } else if (char === 0x26) {
-      value += scanner.slice(chunkStart, index);
-      scanner.pos = index;
-      value += readReference(scanner, entities, false);
-      index = chunkStart = scanner.pos;
-    } else if (char === 0x3e) {
-      if (
-        index - chunkStart >= 2 &&
-        input.charCodeAt(index - 1) === 0x5d &&
-        input.charCodeAt(index - 2) === 0x5d
-      ) {
-        scanner.fail(
-          "MALFORMED_XML",
-          "']]>' is not allowed in text",
-          index - 2,
-        );
-      }
-      index++;
-    } else {
-      index = scanner.checkChar(index);
-    }
+  let chunkStart = start;
+  let amp = scanner.next("&", start);
+  while (amp < limit) {
+    value += scanner.slice(chunkStart, amp);
+    scanner.pos = amp;
+    value += readReference(scanner, entities, false);
+    chunkStart = scanner.pos;
+    amp = scanner.next("&", chunkStart);
+  }
+  if (cdataEnd < end) {
+    scanner.fail("MALFORMED_XML", "']]>' is not allowed in text", cdataEnd);
   }
 
-  scanner.pos = index;
-  return value + scanner.slice(chunkStart, index);
+  scanner.pos = end;
+  return value + scanner.slice(chunkStart, end);
 }
 
 /**
@@ -346,44 +330,35 @@ function readAttributeValue(scanner: Scanner, entities: Entities): string {
     );
   }
 
-  const input = scanner.input;
+  const start = scanner.pos + 1;
+  const found = scanner.input.indexOf(quote === 0x22 ? '"' : "'", start);
+  const end = found === -1 ? scanner.input.length : found;
+  const lt = scanner.next("<", start);
+  if (lt < end) {
+    scanner.fail("MALFORMED_XML", "'<' is not allowed in attribute values", lt);
+  }
+  if (found === -1) {
+    scanner.fail("MALFORMED_XML", "Unterminated attribute value");
+  }
+  // Values are normalized only when they contain a tab or a line break.
+  const whitespace =
+    scanner.next("\t", start) < end ||
+    scanner.next("\n", start) < end ||
+    scanner.next("\r", start) < end;
+
   let value = "";
-  let chunkStart = scanner.pos + 1;
-  let index = chunkStart;
-  let whitespace = false;
-
-  for (;;) {
-    const char = input.charCodeAt(index);
-
-    if (char === quote) break;
-    if (char >= 0x20 && char < 0xd800 && char !== 0x3c && char !== 0x26) {
-      index++;
-    } else if (char === 0x26) {
-      value += attributeChunk(input, chunkStart, index, whitespace);
-      whitespace = false;
-      scanner.pos = index;
-      value += readReference(scanner, entities, true);
-      index = chunkStart = scanner.pos;
-    } else if (char === 0x3c) {
-      scanner.fail(
-        "MALFORMED_XML",
-        "'<' is not allowed in attribute values",
-        index,
-      );
-    } else if (Number.isNaN(char)) {
-      scanner.fail(
-        "MALFORMED_XML",
-        "Unterminated attribute value",
-        scanner.pos,
-      );
-    } else {
-      if (char === 0x9 || char === 0xa || char === 0xd) whitespace = true;
-      index = scanner.checkChar(index);
-    }
+  let chunkStart = start;
+  let amp = scanner.next("&", start);
+  while (amp < end) {
+    value += attributeChunk(scanner.input, chunkStart, amp, whitespace);
+    scanner.pos = amp;
+    value += readReference(scanner, entities, true);
+    chunkStart = scanner.pos;
+    amp = scanner.next("&", chunkStart);
   }
 
-  scanner.pos = index + 1;
-  return value + attributeChunk(input, chunkStart, index, whitespace);
+  scanner.pos = end + 1;
+  return value + attributeChunk(scanner.input, chunkStart, end, whitespace);
 }
 
 export function attributeChunk(

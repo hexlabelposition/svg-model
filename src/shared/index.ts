@@ -1,4 +1,6 @@
 export {
+  findInvalidXmlChar,
+  replaceInvalidXmlChars,
   isNameChar,
   isNameStartChar,
   isXmlChar,

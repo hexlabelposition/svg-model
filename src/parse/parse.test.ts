@@ -290,6 +290,36 @@ describe("normalization", () => {
   test("keeps whitespace in attribute values otherwise", () => {
     expect(rootOf(parse('<svg a="  x  y "/>')).attributes.a).toBe("  x  y ");
   });
+
+  test("normalizes only the values that contain whitespace", () => {
+    const svg = rootOf(parse('<svg a="1 2" b="3\t&amp;\n4" c="5" d="\r"/>'));
+    expect(svg.attributes).toEqual({ a: "1 2", b: "3 & 4", c: "5", d: " " });
+  });
+
+  test("decodes references in text and values far apart", () => {
+    const svg = rootOf(
+      parse('<svg a="x"><g/>a<g b="&lt;"/>b<g/>c&amp;d<g c="&gt;"/>e</svg>'),
+    );
+    expect(svg.attributes.a).toBe("x");
+    expect(svg.children).toEqual([
+      { type: "element", name: "g", attributes: {}, children: [] },
+      { type: "text", value: "a" },
+      { type: "element", name: "g", attributes: { b: "<" }, children: [] },
+      { type: "text", value: "b" },
+      { type: "element", name: "g", attributes: {}, children: [] },
+      { type: "text", value: "c&d" },
+      { type: "element", name: "g", attributes: { c: ">" }, children: [] },
+      { type: "text", value: "e" },
+    ]);
+  });
+
+  test("reads names with characters outside ASCII", () => {
+    const svg = rootOf(parse('<svg><é·a ñ="1"/><a\u{10000}/></svg>'));
+    expect(
+      svg.children.map((node) => node.type === "element" && node.name),
+    ).toEqual(["é·a", "a\u{10000}"]);
+    expectError("<svg><a\u00D7/></svg>", "MALFORMED_XML", 7);
+  });
 });
 
 describe("namespaces", () => {
@@ -400,6 +430,25 @@ describe("well-formedness", () => {
     expect(() => parse('<svg>\n  <g a="1" a="2"/>\n</svg>')).toThrow(
       expect.objectContaining({ code: "MALFORMED_XML", line: 2, column: 12 }),
     );
+  });
+
+  test.each([
+    ["<svg>a\u0001</svg>", 6],
+    ['<svg a="1\u0002"/>', 9],
+    ["<svg><!-- \uFFFE --></svg>", 10],
+    ["<svg><![CDATA[\uDC00]]></svg>", 14],
+    ["<svg><?pi \u001F?></svg>", 10],
+    ["<!-- \u0000 --><svg/>", 5],
+  ])("reports the invalid character in %j at %i", (input, offset) => {
+    expectError(input, "MALFORMED_XML", offset);
+  });
+
+  test("reports '<' in a value before a missing closing quote", () => {
+    expectError('<svg a="1<g/>', "MALFORMED_XML", 9);
+  });
+
+  test("reports an error in a reference before a later ']]>'", () => {
+    expectError("<svg>&undefined; ]]></svg>", "UNDEFINED_ENTITY", 5);
   });
 
   test("reports an unclosed element at its start tag", () => {
