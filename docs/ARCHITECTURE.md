@@ -323,7 +323,8 @@ When an option is added, it has this form, for every function alike:
 
 ### Performance rules
 
-- No regexes over the whole document, no intermediate token arrays where a single pass works, no repeated parsing within one operation chain.
+- No intermediate token arrays where a single pass works, no repeated parsing within one operation chain.
+- Search with native code, not character loops in JavaScript: `indexOf()` and `includes()` find the next delimiter, and one regular expression pass checks that every character of the input or of a value is allowed in XML. Engines run both with vectorized code, several times faster than testing each character. Regular expressions do not parse markup: they only find characters.
 - `parse` and `stringify` are benchmarked separately. Benchmarks measure the built `dist/`, the same entry point consumers use. Claims about speed in docs must come from the benchmark suite.
 
 ## Attributes module

@@ -8,9 +8,9 @@ From the benchmark suite in [`scripts/benchmarks/`](../scripts/benchmarks/) (`bu
 
 | Input                          | `parse` vs svg-parser | `parse` vs svgson | `stringify` vs svgson |
 | ------------------------------ | --------------------- | ----------------- | --------------------- |
-| Bootstrap Icons, 2,078 files   | 5.4×                  | 18.7×             | 0.75×                 |
-| Inkscape export, 4 KB          | 3.5×                  | 7.0×              | 1.6×                  |
-| Bootstrap Icons sprite, 1.1 MB | 5.5×                  | 22.0×             | 0.8×                  |
+| Bootstrap Icons, 2,078 files   | 5.4×                  | 18.7×             | 2.3×                  |
+| Inkscape export, 4 KB          | 3.5×                  | 7.0×              | 2.4×                  |
+| Bootstrap Icons sprite, 1.1 MB | 5.5×                  | 22.0×             | 2.8×                  |
 
 svg-parser has no serializer, and svgson's tree leaves out comments, DOCTYPE and whitespace-only text, so it has less to write. Numbers depend on the machine and the runtime: run the benchmarks to compare on yours.
 
@@ -27,7 +27,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | **Parse and stringify**    |              |             |
 | `parse`                    | 14.8         | 5.3         |
 | `parseLenient`             | 16.2         | 6.0         |
-| `stringify`                | 4.5          | 1.8         |
+| `stringify`                | 4.4          | 1.8         |
 | `SvgParseError`            | 0.3          | 0.2         |
 | **Tree**                   |              |             |
 | `getRoot`                  | 0.2          | 0.2         |

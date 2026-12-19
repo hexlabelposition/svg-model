@@ -149,6 +149,43 @@ describe("escaping", () => {
     expect(() => stringify({ type: "text", value })).toThrow(TypeError);
     expect(() => stringify(element("svg", { a: value }))).toThrow(TypeError);
   });
+
+  // Values longer than 256 characters take another path.
+  const long = "M0 0".repeat(100);
+
+  test("returns long values without special characters unchanged", () => {
+    expect(stringify({ type: "text", value: long })).toBe(long);
+    expect(stringify(element("path", { d: long }))).toBe(`<path d="${long}"/>`);
+  });
+
+  test.each(["&", "<", ">", "\r"])("escapes %j in long text", (char) => {
+    expect(stringify({ type: "text", value: `${long}${char}` })).toBe(
+      long + stringify({ type: "text", value: char }),
+    );
+  });
+
+  test.each(["&", "<", '"', "\t", "\n", "\r"])(
+    "escapes %j in long attribute values",
+    (char) => {
+      const short = stringify(element("svg", { a: char }));
+      expect(stringify(element("svg", { a: `${long}${char}` }))).toBe(
+        short.replace('a="', `a="${long}`),
+      );
+    },
+  );
+
+  test("rejects an invalid character at the end of a long value", () => {
+    const value = `${long}\u0001`;
+    expect(() => stringify({ type: "text", value })).toThrow(TypeError);
+    expect(() => stringify(element("svg", { a: value }))).toThrow(TypeError);
+  });
+
+  test("keeps surrogate pairs and rejects lone surrogates after them", () => {
+    expect(stringify({ type: "text", value: "😀😀" })).toBe("😀😀");
+    expect(() => stringify({ type: "text", value: "😀\uD83D" })).toThrow(
+      TypeError,
+    );
+  });
 });
 
 describe("checks", () => {

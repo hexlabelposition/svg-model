@@ -1,4 +1,20 @@
-import { scanXmlChar } from "../shared";
+import { findInvalidXmlChar } from "../shared";
+
+// Characters escaped in text and in attribute values, with and without the
+// `g` flag: `test()` with `g` would depend on `lastIndex`.
+const TEXT_SPECIAL = /[&<>\r]/;
+const TEXT_SPECIAL_ALL = /[&<>\r]/g;
+const ATTRIBUTE_SPECIAL = /[&<"\t\n\r]/;
+const ATTRIBUTE_SPECIAL_ALL = /[&<"\t\n\r]/g;
+
+/**
+ * Values longer than this are checked for special characters with
+ * `includes()`, which engines run with vectorized native code. A character
+ * class makes the engine test every character in turn, which is several times
+ * slower on long values that need no escaping, such as path data. Short
+ * values are faster with a single regular expression.
+ */
+const LONG_VALUE = 256;
 
 /**
  * Escapes text content: `&`, `<` and `>` become references, and so does `\r`,
@@ -7,7 +23,15 @@ import { scanXmlChar } from "../shared";
  * @throws {TypeError} If the text contains a character not allowed in XML.
  */
 export function escapeText(value: string): string {
-  return escape(value, false);
+  checkChars(value, "text");
+  const special =
+    value.length > LONG_VALUE
+      ? value.includes("&") ||
+        value.includes("<") ||
+        value.includes(">") ||
+        value.includes("\r")
+      : TEXT_SPECIAL.test(value);
+  return special ? value.replace(TEXT_SPECIAL_ALL, escapeChar) : value;
 }
 
 /**
@@ -18,52 +42,35 @@ export function escapeText(value: string): string {
  * @throws {TypeError} If the value contains a character not allowed in XML.
  */
 export function escapeAttribute(value: string): string {
-  return escape(value, true);
+  checkChars(value, "attribute value");
+  const special =
+    value.length > LONG_VALUE
+      ? value.includes("&") ||
+        value.includes("<") ||
+        value.includes('"') ||
+        value.includes("\t") ||
+        value.includes("\n") ||
+        value.includes("\r")
+      : ATTRIBUTE_SPECIAL.test(value);
+  return special ? value.replace(ATTRIBUTE_SPECIAL_ALL, escapeChar) : value;
 }
 
-function escape(value: string, attribute: boolean): string {
-  let result = "";
-  let chunkStart = 0;
-  let index = 0;
-
-  while (index < value.length) {
-    const char = value.charCodeAt(index);
-    // Nothing from '?' up to the surrogates needs escaping.
-    if (char >= 0x3f && char < 0xd800) {
-      index++;
-      continue;
-    }
-
-    const replacement = replacementFor(char, attribute);
-    if (replacement === undefined) {
-      index = checkChar(value, index, attribute ? "attribute value" : "text");
-      continue;
-    }
-    result += value.slice(chunkStart, index) + replacement;
-    chunkStart = ++index;
-  }
-
-  return chunkStart === 0 ? value : result + value.slice(chunkStart);
-}
-
-function replacementFor(char: number, attribute: boolean): string | undefined {
+function escapeChar(char: string): string {
   switch (char) {
-    case 0x26:
+    case "&":
       return "&amp;";
-    case 0x3c:
+    case "<":
       return "&lt;";
-    case 0x3e:
-      return attribute ? undefined : "&gt;";
-    case 0x22:
-      return attribute ? "&quot;" : undefined;
-    case 0xd:
-      return "&#13;";
-    case 0xa:
-      return attribute ? "&#10;" : undefined;
-    case 0x9:
-      return attribute ? "&#9;" : undefined;
+    case ">":
+      return "&gt;";
+    case '"':
+      return "&quot;";
+    case "\t":
+      return "&#9;";
+    case "\n":
+      return "&#10;";
     default:
-      return undefined;
+      return "&#13;";
   }
 }
 
@@ -75,26 +82,19 @@ function replacementFor(char: number, attribute: boolean): string | undefined {
  * @throws {TypeError} If the value contains such a character.
  */
 export function checkRaw(value: string, context: string): void {
-  let index = 0;
-  while (index < value.length) {
-    const char = value.charCodeAt(index);
-    if (char === 0xd) {
-      throw new TypeError(`A ${context} cannot contain '\\r'`);
-    }
-    index =
-      char >= 0x20 && char < 0xd800
-        ? index + 1
-        : checkChar(value, index, context);
+  checkChars(value, context);
+  if (value.includes("\r")) {
+    throw new TypeError(`A ${context} cannot contain '\\r'`);
   }
 }
 
 /**
- * Checks the character at `index`, which the caller did not accept on its
- * fast path, and returns the index after it.
+ * Checks that every character of `value` is allowed in XML, with one native
+ * regular expression pass.
  */
-function checkChar(value: string, index: number, context: string): number {
-  const next = scanXmlChar(value, index);
-  if (next !== -1) return next;
+function checkChars(value: string, context: string): void {
+  const index = findInvalidXmlChar(value);
+  if (index === -1) return;
   const char = value.charCodeAt(index);
   const hex = char.toString(16).toUpperCase().padStart(4, "0");
   throw new TypeError(`Character U+${hex} is not allowed in XML (${context})`);
