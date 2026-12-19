@@ -48,6 +48,8 @@ Rounding stays explicit (A23): the caller gives the number of decimal places, as
 
 - `removeUnusedNamespaces`, described under Context passes below, since it is the step after them.
 
+- `removeFormattingWhitespace`, described under Whitespace below.
+
 **Documents**, context passes: `removeMetadata`, `removeEditorData` and `removeUnusedIds`, described under Context passes below.
 
 ## Path data
@@ -89,6 +91,15 @@ minifyTransforms(document);
 - **Corpus.** No path in the fixtures and icon sets has a `transform` of its own, so `applyTransforms` changes nothing there and is checked by its unit tests and the pixel comparison in browsers. Every fixture and icon, after `roundPaths`, round-trips, and in a document without transforms, no point of a path moves by more than 10⁻⁴ of the larger side of the `viewBox`. Every fixture and icon, after the four other passes, is no longer than it was, round-trips, keeps only `<!--! … -->` comments and has the same elements with the same normalized paths, transform matrices and colors. What the passes save is in [Documents](BENCHMARKS.md#documents).
 - **Bundle size** ([Bundle sizes](BENCHMARKS.md#bundle-sizes)): most of `minifyColor` and `minifyColors` is the color scanner and the named color table, most of `applyTransforms` is `transformPath` and `minifyPath`, and `roundPaths` adds the path functions, the transform functions, `parseStyle` and the reads of `viewBox` and lengths it uses. A bundle of `parse` alone does not change.
 
+## Whitespace
+
+`removeFormattingWhitespace(document)` removes the whitespace-only text that only formats the document: line breaks and indentation between elements, and around the root element. It removes text only, never an element, and mutates the tree like the other document passes.
+
+- **Where whitespace stays.** Whitespace may be drawn or read in some places, so the pass keeps it, with everything inside: in `<text>`, `<tspan>`, `<textPath>`, `<tref>` and `<altGlyph>`, which lay out every space, including one between two `<tspan>` in an `<a>`; in `<style>` and `<script>`; in `<title>` and `<desc>`, which screen readers read; in `<metadata>`, whose RDF literals may be spaces; and in `<foreignObject>`, whose HTML draws a space between inline elements. It also stays under `xml:space="preserve"`, in an element with other text or CDATA, and in a prefixed element, such as editor data, whose meaning the pass does not know.
+- **Styles and scripts.** CSS `:empty` matches an element only without whitespace text, so an element whose only child is whitespace keeps it when a `<style>` mentions `:empty`, `:blank` or `@import`, or a style sheet is linked with `<?xml-stylesheet?>`. A document with a `<script>` or an event handler attribute is left alone, since a script may read the text nodes.
+- **One set of rules.** The same rules decide where `stringify` may add indentation ([Deferred](#deferred)), so the two undo each other.
+- **Corpus.** Every fixture and icon keeps its text other than whitespace and round-trips, and the browser tests draw the same pixels. What it saves is in [Documents](BENCHMARKS.md#documents).
+
 ## Context passes
 
 Three passes remove data that draws nothing but that someone else may read: a page that styles or scripts the file by id, a link to `file.svg#id`, or an editor that opens the file again. They take a document or an element and mutate it like the other document passes; pass the document, since a reference or namespace declaration outside an element passed in is not seen.
@@ -122,8 +133,8 @@ removeUnusedNamespaces(document);
 ## Deferred
 
 - **Default values.** Removing an attribute set to its initial value needs initial values and whether each property is inherited, which the spec data does not have yet ([Spec data](MODULES.md#spec-data)). It is safe only where no ancestor sets the same property, since `fill="black"` on a child overrides a parent's `fill`.
-- **Tree changes.** Collapsing `<g>` elements, removing empty containers and whitespace-only text need rules for `<text>`, `xml:space`, filters, masks and the attributes a group passes on; they are a later pass of their own. Whitespace between elements is most of what SVGO saves over svg-model on the fixtures.
-- **Whitespace rules.** Where whitespace text can be removed or added without changing rendering: not inside `<text>` and its children, not under `xml:space="preserve"`, not in mixed content. One set of rules serves a pass that removes whitespace-only text and pretty printing in `stringify` ([Parsing and serialization](ARCHITECTURE.md#parsing-and-serialization)).
+- **Tree changes.** Collapsing `<g>` elements and removing empty containers need rules for filters, masks and the attributes a group passes on; they are a later pass of their own.
+- **Pretty printing.** Indentation in `stringify` follows the rules of [Whitespace](#whitespace) ([Parsing and serialization](ARCHITECTURE.md#parsing-and-serialization)).
 - **Shapes and merging.** Writing `<rect>`, `<circle>` and the other shapes as `<path>` and merging paths with the same attributes save bytes too, but change the elements a page may style or script.
 
 ## Module

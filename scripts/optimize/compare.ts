@@ -16,6 +16,7 @@ import {
   minifyTransforms,
   parse,
   removeComments,
+  removeFormattingWhitespace,
   removeEditorData,
   removeMetadata,
   removeUnusedIds,
@@ -56,6 +57,7 @@ function optimizeSafe(document: SvgDocument): void {
   minifyPaths(document);
   minifyTransforms(document);
   removeUnusedNamespaces(document);
+  removeFormattingWhitespace(document);
 }
 
 /** The safe passes and the context passes. */

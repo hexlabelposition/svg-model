@@ -8,3 +8,4 @@ export { removeEditorData } from "./editor";
 export { removeUnusedIds } from "./ids";
 export { removeMetadata } from "./metadata";
 export { removeUnusedNamespaces } from "./namespaces";
+export { removeFormattingWhitespace } from "./whitespace";

@@ -14,6 +14,7 @@ import {
   getViewBox,
   invertMatrix,
   isComment,
+  isText,
   isElement,
   minifyColors,
   minifyPath,
@@ -26,6 +27,7 @@ import {
   parsePath,
   parseTransform,
   removeComments,
+  removeFormattingWhitespace,
   removeEditorData,
   removeMetadata,
   removeUnusedIds,
@@ -64,8 +66,8 @@ import { checkPositions } from "./positions";
 // rounded path. Every transform list parses, reads back from stringifyTransform
 // unchanged and has a finite matrix. The optimization passes (docs/OPTIMIZE.md)
 // give a document that is no longer, round-trips, has no comments but `<!--! …
-// -->` ones, and whose elements have the same paths, transform matrices and
-// colors. Rounding every path with roundPaths gives a document that
+// -->` ones, and whose elements have the same paths, transform matrices,
+// colors and text other than whitespace. Rounding every path with roundPaths gives a document that
 // round-trips, and in a document without transforms, moves no point of a path
 // by more than 10⁻⁴ of the larger side of the viewBox. The context passes give
 // a document that round-trips, in which every `href` and `url(#…)` that found
@@ -419,7 +421,8 @@ const pathOf = (value: string | undefined): string | undefined => {
  * Returns a description of the first failed optimization check, or
  * `undefined` when the passes that draw the same give a document that is no
  * longer, round-trips, keeps only `<!--! … -->` comments, and has the same
- * elements with the same paths, transform matrices and colors.
+ * elements with the same paths, transform matrices, colors and text other
+ * than whitespace.
  */
 function checkOptimized(input: string): string | undefined {
   try {
@@ -429,6 +432,7 @@ function checkOptimized(input: string): string | undefined {
     minifyColors(copy);
     minifyPaths(copy);
     minifyTransforms(copy);
+    removeFormattingWhitespace(copy);
     const output = stringify(copy);
     if (output.length > stringify(document).length) return "output is longer";
     const reparsed = parse(output);
@@ -460,6 +464,12 @@ function checkOptimized(input: string): string | undefined {
           `${place(use)}: ${use.color ? colorKey(use.color) : use.value}`,
       );
     expect(colors(reparsed)).toEqual(colors(document));
+    // Only whitespace-only text is removed.
+    const texts = (parent: SvgDocument) =>
+      findAll(parent, isText)
+        .map(({ value }) => value)
+        .filter((value) => value.trim() !== "");
+    expect(texts(reparsed)).toEqual(texts(document));
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
   }

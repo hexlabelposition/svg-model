@@ -8,6 +8,7 @@ import {
   minifyTransforms,
   parse,
   removeComments,
+  removeFormattingWhitespace,
   removeEditorData,
   removeMetadata,
   removeUnusedIds,
@@ -144,6 +145,7 @@ function optimize(document: SvgDocument): void {
   minifyPaths(document);
   minifyTransforms(document);
   removeUnusedNamespaces(document);
+  removeFormattingWhitespace(document);
 }
 
 const files = import.meta.glob(

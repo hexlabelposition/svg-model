@@ -22,98 +22,99 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 - **Colors** are mostly the named color table, which `parseColor` reads and `stringifyColor` checks names against.
 - **Path functions** that measure or rewrite path data, `getPathBounds`, `getPathLength`, `minifyPath` and `transformPath`, include `normalizePath`, and `transformPath` also `getTransformMatrix`. `roundPaths` adds the path and transform functions, `parseStyle` and the reads of `viewBox` and lengths it uses, and `applyTransforms` mostly `transformPath` and `minifyPath`.
 
-| Export                     | Minified, kB | Gzipped, kB |
-| -------------------------- | ------------ | ----------- |
-| **Parse and stringify**    |              |             |
-| `parse`                    | 15.3         | 5.5         |
-| `parseLenient`             | 16.2         | 6.0         |
-| `stringify`                | 4.4          | 1.8         |
-| `SvgParseError`            | 0.3          | 0.2         |
-| **Tree**                   |              |             |
-| `getRoot`                  | 0.2          | 0.2         |
-| `clone`                    | 0.5          | 0.2         |
-| `walk`                     | 0.2          | 0.2         |
-| `find`                     | 0.3          | 0.2         |
-| `findAll`                  | 0.3          | 0.2         |
-| `isElement`                | 0.1          | 0.1         |
-| `isText`                   | 0.1          | 0.1         |
-| `isCData`                  | 0.1          | 0.1         |
-| `isComment`                | 0.1          | 0.1         |
-| `isInstruction`            | 0.1          | 0.1         |
-| `isDoctype`                | 0.1          | 0.1         |
-| **`class` and `style`**    |              |             |
-| `hasClass`                 | 0.2          | 0.2         |
-| `addClass`                 | 0.4          | 0.3         |
-| `removeClass`              | 0.4          | 0.3         |
-| `toggleClass`              | 0.7          | 0.4         |
-| `parseStyle`               | 2.0          | 0.9         |
-| `stringifyStyle`           | 2.1          | 1.0         |
-| `getStyleProperty`         | 2.1          | 1.0         |
-| `setStyleProperty`         | 2.6          | 1.2         |
-| `removeStyleProperty`      | 1.9          | 0.9         |
-| **Typed reads**            |              |             |
-| `parseNumber`              | 0.8          | 0.4         |
-| `parseInteger`             | 0.5          | 0.3         |
-| `parseNumberList`          | 0.9          | 0.5         |
-| `parseNumberPair`          | 1.0          | 0.5         |
-| `parseNumberOrPercentage`  | 0.9          | 0.5         |
-| `parseLength`              | 1.5          | 0.8         |
-| `parseLengthList`          | 1.6          | 0.8         |
-| `parseAngle`               | 1.0          | 0.5         |
-| `parseKeyword`             | 0.2          | 0.2         |
-| `parseViewBox`             | 1.0          | 0.5         |
-| `parsePreserveAspectRatio` | 0.6          | 0.4         |
-| `getNumber`                | 0.9          | 0.4         |
-| `getInteger`               | 0.6          | 0.4         |
-| `getNumberList`            | 1.0          | 0.5         |
-| `getNumberPair`            | 1.1          | 0.5         |
-| `getNumberOrPercentage`    | 1.0          | 0.5         |
-| `getLength`                | 1.6          | 0.8         |
-| `getLengthList`            | 1.7          | 0.9         |
-| `getAngle`                 | 1.1          | 0.6         |
-| `getKeyword`               | 0.4          | 0.2         |
-| `getViewBox`               | 1.1          | 0.6         |
-| `getPreserveAspectRatio`   | 0.8          | 0.4         |
-| **Spec data**              |              |             |
-| `isSvgElementName`         | 38.1         | 6.0         |
-| `isSvgAttributeName`       | 38.3         | 6.1         |
-| `getPresentationValue`     | 31.5         | 5.0         |
-| **Colors**                 |              |             |
-| `parseColor`               | 6.0          | 2.7         |
-| `stringifyColor`           | 3.9          | 1.9         |
-| `normalizeColor`           | 4.1          | 2.0         |
-| `extractColors`            | 11.6         | 4.6         |
-| `replaceColor`             | 13.9         | 5.5         |
-| `minifyColor`              | 5.4          | 2.5         |
-| `minifyColors`             | 14.1         | 5.5         |
-| **Paths and geometry**     |              |             |
-| `parsePath`                | 1.5          | 0.7         |
-| `stringifyPath`            | 1.0          | 0.5         |
-| `normalizePath`            | 1.7          | 0.7         |
-| `roundPath`                | 2.1          | 1.1         |
-| `minifyPath`               | 4.4          | 1.8         |
-| `getPathBounds`            | 4.1          | 1.8         |
-| `getPathLength`            | 5.0          | 2.3         |
-| **Transforms**             |              |             |
-| `parseTransform`           | 1.4          | 0.7         |
-| `stringifyTransform`       | 1.0          | 0.5         |
-| `minifyTransform`          | 3.4          | 1.5         |
-| `getTransformMatrix`       | 1.0          | 0.6         |
-| `multiplyMatrix`           | 0.2          | 0.2         |
-| `invertMatrix`             | 0.2          | 0.2         |
-| `transformPoint`           | 0.1          | 0.1         |
-| `transformPath`            | 5.6          | 2.5         |
-| **Optimization passes**    |              |             |
-| `removeComments`           | 0.6          | 0.3         |
-| `minifyPaths`              | 6.4          | 2.6         |
-| `minifyTransforms`         | 5.1          | 2.2         |
-| `getPathPrecision`         | 0.3          | 0.3         |
-| `roundPaths`               | 15.9         | 6.1         |
-| `applyTransforms`          | 15.7         | 6.1         |
-| `removeMetadata`           | 0.6          | 0.3         |
-| `removeEditorData`         | 2.1          | 0.9         |
-| `removeUnusedIds`          | 1.7          | 0.8         |
-| `removeUnusedNamespaces`   | 0.7          | 0.4         |
+| Export                       | Minified, kB | Gzipped, kB |
+| ---------------------------- | ------------ | ----------- |
+| **Parse and stringify**      |              |             |
+| `parse`                      | 15.3         | 5.5         |
+| `parseLenient`               | 16.2         | 6.0         |
+| `stringify`                  | 4.4          | 1.8         |
+| `SvgParseError`              | 0.3          | 0.2         |
+| **Tree**                     |              |             |
+| `getRoot`                    | 0.2          | 0.2         |
+| `clone`                      | 0.5          | 0.2         |
+| `walk`                       | 0.2          | 0.2         |
+| `find`                       | 0.3          | 0.2         |
+| `findAll`                    | 0.3          | 0.2         |
+| `isElement`                  | 0.1          | 0.1         |
+| `isText`                     | 0.1          | 0.1         |
+| `isCData`                    | 0.1          | 0.1         |
+| `isComment`                  | 0.1          | 0.1         |
+| `isInstruction`              | 0.1          | 0.1         |
+| `isDoctype`                  | 0.1          | 0.1         |
+| **`class` and `style`**      |              |             |
+| `hasClass`                   | 0.2          | 0.2         |
+| `addClass`                   | 0.4          | 0.3         |
+| `removeClass`                | 0.4          | 0.3         |
+| `toggleClass`                | 0.7          | 0.4         |
+| `parseStyle`                 | 2.0          | 0.9         |
+| `stringifyStyle`             | 2.1          | 1.0         |
+| `getStyleProperty`           | 2.1          | 1.0         |
+| `setStyleProperty`           | 2.6          | 1.2         |
+| `removeStyleProperty`        | 1.9          | 0.9         |
+| **Typed reads**              |              |             |
+| `parseNumber`                | 0.8          | 0.4         |
+| `parseInteger`               | 0.5          | 0.3         |
+| `parseNumberList`            | 0.9          | 0.5         |
+| `parseNumberPair`            | 1.0          | 0.5         |
+| `parseNumberOrPercentage`    | 0.9          | 0.5         |
+| `parseLength`                | 1.5          | 0.8         |
+| `parseLengthList`            | 1.6          | 0.8         |
+| `parseAngle`                 | 1.0          | 0.5         |
+| `parseKeyword`               | 0.2          | 0.2         |
+| `parseViewBox`               | 1.0          | 0.5         |
+| `parsePreserveAspectRatio`   | 0.6          | 0.4         |
+| `getNumber`                  | 0.9          | 0.4         |
+| `getInteger`                 | 0.6          | 0.4         |
+| `getNumberList`              | 1.0          | 0.5         |
+| `getNumberPair`              | 1.1          | 0.5         |
+| `getNumberOrPercentage`      | 1.0          | 0.5         |
+| `getLength`                  | 1.6          | 0.8         |
+| `getLengthList`              | 1.7          | 0.9         |
+| `getAngle`                   | 1.1          | 0.6         |
+| `getKeyword`                 | 0.4          | 0.2         |
+| `getViewBox`                 | 1.1          | 0.6         |
+| `getPreserveAspectRatio`     | 0.8          | 0.4         |
+| **Spec data**                |              |             |
+| `isSvgElementName`           | 38.1         | 6.0         |
+| `isSvgAttributeName`         | 38.3         | 6.1         |
+| `getPresentationValue`       | 31.5         | 5.0         |
+| **Colors**                   |              |             |
+| `parseColor`                 | 6.0          | 2.7         |
+| `stringifyColor`             | 3.9          | 1.9         |
+| `normalizeColor`             | 4.1          | 2.0         |
+| `extractColors`              | 11.6         | 4.6         |
+| `replaceColor`               | 13.9         | 5.5         |
+| `minifyColor`                | 5.4          | 2.5         |
+| `minifyColors`               | 14.1         | 5.5         |
+| **Paths and geometry**       |              |             |
+| `parsePath`                  | 1.5          | 0.7         |
+| `stringifyPath`              | 1.0          | 0.5         |
+| `normalizePath`              | 1.7          | 0.7         |
+| `roundPath`                  | 2.1          | 1.1         |
+| `minifyPath`                 | 4.4          | 1.8         |
+| `getPathBounds`              | 4.1          | 1.8         |
+| `getPathLength`              | 5.0          | 2.3         |
+| **Transforms**               |              |             |
+| `parseTransform`             | 1.4          | 0.7         |
+| `stringifyTransform`         | 1.0          | 0.5         |
+| `minifyTransform`            | 3.4          | 1.5         |
+| `getTransformMatrix`         | 1.0          | 0.6         |
+| `multiplyMatrix`             | 0.2          | 0.2         |
+| `invertMatrix`               | 0.2          | 0.2         |
+| `transformPoint`             | 0.1          | 0.1         |
+| `transformPath`              | 5.6          | 2.5         |
+| **Optimization passes**      |              |             |
+| `removeComments`             | 0.6          | 0.3         |
+| `minifyPaths`                | 6.4          | 2.6         |
+| `minifyTransforms`           | 5.1          | 2.2         |
+| `getPathPrecision`           | 0.3          | 0.3         |
+| `roundPaths`                 | 15.9         | 6.1         |
+| `applyTransforms`            | 15.7         | 6.1         |
+| `removeMetadata`             | 0.6          | 0.3         |
+| `removeEditorData`           | 2.1          | 0.9         |
+| `removeUnusedIds`            | 1.7          | 0.8         |
+| `removeUnusedNamespaces`     | 0.7          | 0.4         |
+| `removeFormattingWhitespace` | 1.5          | 0.7         |
 
 ## Optimization
 
@@ -127,6 +128,7 @@ Over the 35,317 `d` attributes of the fixtures and icon sets, 6.88 million chara
 
 - `roundPaths` makes the fixtures 9.1% shorter and Simple Icons, written with 4 places in a 24×24 `viewBox`, 4.7%; Bootstrap Icons and Tabler Icons already have the places it keeps.
 - The other passes that draw the same make the fixtures 6.1% shorter, Tabler Icons 5.2%, Bootstrap Icons 3.4% and Simple Icons 1.5%, mostly in path data, since the icon sets are already minified.
+- `removeFormattingWhitespace` adds 2.0 percentage points on the fixtures, 2.5 on Tabler Icons and 0.9 on Bootstrap Icons, whose files are indented; Simple Icons are written on one line.
 - The context passes save nothing on the icon sets, which have no metadata, editor data or unused ids. The fixtures are 28.2% shorter after all passes, against 10.4% after the safe ones, mostly from the metadata and editor data of the Inkscape files.
 
 ### Compared with SVGO
@@ -135,9 +137,9 @@ Over the 35,317 `d` attributes of the fixtures and icon sets, 6.88 million chara
 
 | Corpus (files)         | As written | svg-model, safe passes | svg-model, all passes | SVGO 4, default preset |
 | ---------------------- | ---------- | ---------------------- | --------------------- | ---------------------- |
-| Fixtures (11)          | 14.2 kB    | −18.0%                 | −34.3%                | −53.7%                 |
+| Fixtures (11)          | 14.2 kB    | −19.9%                 | −36.2%                | −53.7%                 |
 | Simple Icons (3466)    | 4993 kB    | −4.7%                  | −4.7%                 | −10.3%                 |
-| Bootstrap Icons (2078) | 1245 kB    | −3.4%                  | −3.4%                 | −0.9%                  |
-| Tabler Icons (6238)    | 3649 kB    | −9.1%                  | −9.1%                 | −17.6%                 |
+| Bootstrap Icons (2078) | 1245 kB    | −4.3%                  | −4.3%                 | −0.9%                  |
+| Tabler Icons (6238)    | 3649 kB    | −11.6%                 | −11.6%                | −17.6%                 |
 
-Gzipped, svg-model saves 12.0%, 3.6%, 0.4% and 2.3%, all passes 28.0% of the fixtures, and SVGO 40.7%, 9.7%, 1.3% and 5.9%. SVGO is ahead mostly through what svg-model defers ([Deferred](OPTIMIZE.md#deferred)): it removes whitespace between elements, the XML declaration and attributes with their default value, such as `fill="none"` on a path in a group with `fill="none"`, converts shapes to paths and merges paths. Some of its default passes are context passes that its preset runs anyway: it removes `role="img"` from every Simple Icons file. On Bootstrap Icons, whose numbers already have few places, `minifyPath` writes fewer bytes than SVGO.
+Gzipped, svg-model saves 13.0%, 3.6%, 1.7% and 4.0%, all passes 29.2% of the fixtures, and SVGO 40.7%, 9.7%, 1.3% and 5.9%. SVGO is ahead mostly through what svg-model defers ([Deferred](OPTIMIZE.md#deferred)): it removes the XML declaration and attributes with their default value, such as `fill="none"` on a path in a group with `fill="none"`, converts shapes to paths and merges paths. Some of its default passes are context passes that its preset runs anyway: it removes `role="img"` from every Simple Icons file. On Bootstrap Icons, whose numbers already have few places, `minifyPath` writes fewer bytes than SVGO, and the result is now smaller gzipped too.

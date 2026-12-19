@@ -180,6 +180,7 @@ svg-model/
 │   │   ├── editor.ts       #   removeEditorData
 │   │   ├── ids.ts          #   removeUnusedIds
 │   │   ├── namespaces.ts   #   removeUnusedNamespaces
+│   │   ├── whitespace.ts   #   removeFormattingWhitespace
 │   │   ├── apply.ts        #   applyTransforms
 │   │   ├── children.ts     #   removing children, prefixes of names
 │   │   ├── tree.ts         #   containers, links, style sheets, declared values
@@ -215,10 +216,10 @@ svg-model/
                              ← spec
           ← paths ← geometry
           ← transforms ←┘
-   ast, attributes, paths, transforms, geometry ← optimize
+   shared, ast, attributes, paths, transforms, geometry ← optimize
    ```
 
-   `paths` works on strings only and uses `shared` for the CSS `<number>` scanner it shares with the typed reads ([Attributes module](#attributes-module)), and so does `transforms` ([Transforms](MODULES.md#transforms)). `geometry` measures path segments and draws them through matrices ([Transforms](MODULES.md#transforms)), so it uses `paths` and `transforms`, and `shared` for the exact decimal sums of normalization ([Paths](MODULES.md#paths)), which a translation uses too. `optimize` holds the document passes over path data and transforms ([OPTIMIZE](OPTIMIZE.md)), so it uses `ast`, `paths` and `transforms`, `geometry` for `transformPath`, and `attributes` for the `viewBox` and `style` of elements.
+   `paths` works on strings only and uses `shared` for the CSS `<number>` scanner it shares with the typed reads ([Attributes module](#attributes-module)), and so does `transforms` ([Transforms](MODULES.md#transforms)). `geometry` measures path segments and draws them through matrices ([Transforms](MODULES.md#transforms)), so it uses `paths` and `transforms`, and `shared` for the exact decimal sums of normalization ([Paths](MODULES.md#paths)), which a translation uses too. `optimize` holds the document passes over path data and transforms ([OPTIMIZE](OPTIMIZE.md)), so it uses `ast`, `paths` and `transforms`, `geometry` for `transformPath`, `attributes` for the `viewBox` and `style` of elements, and `shared` for the whitespace rules it shares with pretty printing ([Whitespace](OPTIMIZE.md#whitespace)).
 
    `spec` uses `attributes` for the `style` attribute; `attributes` never uses `spec`, so its helpers pull no spec data into a bundle (A21). `colors` also uses `ast` and `shared` directly: the CSS tokenizer that `attributes` uses for `style` lives in `shared`, so `colors` reads `style` attributes and `<style>` sheets with it ([Colors](MODULES.md#colors)).
 
@@ -329,9 +330,9 @@ So named exports stay the only API. Adding `s` later is a new export, not a brea
 
 Adding an option is not a breaking change (A15). The candidates, and what would bring each back:
 
-- **Trimming whitespace-only text** (`parse`). Removing text changes the tree and can change rendering, so it is not a parse setting but an optimization pass of its own (A29), with the whitespace rules of [OPTIMIZE](OPTIMIZE.md). Returns with that pass.
+- **Trimming whitespace-only text** (`parse`). Removing text changes the tree and can change rendering, so it is an optimization pass of its own (A29), `removeFormattingWhitespace` ([Whitespace](OPTIMIZE.md#whitespace)), run after `parse`. An option would only save the second walk over the tree.
 - **Configurable limits** (`parse`). The fixed limits fit every corpus file and icon, and a lower input limit is a check of `input.length` before `parse`. Returns when real files exceed a limit.
-- **Pretty printing** (`stringify`). Indentation is new whitespace text, which changes rendering inside `<text>`, under `xml:space="preserve"` and in mixed content, and a parsed tree already holds the source line breaks. It needs the same whitespace rules as trimming. Returns with them.
+- **Pretty printing** (`stringify`). Indentation is new whitespace text, which changes rendering inside `<text>`, under `xml:space="preserve"` and in mixed content, and a parsed tree already holds the source line breaks. It follows the rules of `removeFormattingWhitespace` ([Whitespace](OPTIMIZE.md#whitespace)).
 
 ### Performance rules
 
