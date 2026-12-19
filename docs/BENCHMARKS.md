@@ -126,10 +126,13 @@ Over the 35,317 `d` attributes of the fixtures and icon sets, 6.88 million chara
 
 ### Documents
 
-- `roundPaths` makes the fixtures 9.1% shorter and Simple Icons, written with 4 places in a 24×24 `viewBox`, 4.7%; Bootstrap Icons and Tabler Icons already have the places it keeps.
-- The other passes that draw the same make the fixtures 6.1% shorter, Tabler Icons 5.2%, Bootstrap Icons 3.4% and Simple Icons 1.5%, mostly in path data, since the icon sets are already minified.
+Sizes are measured against the files as written, in bytes, as `bun run optimize:compare` measures them.
+
+- Parsing and writing back alone makes the fixtures 8.5% shorter and Tabler Icons 4.1%, whose start tags put each attribute on its own line: `stringify` writes whitespace inside tags as single spaces (A6). The numbers below include this.
+- `roundPaths`, which writes each rounded path with `minifyPath`, makes the fixtures 14.1% shorter, Tabler Icons 9.1%, Simple Icons 4.7% and Bootstrap Icons 3.4%. Rounding itself counts only on the fixtures and on Simple Icons, written with 4 places in a 24×24 `viewBox`: after the other safe passes it adds 2.7 and 3.2 percentage points; Bootstrap Icons and Tabler Icons already have the places it keeps.
+- The other passes that draw the same, without `roundPaths` and `removeFormattingWhitespace`, make the fixtures 15.2% shorter, Tabler Icons 9.1%, Bootstrap Icons 3.4% and Simple Icons 1.5%, mostly in path data, since the icon sets are already minified.
 - `removeFormattingWhitespace` adds 2.0 percentage points on the fixtures, 2.5 on Tabler Icons and 0.9 on Bootstrap Icons, whose files are indented; Simple Icons are written on one line.
-- The context passes save nothing on the icon sets, which have no metadata, editor data or unused ids. The fixtures are 28.2% shorter after all passes, against 10.4% after the safe ones, mostly from the metadata and editor data of the Inkscape files.
+- The context passes save nothing on the icon sets, which have no metadata, editor data or unused ids. The fixtures are 36.2% shorter after all passes, against 19.9% after the safe ones, mostly from the metadata and editor data of the Inkscape files.
 
 ### Compared with SVGO
 
