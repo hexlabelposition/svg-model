@@ -1,4 +1,4 @@
-import type { SvgChild, SvgDocument, SvgElement } from "./types";
+import type { SvgChild, SvgDocument, SvgElement, SvgPosition } from "./types";
 
 /**
  * Returns a deep copy of a document or node.
@@ -33,14 +33,25 @@ function cloneDocument(document: SvgDocument): SvgDocument {
 }
 
 function cloneElement(element: SvgElement): SvgElement {
-  return {
+  const copy: SvgElement = {
     ...element,
     attributes: { ...element.attributes },
     children: element.children.map(cloneChild),
   };
+  if (element.position !== undefined) {
+    copy.position = clonePosition(element.position);
+  }
+  return copy;
 }
 
 function cloneChild<T extends SvgChild>(node: T): T;
 function cloneChild(node: SvgChild): SvgChild {
-  return node.type === "element" ? cloneElement(node) : { ...node };
+  if (node.type === "element") return cloneElement(node);
+  const copy = { ...node };
+  if (node.position !== undefined) copy.position = clonePosition(node.position);
+  return copy;
+}
+
+function clonePosition(position: SvgPosition): SvgPosition {
+  return { start: { ...position.start }, end: { ...position.end } };
 }

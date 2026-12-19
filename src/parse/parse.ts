@@ -1,8 +1,10 @@
 import type {
+  SvgChild,
   SvgComment,
   SvgDocument,
   SvgElement,
   SvgInstruction,
+  SvgSourcePoint,
   SvgText,
 } from "../ast";
 import { isDeclarationStart, readDeclaration } from "./declaration";
@@ -11,6 +13,7 @@ import { Entities, readReference } from "./entities";
 import { MAX_DEPTH, MAX_INPUT_LENGTH } from "./limits";
 import { readCData, readComment, readInstruction } from "./markup";
 import { Namespaces } from "./namespaces";
+import { createPointTracker } from "./position";
 import { Scanner } from "./scanner";
 import { findInvalidXmlChar } from "../shared";
 
@@ -24,6 +27,22 @@ interface OpenElement {
    * The namespace declarations to restore when the element closes.
    */
   namespaceMark: number;
+  /**
+   * The point of `offset`, with `positions: true`.
+   */
+  start: SvgSourcePoint | undefined;
+}
+
+/**
+ * Options of `parse()`.
+ */
+export interface ParseOptions {
+  /**
+   * Adds a `position` with the source range to every node, for tools that
+   * map nodes back to the source, such as code editors and linters. Defaults
+   * to `false`.
+   */
+  positions?: boolean;
 }
 
 /**
@@ -40,6 +59,9 @@ interface OpenElement {
  * normalized to `\n`, and whitespace characters in attribute values become
  * spaces, as XML requires. A leading byte order mark is skipped.
  *
+ * With `positions: true`, every node gets a `position` with its range in
+ * `input` ({@link SvgPosition}).
+ *
  * @example
  * ```ts
  * const document = parse('<svg viewBox="0 0 24 24"><circle r="8"/></svg>');
@@ -51,7 +73,7 @@ interface OpenElement {
  *   element, uses an undeclared prefix, or refers to an entity that is
  *   undefined, external or contains markup.
  */
-export function parse(input: string): SvgDocument {
+export function parse(input: string, options: ParseOptions = {}): SvgDocument {
   if (typeof input !== "string") {
     throw new TypeError("parse() expects a string");
   }
@@ -75,6 +97,17 @@ export function parse(input: string): SvgDocument {
     document.declaration = readDeclaration(scanner);
   }
 
+  const pointAt =
+    options.positions === true ? createPointTracker(input) : undefined;
+  /**
+   * Sets the position of a node from `start` to the current offset.
+   */
+  const place = (node: SvgChild, start: number): void => {
+    if (pointAt !== undefined) {
+      node.position = { start: pointAt(start), end: pointAt(scanner.pos) };
+    }
+  };
+
   const namespaces = new Namespaces();
   const open: OpenElement[] = [];
   let entities = new Entities();
@@ -92,18 +125,28 @@ export function parse(input: string): SvgDocument {
   while (scanner.pos < input.length) {
     const parent = open.at(-1)?.element;
 
+    const offset = scanner.pos;
+
     if (scanner.peek() !== 0x3c) {
       if (parent === undefined) {
-        add({ type: "text", value: readDocumentWhitespace(scanner) });
+        const text: SvgText = {
+          type: "text",
+          value: readDocumentWhitespace(scanner),
+        };
+        place(text, offset);
+        add(text);
       } else {
         const value = readText(scanner, entities);
         // An entity with empty replacement text leaves no text behind.
-        if (value !== "") add({ type: "text", value });
+        if (value !== "") {
+          const text: SvgText = { type: "text", value };
+          place(text, offset);
+          add(text);
+        }
       }
       continue;
     }
 
-    const offset = scanner.pos;
     const next = input.charCodeAt(offset + 1);
 
     if (next === 0x2f) {
@@ -120,11 +163,21 @@ export function parse(input: string): SvgDocument {
         );
       }
       namespaces.reset(current.namespaceMark);
+      if (pointAt !== undefined && current.start !== undefined) {
+        current.element.position = {
+          start: current.start,
+          end: pointAt(scanner.pos),
+        };
+      }
     } else if (next === 0x3f) {
-      add(readInstruction(scanner));
+      const instruction = readInstruction(scanner);
+      place(instruction, offset);
+      add(instruction);
     } else if (next === 0x21) {
       if (scanner.startsWith("<!--")) {
-        add(readComment(scanner));
+        const comment = readComment(scanner);
+        place(comment, offset);
+        add(comment);
       } else if (scanner.startsWith("<![CDATA[")) {
         if (parent === undefined) {
           scanner.fail(
@@ -132,7 +185,9 @@ export function parse(input: string): SvgDocument {
             "CDATA is only allowed inside elements",
           );
         }
-        parent.children.push(readCData(scanner));
+        const cdata = readCData(scanner);
+        place(cdata, offset);
+        parent.children.push(cdata);
       } else if (scanner.startsWith("<!DOCTYPE")) {
         if (parent !== undefined || root !== undefined || doctype) {
           scanner.fail(
@@ -141,6 +196,7 @@ export function parse(input: string): SvgDocument {
           );
         }
         const result = readDoctype(scanner);
+        place(result.doctype, offset);
         document.children.push(result.doctype);
         entities = result.entities;
         doctype = true;
@@ -158,6 +214,8 @@ export function parse(input: string): SvgDocument {
         );
       }
       const namespaceMark = namespaces.mark;
+      // Taken before the children, since points must not go back.
+      const start = pointAt?.(offset);
       const { element, selfClosing } = readStartTag(
         scanner,
         entities,
@@ -165,8 +223,14 @@ export function parse(input: string): SvgDocument {
       );
       add(element);
       root ??= element;
-      if (selfClosing) namespaces.reset(namespaceMark);
-      else open.push({ element, offset, namespaceMark });
+      if (selfClosing) {
+        namespaces.reset(namespaceMark);
+        if (pointAt !== undefined && start !== undefined) {
+          element.position = { start, end: pointAt(scanner.pos) };
+        }
+      } else {
+        open.push({ element, offset, namespaceMark, start });
+      }
     }
   }
 

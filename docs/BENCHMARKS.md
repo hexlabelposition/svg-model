@@ -25,13 +25,13 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | Export                     | Minified, kB | Gzipped, kB |
 | -------------------------- | ------------ | ----------- |
 | **Parse and stringify**    |              |             |
-| `parse`                    | 14.8         | 5.3         |
+| `parse`                    | 15.3         | 5.5         |
 | `parseLenient`             | 16.2         | 6.0         |
 | `stringify`                | 4.4          | 1.8         |
 | `SvgParseError`            | 0.3          | 0.2         |
 | **Tree**                   |              |             |
 | `getRoot`                  | 0.2          | 0.2         |
-| `clone`                    | 0.3          | 0.2         |
+| `clone`                    | 0.5          | 0.2         |
 | `walk`                     | 0.2          | 0.2         |
 | `find`                     | 0.3          | 0.2         |
 | `findAll`                  | 0.3          | 0.2         |

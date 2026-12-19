@@ -79,6 +79,11 @@ export interface SvgElement {
    * The child nodes in source order, including whitespace-only text.
    */
   children: SvgNode[];
+  /**
+   * The source range of the node, present only when it was parsed with
+   * `positions: true`.
+   */
+  position?: SvgPosition;
 }
 
 /**
@@ -100,6 +105,11 @@ export interface SvgText {
    * The text with character and entity references decoded.
    */
   value: string;
+  /**
+   * The source range of the node, present only when it was parsed with
+   * `positions: true`.
+   */
+  position?: SvgPosition;
 }
 
 /**
@@ -124,6 +134,11 @@ export interface SvgCData {
    * The content between `<![CDATA[` and `]]>`, as written.
    */
   value: string;
+  /**
+   * The source range of the node, present only when it was parsed with
+   * `positions: true`.
+   */
+  position?: SvgPosition;
 }
 
 /**
@@ -145,6 +160,11 @@ export interface SvgComment {
    * The content between `<!--` and `-->`, including surrounding spaces.
    */
   value: string;
+  /**
+   * The source range of the node, present only when it was parsed with
+   * `positions: true`.
+   */
+  position?: SvgPosition;
 }
 
 /**
@@ -178,6 +198,11 @@ export interface SvgInstruction {
    * `?>`.
    */
   value: string;
+  /**
+   * The source range of the node, present only when it was parsed with
+   * `positions: true`.
+   */
+  position?: SvgPosition;
 }
 
 /**
@@ -204,6 +229,11 @@ export interface SvgDoctype {
    * the internal subset in square brackets.
    */
   value: string;
+  /**
+   * The source range of the node, present only when it was parsed with
+   * `positions: true`.
+   */
+  position?: SvgPosition;
 }
 
 /**
@@ -262,4 +292,59 @@ export interface SvgXmlDeclaration {
    * The declared standalone status.
    */
   standalone?: "yes" | "no";
+}
+
+/**
+ * A point in the parsed source.
+ *
+ * `line` and `column` start at 1 and `offset` at 0, as in `SvgParseError`.
+ * Columns and offsets count UTF-16 code units, like string indexes. Line
+ * breaks are `\n`, `\r\n` and `\r`.
+ */
+export interface SvgSourcePoint {
+  /**
+   * The line, starting at 1.
+   */
+  line: number;
+  /**
+   * The column, starting at 1.
+   */
+  column: number;
+  /**
+   * The index in the source string, starting at 0.
+   */
+  offset: number;
+}
+
+/**
+ * The source range of a node, added by `parse()` with `positions: true`.
+ *
+ * `start` is the first character of the node and `end` the character after
+ * it, so `source.slice(start.offset, end.offset)` is the node as written. An
+ * element covers its start tag, its content and its end tag; text covers the
+ * text as written, before references are decoded.
+ *
+ * Positions describe the parsed source only: `stringify()` ignores them, and
+ * they are not updated when the tree changes.
+ *
+ * @example
+ * ```ts
+ * const source = '<svg>\n  <rect width="10"/>\n</svg>';
+ * const [, rect] = getRoot(parse(source, { positions: true })).children;
+ * rect.position;
+ * // {
+ * //   start: { line: 2, column: 3, offset: 8 },
+ * //   end: { line: 2, column: 21, offset: 26 },
+ * // }
+ * ```
+ */
+export interface SvgPosition {
+  /**
+   * The first character of the node.
+   */
+  start: SvgSourcePoint;
+  /**
+   * The character after the node.
+   */
+  end: SvgSourcePoint;
 }

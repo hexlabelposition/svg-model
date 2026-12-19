@@ -44,6 +44,7 @@ import {
   type SvgMatrix,
   type SvgPathSegment,
 } from "../src";
+import { checkPositions } from "./positions";
 
 // Corpus check from docs/TOOLING.md#tools: every fixture and every icon parses,
 // round-trips (A6) and produces stable output, that is, stringify() of the
@@ -101,7 +102,8 @@ function svgFiles(directory: string): string[] {
 
 /**
  * Returns a description of the first failed check, or `undefined` when the
- * input parses, round-trips and produces stable output.
+ * input parses, round-trips, produces stable output and has correct
+ * positions.
  */
 function check(input: string): string | undefined {
   let output: string;
@@ -113,6 +115,12 @@ function check(input: string): string | undefined {
     if (stringify(reparsed) !== output) return "output is not stable";
     // Well-formed input gives parseLenient() the same tree as parse().
     expect(parseLenient(input)).toEqual(document);
+    // Positions cover the input as written (docs/ARCHITECTURE.md#parsing-and-serialization),
+    // and stringify() ignores them.
+    const positioned = parse(input, { positions: true });
+    const positionError = checkPositions(input, positioned);
+    if (positionError !== undefined) return `wrong positions: ${positionError}`;
+    if (stringify(positioned) !== output) return "positions change the output";
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
   }

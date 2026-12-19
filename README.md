@@ -78,6 +78,18 @@ const copy = clone(doc);
 
 Malformed input throws an `SvgParseError` with a stable `code` and the `line`, `column` and `offset` of the problem.
 
+Pass `positions: true` to add the source range of every node, for example to highlight an element in a code editor:
+
+```ts
+const source = '<svg>\n  <rect width="10"/>\n</svg>';
+const [, rect] = getRoot(parse(source, { positions: true })).children;
+
+rect.position;
+// { start: { line: 2, column: 3, offset: 8 }, end: { line: 2, column: 21, offset: 26 } }
+source.slice(rect.position.start.offset, rect.position.end.offset);
+// '<rect width="10"/>'
+```
+
 `parseLenient` reads markup that is not well-formed XML, such as unquoted attributes, unclosed elements, `&nbsp;` or `xlink:href` without its namespace declaration. It returns a tree that `stringify` writes as well-formed XML. External entities and resource limits are checked as in `parse`:
 
 ```ts

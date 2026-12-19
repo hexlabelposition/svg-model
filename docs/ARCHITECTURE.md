@@ -20,7 +20,7 @@ This document records the decisions behind svg-model and the rules that keep the
 | A12 | Parse errors are `SvgParseError` with stable `code` values and a source position                                                                                                       | Accepted |
 | A13 | Dependency pinning policy ([Dependency policy](TOOLING.md#dependency-policy))                                                                                                          | Accepted |
 | A14 | Parsing and serialization are separate modules, `parse` and `stringify`, that do not depend on each other                                                                              | Accepted |
-| A15 | No options for now: functions take only their data (`parse(input)`, `stringify(document)`); options come later as an optional last argument                                            | Accepted |
+| A15 | Options only where needed: functions take their data, and an option is added as an optional last `options` argument when a use needs it ([Options](#options))                          | Accepted |
 | A16 | v0.1 `attributes` helpers cover the `style` and `class` attributes; effective values and bulk operations are deferred ([Attributes module](#attributes-module))                        | Accepted |
 | A17 | Mutating helpers return `void`; they return a value only when it tells the caller something new, like `toggleClass` ([Data model](#data-model))                                        | Accepted |
 | A18 | Spec data comes from pinned W3C sources; browser support from MDN BCD is a separate layer that never changes what is valid ([Spec data](MODULES.md#spec-data))                         | Accepted |
@@ -36,6 +36,7 @@ This document records the decisions behind svg-model and the rules that keep the
 | A28 | Bundle sizes are measured one way: `bun build --minify` of one entry per export of `dist/`, gzip level 6, in kB of 1000 bytes ([Tools](TOOLING.md#tools))                              | Accepted |
 | A29 | Optimization passes are separate functions; safe means the same picture of the file on its own; precision is always explicit ([OPTIMIZE](OPTIMIZE.md))                                 | Accepted |
 | A30 | Lenient parsing is a separate function, `parseLenient`, not an option of `parse`, so a bundle of `parse` alone does not grow ([Parsing and serialization](#parsing-and-serialization)) | Accepted |
+| A31 | `parse(input, { positions: true })` adds the source range of every node as an optional `position` field; `stringify()` ignores it ([Source positions](#source-positions))              | Accepted |
 
 ## Data model
 
@@ -98,6 +99,7 @@ Rules:
 - **The XML declaration is a field, not a node.** Set or delete `declaration` to control whether `stringify()` writes it.
 - **Doctype appears only at document level; CDATA only inside elements.** The two child unions encode this.
 - **No parent pointers.** The tree is plain data: it can be stored as JSON or sent to a worker. Traversal helpers pass the parent to callbacks instead.
+- **Positions are optional.** Every node except the document may have a `position` with its source range, added by `parse(input, { positions: true })` ([Source positions](#source-positions)). Hand-built nodes do not need one.
 - **Mutation is the default.** Editing is plain object editing (`el.attributes.fill = "red"`, `delete el.attributes.style`, splicing `children`). Helper functions mutate too. `clone(node)` makes a deep copy.
 - **Mutating helpers return `void` (A17).** Returning the node would suggest a new copy, as in immutable APIs, and invite `const b = addClass(a, "x")` with `b === a` as a surprise; nested calls are no shorter than two statements anyway. A helper returns a value only when it tells the caller something they could not see before the call, as DOM does: `toggleClass` returns whether the class is present afterwards.
 
@@ -231,7 +233,7 @@ svg-model/
 - `svg-model` is the only entry point and exports the whole public API (A7).
 - `package.json` `exports` lists exactly `.` and `./package.json`; tsdown builds one entry (`platform: "neutral"`, `target: "es2022"`, ESM, `.d.ts`).
 - Core exports: `parse`, `parseLenient`, `stringify`, `getRoot`, `clone`, `SvgParseError` and all node types.
-- No options for now (A15). Each function takes only its data. When options are needed, they are added as an optional last argument, which is not a breaking change ([Parsing and serialization](#parsing-and-serialization)).
+- Options only where needed (A15). Each function takes its data; an option is added as an optional last argument when a use needs it, which is not a breaking change ([Options](#options)). `parse` takes `positions` (A31).
 
 ### Single entry point
 
@@ -275,6 +277,15 @@ So named exports stay the only API. Adding `s` later is a new export, not a brea
 - **Entities.** Text entities declared in the internal DTD subset are expanded (Adobe Illustrator uses them). Entities containing markup throw `UNSUPPORTED_ENTITY`. The DTD is otherwise not interpreted: no parameter entities, no `<!ATTLIST>` defaults.
 - **Whitespace** is kept as it is in the source, including whitespace-only text between elements.
 
+### Source positions
+
+`parse(input, { positions: true })` adds a `position` to every node (A31): `{ start, end }`, each a `SvgSourcePoint` `{ line, column, offset }` counted as in `SvgParseError`. Editors and linters use it to map a node back to the source.
+
+- **Ranges.** `start` is the first character of the node and `end` the character after it, so `input.slice(start.offset, end.offset)` is the node as written. An element covers its start tag, content and end tag; text covers the text as written, before references are decoded. Siblings cover the input between them without gaps; the XML declaration is a field, not a node, and has no position.
+- **Off by default.** Without the option the tree has no `position` fields, and parsing is as fast as before: points are computed only when asked for, scanning the input once.
+- **Only the parsed source.** `stringify()` ignores positions, and no function updates them when the tree changes. `clone()` copies them.
+- **`parseLenient` takes no options.** Repaired markup has no source range of its own, such as an element closed by a later end tag. Positions there can come when a use needs them.
+
 ### Lenient parsing (`parseLenient`)
 
 `parseLenient(input)` reads markup that `parse` rejects, such as SVG written by hand or by tools that do not produce well-formed XML (A30).
@@ -306,20 +317,21 @@ So named exports stay the only API. Adding `s` later is a new export, not a brea
 - Kept: element order, text including whitespace, comments, CDATA, processing instructions, the XML declaration, DOCTYPE, namespaces, attribute order, unknown elements and attributes.
 - Normalized: quote style, entity spelling and whitespace inside tags.
 
-### Deferred options
+### Options
 
-v1.0 has no options (A15). Adding one later is not a breaking change, and none is needed yet. The candidates, and what would bring each back:
-
-- **Trimming whitespace-only text** (`parse`). Removing text changes the tree and can change rendering, so it is not a parse setting but an optimization pass of its own (A29), with the whitespace rules of [OPTIMIZE](OPTIMIZE.md). Returns with that pass.
-- **Source positions on nodes** (`parse`). They add fields to every node that hand-built nodes lack, and slow parsing; parse errors already give `line`, `column` and `offset`. Returns when a linter or editor integration needs them.
-- **Configurable limits** (`parse`). The fixed limits fit every corpus file and icon, and a lower input limit is a check of `input.length` before `parse`. Returns when real files exceed a limit.
-- **Pretty printing** (`stringify`). Indentation is new whitespace text, which changes rendering inside `<text>`, under `xml:space="preserve"` and in mixed content, and a parsed tree already holds the source line breaks. It needs the same whitespace rules as trimming. Returns with them.
-
-When an option is added, it has this form, for every function alike:
+`parse` takes `positions` ([Source positions](#source-positions)); no other function takes options yet. Every option has this form, for every function alike:
 
 - One `options` object as the optional last argument: `parse(input, options?)`.
 - Every field is optional, and `{}` gives the same result as no argument.
 - Field names are camelCase, such as `maxDepth`, and mean the same in every function that takes them.
+
+#### Deferred options
+
+Adding an option is not a breaking change (A15). The candidates, and what would bring each back:
+
+- **Trimming whitespace-only text** (`parse`). Removing text changes the tree and can change rendering, so it is not a parse setting but an optimization pass of its own (A29), with the whitespace rules of [OPTIMIZE](OPTIMIZE.md). Returns with that pass.
+- **Configurable limits** (`parse`). The fixed limits fit every corpus file and icon, and a lower input limit is a check of `input.length` before `parse`. Returns when real files exceed a limit.
+- **Pretty printing** (`stringify`). Indentation is new whitespace text, which changes rendering inside `<text>`, under `xml:space="preserve"` and in mixed content, and a parsed tree already holds the source line breaks. It needs the same whitespace rules as trimming. Returns with them.
 
 ### Performance rules
 

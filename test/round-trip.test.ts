@@ -13,6 +13,7 @@ import {
   type SvgText,
   type SvgXmlDeclaration,
 } from "../src";
+import { checkPositions } from "./positions";
 
 // Round-trip guarantee from docs/ARCHITECTURE.md#parsing-and-serialization
 // (A6): for any document from parse(), parse(stringify(document)) is deeply
@@ -332,6 +333,18 @@ describe("property-based", () => {
     fc.assert(
       fc.property(document, fc.integer(), (input, seed) => {
         expect(parse(writeVariant(input, seed))).toEqual(input);
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  test("positions cover lexical variants as written", () => {
+    fc.assert(
+      fc.property(document, fc.integer(), (input, seed) => {
+        const source = writeVariant(input, seed);
+        const parsed = parse(source, { positions: true });
+        expect(checkPositions(source, parsed)).toBeUndefined();
+        expect(stringify(parsed)).toBe(stringify(input));
       }),
       { numRuns: 300 },
     );

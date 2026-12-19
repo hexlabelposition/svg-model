@@ -62,3 +62,25 @@ test("keeps fields that are not part of the node types", () => {
   const node = { type: "text", value: "a", extra: 1 } as const;
   expect(clone(node)).toEqual(node);
 });
+
+test("copies positions deeply", () => {
+  const position = {
+    start: { line: 1, column: 1, offset: 0 },
+    end: { line: 1, column: 7, offset: 6 },
+  };
+  const text = { type: "text" as const, value: "a", position };
+  const element: SvgElement = {
+    type: "element",
+    name: "g",
+    attributes: {},
+    children: [text],
+    position,
+  };
+
+  const copy = clone(element);
+  expect(copy).toEqual(element);
+  expect(copy.position).not.toBe(position);
+  expect(copy.position?.start).not.toBe(position.start);
+  expect(copy.children[0]?.position).not.toBe(position);
+  expect(copy.children[0]?.position?.end).not.toBe(position.end);
+});

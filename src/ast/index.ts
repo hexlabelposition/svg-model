@@ -9,6 +9,8 @@ export type {
   SvgInstruction,
   SvgNode,
   SvgParent,
+  SvgPosition,
+  SvgSourcePoint,
   SvgText,
   SvgXmlDeclaration,
 } from "./types";
