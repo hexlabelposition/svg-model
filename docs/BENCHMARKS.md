@@ -27,7 +27,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | **Parse and stringify**      |              |             |
 | `parse`                      | 15.3         | 5.5         |
 | `parseLenient`               | 16.2         | 6.0         |
-| `stringify`                  | 4.4          | 1.8         |
+| `stringify`                  | 5.4          | 2.2         |
 | `SvgParseError`              | 0.3          | 0.2         |
 | **Tree**                     |              |             |
 | `getRoot`                    | 0.2          | 0.2         |

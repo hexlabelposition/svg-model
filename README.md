@@ -76,6 +76,18 @@ import { clone } from "svg-model";
 const copy = clone(doc);
 ```
 
+Pass `pretty: true` to `stringify` to put each element on its own line, indented by `indent` spaces (2 by default). Whitespace that may be drawn, as in `<text>`, is kept as it is:
+
+```ts
+stringify(parse("<svg><g><rect/></g><text> a </text></svg>"), { pretty: true });
+// <svg>
+//   <g>
+//     <rect/>
+//   </g>
+//   <text> a </text>
+// </svg>
+```
+
 Malformed input throws an `SvgParseError` with a stable `code` and the `line`, `column` and `offset` of the problem.
 
 Pass `positions: true` to add the source range of every node, for example to highlight an element in a code editor:

@@ -1,7 +1,11 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
+  clone,
+  findAll,
+  isElement,
   parse,
+  removeFormattingWhitespace,
   stringify,
   type SvgCData,
   type SvgComment,
@@ -333,6 +337,33 @@ describe("property-based", () => {
     fc.assert(
       fc.property(document, fc.integer(), (input, seed) => {
         expect(parse(writeVariant(input, seed))).toEqual(input);
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  test("pretty output is stable and removeFormattingWhitespace undoes it", () => {
+    fc.assert(
+      fc.property(document, fc.integer({ min: 0, max: 4 }), (input, indent) => {
+        // The pass leaves documents that a script may read alone, and keeps
+        // the only whitespace of an element that `:empty` may select.
+        fc.pre(
+          findAll(input, isElement).every(
+            (element) =>
+              element.name !== "script" &&
+              element.name !== "style" &&
+              Object.keys(element.attributes).every(
+                (name) => !name.startsWith("on"),
+              ),
+          ),
+        );
+        const output = stringify(input, { pretty: true, indent });
+        const parsed = parse(output);
+        expect(stringify(parsed, { pretty: true, indent })).toBe(output);
+        const trimmed = clone(input);
+        removeFormattingWhitespace(trimmed);
+        removeFormattingWhitespace(parsed);
+        expect(parsed).toEqual(trimmed);
       }),
       { numRuns: 300 },
     );

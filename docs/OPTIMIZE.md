@@ -97,7 +97,7 @@ minifyTransforms(document);
 
 - **Where whitespace stays.** Whitespace may be drawn or read in some places, so the pass keeps it, with everything inside: in `<text>`, `<tspan>`, `<textPath>`, `<tref>` and `<altGlyph>`, which lay out every space, including one between two `<tspan>` in an `<a>`; in `<style>` and `<script>`; in `<title>` and `<desc>`, which screen readers read; in `<metadata>`, whose RDF literals may be spaces; and in `<foreignObject>`, whose HTML draws a space between inline elements. It also stays under `xml:space="preserve"`, in an element with other text or CDATA, and in a prefixed element, such as editor data, whose meaning the pass does not know.
 - **Styles and scripts.** CSS `:empty` matches an element only without whitespace text, so an element whose only child is whitespace keeps it when a `<style>` mentions `:empty`, `:blank` or `@import`, or a style sheet is linked with `<?xml-stylesheet?>`. A document with a `<script>` or an event handler attribute is left alone, since a script may read the text nodes.
-- **One set of rules.** The same rules decide where `stringify` may add indentation ([Deferred](#deferred)), so the two undo each other.
+- **One set of rules.** The same rules decide where `stringify(node, { pretty: true })` adds indentation ([Serialization](ARCHITECTURE.md#serialization-stringify-module)), so the pass undoes pretty printing: a document and its pretty output read back give the same tree after it.
 - **Corpus.** Every fixture and icon keeps its text other than whitespace and round-trips, and the browser tests draw the same pixels. What it saves is in [Documents](BENCHMARKS.md#documents).
 
 ## Context passes
@@ -134,7 +134,6 @@ removeUnusedNamespaces(document);
 
 - **Default values.** Removing an attribute set to its initial value needs initial values and whether each property is inherited, which the spec data does not have yet ([Spec data](MODULES.md#spec-data)). It is safe only where no ancestor sets the same property, since `fill="black"` on a child overrides a parent's `fill`.
 - **Tree changes.** Collapsing `<g>` elements and removing empty containers need rules for filters, masks and the attributes a group passes on; they are a later pass of their own.
-- **Pretty printing.** Indentation in `stringify` follows the rules of [Whitespace](#whitespace) ([Parsing and serialization](ARCHITECTURE.md#parsing-and-serialization)).
 - **Shapes and merging.** Writing `<rect>`, `<circle>` and the other shapes as `<path>` and merging paths with the same attributes save bytes too, but change the elements a page may style or script.
 
 ## Module

@@ -1,1 +1,1 @@
-export { stringify } from "./stringify";
+export { stringify, type StringifyOptions } from "./stringify";

@@ -104,8 +104,8 @@ function svgFiles(directory: string): string[] {
 
 /**
  * Returns a description of the first failed check, or `undefined` when the
- * input parses, round-trips, produces stable output and has correct
- * positions.
+ * input parses, round-trips, produces stable output, plain and pretty, and
+ * has correct positions.
  */
 function check(input: string): string | undefined {
   let output: string;
@@ -123,6 +123,16 @@ function check(input: string): string | undefined {
     const positionError = checkPositions(input, positioned);
     if (positionError !== undefined) return `wrong positions: ${positionError}`;
     if (stringify(positioned) !== output) return "positions change the output";
+    // Pretty output is stable, and removeFormattingWhitespace undoes it.
+    const formatted = stringify(document, { pretty: true });
+    const reformatted = parse(formatted);
+    if (stringify(reformatted, { pretty: true }) !== formatted) {
+      return "pretty output is not stable";
+    }
+    const trimmed = clone(document);
+    removeFormattingWhitespace(trimmed);
+    removeFormattingWhitespace(reformatted);
+    expect(reformatted).toEqual(trimmed);
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
   }

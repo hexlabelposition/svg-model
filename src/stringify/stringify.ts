@@ -4,14 +4,44 @@ import type {
   SvgElement,
   SvgXmlDeclaration,
 } from "../ast";
-import { isXmlWhitespace, scanName } from "../shared";
+import { hasElementOnlyContent, isXmlWhitespace, scanName } from "../shared";
 import { checkRaw, escapeAttribute, escapeText } from "./escape";
+
+/**
+ * Options of `stringify()`.
+ */
+export interface StringifyOptions {
+  /**
+   * Puts each element, comment and processing instruction of element-only
+   * content on its own line, indented, in place of the whitespace-only text
+   * there. Content where whitespace may be drawn or read is written as it is,
+   * by the rules of `removeFormattingWhitespace`. Defaults to `false`.
+   */
+  pretty?: boolean;
+  /**
+   * The number of spaces per level of indentation with `pretty`, a
+   * non-negative integer. Defaults to `2`; ignored without `pretty`.
+   */
+  indent?: number;
+}
+
+/**
+ * Indentation with `pretty`: the step per level and that of the current line.
+ */
+interface Format {
+  step: string;
+  prefix: string;
+}
 
 /**
  * Writes a document or a single node as SVG markup.
  *
- * The tree is written as it is: no indentation is added and no whitespace is
- * removed. Text and attribute values are escaped where needed, attributes are
+ * By default the tree is written as it is: no indentation is added and no
+ * whitespace is removed. With `pretty: true`, the whitespace-only text of
+ * element-only content is replaced by line breaks and indentation, and the
+ * top-level nodes are put on lines of their own; text, and content where
+ * whitespace may be drawn or read, such as `<text>` or `xml:space="preserve"`,
+ * is never changed. Text and attribute values are escaped where needed, attributes are
  * written in double quotes, and elements without children are written as
  * `<name/>`. For any document from `parse()`, `parse(stringify(document))` is
  * deeply equal to `document`.
@@ -28,6 +58,13 @@ import { checkRaw, escapeAttribute, escapeText } from "./escape";
  *
  * // A single element, without anything around the root.
  * stringify(getRoot(document));
+ *
+ * stringify(parse("<svg><g><rect/></g></svg>"), { pretty: true });
+ * // <svg>
+ * //   <g>
+ * //     <rect/>
+ * //   </g>
+ * // </svg>
  * ```
  *
  * @throws {TypeError} If the tree cannot be written so that it reads back the
@@ -35,12 +72,32 @@ import { checkRaw, escapeAttribute, escapeText } from "./escape";
  *   XML, `--` in a comment, `]]>` in CDATA, `?>` in a processing instruction,
  *   text other than spaces, tabs and line feeds outside the root element, or a document without
  *   exactly one root element.
+ * @throws {RangeError} If `indent` is not a non-negative integer.
  */
-export function stringify(node: SvgDocument | SvgChild): string {
-  return node.type === "document" ? writeDocument(node) : writeChild(node, "");
+export function stringify(
+  node: SvgDocument | SvgChild,
+  options: StringifyOptions = {},
+): string {
+  const format =
+    options.pretty === true
+      ? { step: " ".repeat(indentOf(options)), prefix: "" }
+      : undefined;
+  return node.type === "document"
+    ? writeDocument(node, format)
+    : writeChild(node, "", format);
 }
 
-function writeDocument(document: SvgDocument): string {
+function indentOf(options: StringifyOptions): number {
+  const indent = options.indent ?? 2;
+  if (!Number.isInteger(indent) || indent < 0) {
+    throw new RangeError(
+      `indent must be a non-negative integer, got ${String(indent)}`,
+    );
+  }
+  return indent;
+}
+
+function writeDocument(document: SvgDocument, format?: Format): string {
   let output =
     document.declaration === undefined
       ? ""
@@ -58,7 +115,12 @@ function writeDocument(document: SvgDocument): string {
         "Text outside the root element must be spaces, tabs or line feeds",
       );
     }
-    output = writeChild(child, output);
+    if (format === undefined) {
+      output = writeChild(child, output);
+    } else if (child.type !== "text") {
+      // Each top-level node on its own line, in place of the text between.
+      output = writeChild(child, output === "" ? "" : `${output}\n`, format);
+    }
   }
 
   if (!root) throw new TypeError("Document has no root element");
@@ -91,12 +153,13 @@ function writeDeclaration(declaration: SvgXmlDeclaration): string {
 }
 
 /**
- * Appends a node to `output` and returns the result.
+ * Appends a node to `output` and returns the result. With `format`, an
+ * element with element-only content is written on indented lines.
  */
-function writeChild(node: SvgChild, output: string): string {
+function writeChild(node: SvgChild, output: string, format?: Format): string {
   switch (node.type) {
     case "element":
-      return writeElement(node, output);
+      return writeElement(node, output, format);
     case "text":
       return output + escapeText(node.value);
     case "cdata":
@@ -123,7 +186,11 @@ function writeChild(node: SvgChild, output: string): string {
   }
 }
 
-function writeElement(element: SvgElement, output: string): string {
+function writeElement(
+  element: SvgElement,
+  output: string,
+  format: Format | undefined,
+): string {
   checkName(element.name, "element");
   let result = `${output}<${element.name}`;
 
@@ -136,8 +203,25 @@ function writeElement(element: SvgElement, output: string): string {
     result += ` ${name}="${escapeAttribute(value)}"`;
   }
 
+  if (format !== undefined && hasElementOnlyContent(element)) {
+    // All text here is whitespace, replaced by the line breaks below.
+    const children = element.children.filter((node) => node.type !== "text");
+    if (children.length === 0) return `${result}/>`;
+    const inner: Format = {
+      step: format.step,
+      prefix: format.prefix + format.step,
+    };
+    result += ">";
+    for (const child of children) {
+      result = writeChild(child, `${result}\n${inner.prefix}`, inner);
+    }
+    return `${result}\n${format.prefix}</${element.name}>`;
+  }
+
   if (element.children.length === 0) return `${result}/>`;
 
+  // Content that is not element-only is written as it is, descendants
+  // included, since whitespace in them may be drawn too.
   result += ">";
   for (const child of element.children) result = writeChild(child, result);
   return `${result}</${element.name}>`;
