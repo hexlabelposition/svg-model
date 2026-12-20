@@ -27,7 +27,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | **Parse and stringify**      |              |             |
 | `parse`                      | 15.3         | 5.5         |
 | `parseLenient`               | 16.2         | 6.0         |
-| `stringify`                  | 5.4          | 2.2         |
+| `stringify`                  | 5.5          | 2.2         |
 | `SvgParseError`              | 0.3          | 0.2         |
 | **Tree**                     |              |             |
 | `getRoot`                    | 0.2          | 0.2         |
@@ -114,7 +114,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `removeEditorData`           | 2.1          | 0.9         |
 | `removeUnusedIds`            | 1.7          | 0.8         |
 | `removeUnusedNamespaces`     | 0.7          | 0.4         |
-| `removeFormattingWhitespace` | 1.5          | 0.7         |
+| `removeFormattingWhitespace` | 1.4          | 0.7         |
 
 ## Optimization
 

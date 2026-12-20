@@ -332,7 +332,7 @@ So named exports stay the only API. Adding `s` later is a new export, not a brea
 
 Adding an option is not a breaking change (A15). The candidates, and what would bring each back:
 
-- **Trimming whitespace-only text** (`parse`). Removing text changes the tree and can change rendering, so it is an optimization pass of its own (A29), `removeFormattingWhitespace` ([Whitespace](OPTIMIZE.md#whitespace)), run after `parse`. An option would only save the second walk over the tree.
+- **Trimming whitespace-only text** (`parse`). Removing text changes the tree and can change rendering, so it is an optimization pass of its own (A29), `removeFormattingWhitespace` ([Whitespace](OPTIMIZE.md#whitespace)), run after `parse`. Neither an option nor a separate function such as `parseTrimmed` is added: whether whitespace may go depends on the whole document, a `<script>`, an event handler or `:empty` anywhere in it, so the parser could only collect the text nodes and decide at the end, with a second copy of the parse loop and of the rules; and the pass also works after `parseLenient` and on trees built by hand. Run after `parse`, the pass adds 15–20% to its time on the icon sets and the 1.1 MB sprite, against 5–11% for any walk over the fresh tree that reads the attribute names, as the check for event handlers must, so a function in the parser would save about 10–15 percentage points. Returns when a real use, such as a build of thousands of icons, needs that time.
 - **Configurable limits** (`parse`). The fixed limits fit every corpus file and icon, and a lower input limit is a check of `input.length` before `parse`. Returns when real files exceed a limit.
 
 ### Performance rules

@@ -1,35 +1,58 @@
 import type { SvgChild, SvgElement, SvgParent } from "../ast";
-import { findAll, isElement } from "../ast";
-import { hasElementOnlyContent, isWhitespaceText } from "../shared";
+import { isMixedContent, isWhitespaceText, keepsContent } from "../shared";
 
 /** Whether a node is whitespace-only text. */
 const isWhitespace = (node: SvgChild): boolean =>
   node.type === "text" && isWhitespaceText(node.value);
 
+/** What one walk over the tree finds. */
+interface Scan {
+  /** A `<script>` or an event handler attribute. */
+  scripted: boolean;
+  /**
+   * A style sheet that may select elements by whether they are empty, which
+   * whitespace text changes: `:empty`, `:blank` or `@import`.
+   */
+  selectsEmpty: boolean;
+  /** Elements with formatting whitespace among their children. */
+  found: SvgElement[];
+}
+
 /**
- * Whether style sheets may select elements by whether they are empty, which
- * whitespace text changes: `:empty`, `:blank`, an imported style sheet, or one
- * linked with `<?xml-stylesheet?>`.
+ * Walks an element and its descendants. `kept` is whether an ancestor keeps
+ * its content as it is, which keeps this one's too.
  */
-function selectsEmpty(
-  parent: SvgParent,
-  elements: readonly SvgElement[],
-): boolean {
-  if (
-    parent.type === "document" &&
-    parent.children.some(
-      (node) => node.type === "instruction" && node.target === "xml-stylesheet",
-    )
-  ) {
-    return true;
+function scan(element: SvgElement, kept: boolean, result: Scan): void {
+  if (element.name === "script") result.scripted = true;
+  for (const name of Object.keys(element.attributes)) {
+    if (name.startsWith("on")) result.scripted = true;
   }
-  return elements.some(
-    (element) =>
-      element.name === "style" &&
-      element.children.some(
-        (node) => "value" in node && /:empty|:blank|@import/i.test(node.value),
-      ),
-  );
+
+  // One loop over the children reads what the rules of `shared` need.
+  let whitespace = false;
+  let mixed = false;
+  for (const child of element.children) {
+    if (child.type === "text" && isWhitespaceText(child.value)) {
+      whitespace = true;
+    } else if (isMixedContent(child)) {
+      mixed = true;
+    }
+  }
+  if (element.name === "style") {
+    for (const child of element.children) {
+      if ("value" in child && /:empty|:blank|@import/i.test(child.value)) {
+        result.selectsEmpty = true;
+      }
+    }
+  }
+
+  // The same as `!hasElementOnlyContent(element)`; a kept element keeps its
+  // descendants as they are too.
+  const keeps = kept || mixed || keepsContent(element);
+  if (whitespace && !keeps) result.found.push(element);
+  for (const child of element.children) {
+    if (child.type === "element") scan(child, keeps, result);
+  }
 }
 
 /**
@@ -61,30 +84,26 @@ function selectsEmpty(
  * ```
  */
 export function removeFormattingWhitespace(parent: SvgParent): void {
-  const elements = findAll(parent, isElement);
-  if (parent.type === "element") elements.unshift(parent);
-  const scripted = elements.some(
-    (element) =>
-      element.name === "script" ||
-      Object.keys(element.attributes).some((name) => name.startsWith("on")),
-  );
-  if (scripted) return;
-  const keepsEmpty = selectsEmpty(parent, elements);
+  const result: Scan = { scripted: false, selectsEmpty: false, found: [] };
+  if (parent.type === "element") {
+    scan(parent, false, result);
+  } else {
+    for (const child of parent.children) {
+      if (child.type === "element") scan(child, false, result);
+      // A style sheet linked with `<?xml-stylesheet?>` may select anything.
+      if (child.type === "instruction" && child.target === "xml-stylesheet") {
+        result.selectsEmpty = true;
+      }
+    }
+  }
+  if (result.scripted) return;
 
   if (parent.type === "document") {
     parent.children = parent.children.filter((node) => !isWhitespace(node));
   }
-  // Elements below one whose content is kept are skipped with it.
-  const skipped = new Set<SvgElement>();
-  for (const element of elements) {
-    if (skipped.has(element) || !hasElementOnlyContent(element)) {
-      for (const child of element.children) {
-        if (child.type === "element") skipped.add(child);
-      }
-      continue;
-    }
+  for (const element of result.found) {
     const children = element.children.filter((node) => !isWhitespace(node));
-    if (children.length === 0 && keepsEmpty) continue;
+    if (children.length === 0 && result.selectsEmpty) continue;
     element.children = children;
   }
 }

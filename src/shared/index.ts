@@ -18,4 +18,9 @@ export {
 export { addExact, decimalPlaces, reflectExact } from "./decimal";
 export { splitImportant } from "./important";
 export { isWhitespace, scanNumber, skipDigits, toFinite } from "./number";
-export { hasElementOnlyContent, isWhitespaceText } from "./whitespace";
+export {
+  hasElementOnlyContent,
+  isMixedContent,
+  isWhitespaceText,
+  keepsContent,
+} from "./whitespace";
