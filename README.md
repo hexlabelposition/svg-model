@@ -242,7 +242,7 @@ Passes such as `removeMetadata`, `removeEditorData` and `removeUnusedIds` keep t
 
 ## Performance
 
-`parse` runs 3.5–5.5 times as fast as svg-parser and 7–22 times as fast as svgson, and `stringify` 2–3 times as fast as svgson. Speed, bundle sizes and what the optimization passes save are in [BENCHMARKS.md](./docs/BENCHMARKS.md).
+`parse` runs 3.5–5.5 times as fast as svg-parser and 7–22 times as fast as svgson, and `stringify` 2.5–3 times as fast as svgson. Speed, bundle sizes and what the optimization passes save are in [BENCHMARKS.md](./docs/BENCHMARKS.md).
 
 ## Runtimes
 

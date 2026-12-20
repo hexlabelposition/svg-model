@@ -189,6 +189,23 @@ describe("escaping", () => {
 });
 
 describe("checks", () => {
+  test("checks names the same way after many distinct names", () => {
+    // More names than the cache of valid names holds, so it is cleared.
+    for (let index = 0; index < 1100; index++) {
+      expect(
+        stringify(element(`n${String(index)}`, { [`a${String(index)}`]: "" })),
+      ).toBe(`<n${String(index)} a${String(index)}=""/>`);
+    }
+    expect(() => stringify(element("1n"))).toThrow(TypeError);
+    expect(() => stringify(element("svg", { "1a": "" }))).toThrow(TypeError);
+    expect(stringify(element("n1"))).toBe("<n1/>");
+  });
+
+  test("rejects an invalid name after a valid one that starts the same", () => {
+    expect(stringify(element("ab"))).toBe("<ab/>");
+    expect(() => stringify(element("ab cd"))).toThrow(TypeError);
+  });
+
   test.each([
     ["1a", "starting with a digit"],
     ["", "empty"],

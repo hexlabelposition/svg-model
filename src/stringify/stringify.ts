@@ -246,10 +246,22 @@ function writeInstruction(target: string, value: string): string {
   return `<?${target} ${value}?>`;
 }
 
+/**
+ * Names known to be valid. Documents repeat a few names many times, and a set
+ * lookup is faster than scanning the name again. Validity depends on the name
+ * only, so the cache never changes a result; it is cleared when full, so
+ * arbitrary names cannot grow it without bound.
+ */
+const validNames = new Set<string>();
+const MAX_VALID_NAMES = 1024;
+
 function checkName(name: string, kind: string): void {
+  if (validNames.has(name)) return;
   if (name === "" || scanName(name, 0) !== name.length) {
     throw new TypeError(`Invalid ${kind} name ${JSON.stringify(name)}`);
   }
+  if (validNames.size >= MAX_VALID_NAMES) validNames.clear();
+  validNames.add(name);
 }
 
 /**
