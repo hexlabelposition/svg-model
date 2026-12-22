@@ -30,7 +30,7 @@ Working with SVG in JavaScript usually means combining several packages, one eac
 | **spec types**   | Element and attribute types per SVG version, generated from the specs |
 | **colors**       | Extract, normalize and replace colors                                 |
 | **paths**        | Parse, serialize and normalize path data (`d`)                        |
-| **geometry**     | Bounds, center and length of path data                                |
+| **geometry**     | Bounds and length of path data, points along it                       |
 | **shapes**       | Convert `rect`, `circle` and other shapes to path data                |
 | **transforms**   | Parse, compose and apply `transform` matrices                         |
 | **optimization** | Rounding, compact path data, document cleanup                         |
@@ -172,13 +172,21 @@ parsePath("M10 20 L"); // undefined: invalid path data
 Paths are measured exactly, curves and arcs included, as `getBBox()` and `getTotalLength()` measure them in browsers:
 
 ```ts
-import { getPathBounds, getPathLength, parsePath } from "svg-model";
+import {
+  getPathBounds,
+  getPathLength,
+  getPointAtLength,
+  parsePath,
+} from "svg-model";
 
 getPathBounds(parsePath("M0 0 C0 -10 10 -10 10 0")!);
 // { x: 0, y: -7.5, width: 10, height: 7.5 }: the curve, not its control points
 
 getPathLength(parsePath("M0 0 L3 4 Z")!); // 10
 getPathLength(parsePath("M-1 0 A1 1 0 0 1 1 0 A1 1 0 0 1 -1 0")!); // 6.283185307179586, 2π
+
+// The point 15 units along, and the direction there in degrees:
+getPointAtLength(parsePath("M0 0 H10 V10")!, 15); // { x: 10, y: 5, angle: 90 }
 ```
 
 Shapes convert to the path that draws them, so they can be measured and transformed too:

@@ -1,5 +1,9 @@
-import { normalizePath, type SvgPathSegment } from "../paths";
-import { toCenterArc } from "./arc";
+import {
+  normalizePath,
+  type SvgNormalizedPathSegment,
+  type SvgPathSegment,
+} from "../paths";
+import { toCenterArc, type CenterArc } from "./arc";
 import { cubicRoots } from "./polynomial";
 import { integrate } from "./quadrature";
 
@@ -7,7 +11,7 @@ import { integrate } from "./quadrature";
  * The error allowed in the length of a segment, relative to an upper bound
  * of that length. The quadrature usually ends far below it.
  */
-const relativeTolerance = 1e-11;
+export const relativeTolerance = 1e-11;
 
 /**
  * A parameter where the speed of a curve is smallest. Near it the speed is
@@ -27,6 +31,25 @@ interface Dip {
 }
 
 /**
+ * How fast a segment without a closed form for its length is drawn, as its
+ * parameter goes from 0 to 1.
+ */
+export interface Speed {
+  /**
+   * The speed at a parameter, whose integral is the length.
+   */
+  at: (t: number) => number;
+  /**
+   * An upper bound of the length, which tolerances are relative to.
+   */
+  bound: number;
+  /**
+   * Where the speed has a narrow dip.
+   */
+  dips: readonly Dip[];
+}
+
+/**
  * The ratio between the lengths of neighboring intervals around a dip.
  */
 const grading = 4;
@@ -36,7 +59,7 @@ const grading = 4;
  * it, so that every interval is at least a third of its length away from
  * the dip, where the speed is smooth on the scale of the interval.
  */
-function gradedPoints(dips: readonly Dip[]): number[] {
+export function gradedPoints(dips: readonly Dip[]): number[] {
   const points = [0, 1];
   for (const { at, width } of dips) {
     points.push(at);
@@ -59,28 +82,23 @@ function gradedPoints(dips: readonly Dip[]): number[] {
  * interval with a narrow dip inside, both can miss the dip in the same way.
  * The interval is therefore split around each dip first (`gradedPoints`).
  */
-function lengthOf(
-  speed: (t: number) => number,
-  bound: number,
-  dips: readonly Dip[] = [],
-): number {
+function lengthOf({ at, bound, dips }: Speed): number {
   if (bound === 0) return 0;
   const points = gradedPoints(dips);
   let sum = 0;
   for (let index = 0; index + 1 < points.length; index++) {
     const a = points[index] ?? 0;
     const b = points[index + 1] ?? 1;
-    sum += integrate(speed, a, b, relativeTolerance * bound * (b - a));
+    sum += integrate(at, a, b, relativeTolerance * bound * (b - a));
   }
   return sum;
 }
 
 /**
- * The length of a cubic Bézier curve: the integral of the length of its
- * derivative, `3 ((1-t)² a + 2 (1-t) t b + t² c)`, where `a`, `b` and `c`
+ * The speed of a cubic Bézier curve: the length of its derivative, `3 ((1-t)² a + 2 (1-t) t b + t² c)`, where `a`, `b` and `c`
  * are the legs of its control polygon. The polygon is longer than the curve.
  */
-function cubicLength(
+function cubicSpeed(
   x0: number,
   y0: number,
   x1: number,
@@ -89,7 +107,7 @@ function cubicLength(
   y2: number,
   x3: number,
   y3: number,
-): number {
+): Speed {
   const ax = x1 - x0;
   const ay = y1 - y0;
   const bx = x2 - x1;
@@ -117,8 +135,8 @@ function cubicLength(
     const second = Math.hypot(2 * qx * at + px, 2 * qy * at + py);
     return { at, width: second === 0 ? 1 : first / second };
   });
-  return lengthOf(
-    (t) => {
+  return {
+    at: (t) => {
       const s = 1 - t;
       return (
         3 *
@@ -128,24 +146,23 @@ function cubicLength(
         )
       );
     },
-    Math.hypot(ax, ay) + Math.hypot(bx, by) + Math.hypot(cx, cy),
+    bound: Math.hypot(ax, ay) + Math.hypot(bx, by) + Math.hypot(cx, cy),
     dips,
-  );
+  };
 }
 
 /**
- * The length of a quadratic Bézier curve: the integral of the length of its
- * derivative, `2 ((1-t) a + t b)`, where `a` and `b` are the legs of its
+ * The speed of a quadratic Bézier curve: the length of its derivative, `2 ((1-t) a + t b)`, where `a` and `b` are the legs of its
  * control polygon.
  */
-function quadraticLength(
+function quadraticSpeed(
   x0: number,
   y0: number,
   x1: number,
   y1: number,
   x2: number,
   y2: number,
-): number {
+): Speed {
   const ax = x1 - x0;
   const ay = y1 - y0;
   const bx = x2 - x1;
@@ -165,43 +182,137 @@ function quadraticLength(
           },
         ]
       : [];
-  return lengthOf(
-    (t) => 2 * Math.hypot((1 - t) * ax + t * bx, (1 - t) * ay + t * by),
-    Math.hypot(ax, ay) + Math.hypot(bx, by),
+  return {
+    at: (t) => 2 * Math.hypot((1 - t) * ax + t * bx, (1 - t) * ay + t * by),
+    bound: Math.hypot(ax, ay) + Math.hypot(bx, by),
     dips,
-  );
+  };
 }
 
 /**
- * The length of an elliptical arc. A circular arc is its radius times its
- * angle; an elliptical one has no closed form, so the speed
- * `√((rx sin θ)² + (ry cos θ)²)` is integrated over the angle.
+ * The speed of an elliptical arc over its angle,
+ * `√((rx sin θ)² + (ry cos θ)²)`.
  */
-function arcLength(
-  x1: number,
-  y1: number,
-  rx: number,
-  ry: number,
-  rotation: number,
-  largeArc: boolean,
-  sweep: boolean,
-  x2: number,
-  y2: number,
-): number {
-  if (x1 === x2 && y1 === y2) return 0;
-  const arc = toCenterArc(x1, y1, rx, ry, rotation, largeArc, sweep, x2, y2);
-  if (arc === undefined) return Math.hypot(x2 - x1, y2 - y1);
+function arcSpeed(arc: CenterArc): Speed {
   const span = Math.abs(arc.sweep);
-  if (arc.rx === arc.ry) return arc.rx * span;
-  return lengthOf(
-    (t) => {
+  return {
+    at: (t) => {
       const theta = arc.start + t * arc.sweep;
       return (
         span * Math.hypot(arc.rx * Math.sin(theta), arc.ry * Math.cos(theta))
       );
     },
-    Math.max(arc.rx, arc.ry) * span,
-  );
+    bound: Math.max(arc.rx, arc.ry) * span,
+    dips: [],
+  };
+}
+
+/**
+ * A segment of a path with its start and its length.
+ */
+export interface MeasuredSegment {
+  /**
+   * The normalized segment.
+   */
+  segment: SvgNormalizedPathSegment;
+  /**
+   * The x coordinate of the start.
+   */
+  x0: number;
+  /**
+   * The y coordinate of the start.
+   */
+  y0: number;
+  /**
+   * The x coordinate of the end, for `Z` the start of the subpath.
+   */
+  x: number;
+  /**
+   * The y coordinate of the end.
+   */
+  y: number;
+  /**
+   * The length, 0 for a moveto.
+   */
+  length: number;
+  /**
+   * The center form of an arc that is not drawn as a line.
+   */
+  arc?: CenterArc | undefined;
+  /**
+   * The speed of a curve or an elliptical arc. Lines and circular arcs have
+   * none: they are drawn at a constant speed.
+   */
+  speed?: Speed;
+}
+
+/**
+ * Measures the segments of a path one by one, so that a caller that needs
+ * only the first ones does not measure the rest.
+ */
+export function* measureSegments(
+  path: readonly SvgPathSegment[],
+): Generator<MeasuredSegment, void, undefined> {
+  let x0 = 0;
+  let y0 = 0;
+  let startX = 0;
+  let startY = 0;
+
+  for (const segment of normalizePath(path)) {
+    const { x, y } = segment.type === "Z" ? { x: startX, y: startY } : segment;
+    const ends = { segment, x0, y0, x, y };
+    let speed: Speed | undefined;
+    let arc: CenterArc | undefined;
+    switch (segment.type) {
+      case "M":
+        startX = x;
+        startY = y;
+        break;
+      case "C":
+        speed = cubicSpeed(
+          x0,
+          y0,
+          segment.x1,
+          segment.y1,
+          segment.x2,
+          segment.y2,
+          x,
+          y,
+        );
+        break;
+      case "Q":
+        speed = quadraticSpeed(x0, y0, segment.x1, segment.y1, x, y);
+        break;
+      case "A":
+        // An arc to its own start is not drawn.
+        if (x === x0 && y === y0) break;
+        arc = toCenterArc(
+          x0,
+          y0,
+          segment.rx,
+          segment.ry,
+          segment.rotation,
+          segment.largeArc,
+          segment.sweep,
+          x,
+          y,
+        );
+        if (arc !== undefined && arc.rx !== arc.ry) speed = arcSpeed(arc);
+        break;
+    }
+
+    if (segment.type === "M") {
+      yield { ...ends, length: 0 };
+    } else if (speed !== undefined) {
+      yield { ...ends, length: lengthOf(speed), arc, speed };
+    } else if (arc !== undefined) {
+      yield { ...ends, length: arc.rx * Math.abs(arc.sweep), arc };
+    } else {
+      yield { ...ends, length: Math.hypot(x - x0, y - y0) };
+    }
+    x0 = x;
+    y0 = y;
+  }
 }
 
 /**
@@ -231,65 +342,7 @@ function arcLength(
  *   has an unknown type, as `normalizePath` throws.
  */
 export function getPathLength(path: readonly SvgPathSegment[]): number {
-  let length = 0;
-  let x = 0;
-  let y = 0;
-  let startX = 0;
-  let startY = 0;
-
-  for (const segment of normalizePath(path)) {
-    switch (segment.type) {
-      case "M":
-        startX = segment.x;
-        startY = segment.y;
-        break;
-      case "L":
-        length += Math.hypot(segment.x - x, segment.y - y);
-        break;
-      case "C":
-        length += cubicLength(
-          x,
-          y,
-          segment.x1,
-          segment.y1,
-          segment.x2,
-          segment.y2,
-          segment.x,
-          segment.y,
-        );
-        break;
-      case "Q":
-        length += quadraticLength(
-          x,
-          y,
-          segment.x1,
-          segment.y1,
-          segment.x,
-          segment.y,
-        );
-        break;
-      case "A":
-        length += arcLength(
-          x,
-          y,
-          segment.rx,
-          segment.ry,
-          segment.rotation,
-          segment.largeArc,
-          segment.sweep,
-          segment.x,
-          segment.y,
-        );
-        break;
-      case "Z":
-        length += Math.hypot(startX - x, startY - y);
-        x = startX;
-        y = startY;
-        continue;
-    }
-    x = segment.x;
-    y = segment.y;
-  }
-
-  return length;
+  let sum = 0;
+  for (const { length } of measureSegments(path)) sum += length;
+  return sum;
 }

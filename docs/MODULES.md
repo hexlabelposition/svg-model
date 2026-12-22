@@ -278,6 +278,23 @@ getPathLength(parsePath("M0 0 L3 4 Z")!); // 10
 - **Tests.** Unit tests compare with known lengths and with polylines of 2 × 10⁷ pieces near cusps; property tests compare random paths with polylines of 20,000 pieces per segment, which are shorter than the curve, and 500 random paths per run with `getTotalLength()` in Chromium, Firefox and WebKit to within 0.1%, leaving out paths with a curve whose control points are within 0.05 of a line. 30,000 random paths found no further error. In the corpus, every length lies between the polyline through the end points and, for paths without arcs, the control polygons.
 - **Bundle size** ([Bundle sizes](BENCHMARKS.md#bundle-sizes)): `getPathLength` includes `normalizePath`.
 
+### Point at a length
+
+`getPointAtLength(path, distance)` returns an `SvgPathPoint`, `{ x, y, angle }`: the point at a distance along the path and the direction of the path there (A34), or `undefined` for an empty path:
+
+```ts
+getPointAtLength(parsePath("M0 0 H10 V10")!, 15); // { x: 10, y: 5, angle: 90 }
+```
+
+- **The angle is in degrees**, as `rotate()` and `SvgRotateFunction` take it, from -180 to 180, so `translate(x y) rotate(angle)` places an object along the path. It comes with the point, since finding the parameter is the costly part and both need it.
+- **Outside the path.** A distance below 0 gives the start and one beyond the length the end, as in browsers. `NaN` throws a `TypeError`.
+- **Where segments meet**, the point and the angle are those of the segment that ends there, also across a moveto; at distance 0, those of the first segment that draws something. Lengths are summed as in `getPathLength`, so its result is exactly the end of the path.
+- **Finding the parameter.** Lines and circular arcs are drawn at a constant speed. On other curves the distance is inverted with Newton's method inside a bracket, on the same intervals around dips that the length is integrated on (Length, above), to the same tolerance.
+- **Where a curve stops**, as at an end with its control point on it, the first derivative is zero, and the direction comes from the next one that is not. At a cusp it is the direction in which the curve arrives.
+- **Nothing drawn.** A path without length, such as `M10 20`, gives its last point with the angle 0. Segments of zero length and a moveto at the end are skipped.
+- **Many points.** Each call measures the path from its start up to the distance, so sampling a long path at many distances measures it many times. A function that measures once can be added when a use needs it.
+- **Tests.** Property tests cut random curves at a parameter by de Casteljau's algorithm and find that point from the length of the first part, to within 10⁻⁸ of the length; compare the angle with a short step along the path; and compare 500 random paths per run with `getPointAtLength()` in browsers to within 0.2% of the length.
+
 ## Transforms
 
 The transforms module reads, writes and composes the values of `transform`, `gradientTransform` and `patternTransform` (v0.6). Like the paths module, it works on strings and plain objects, not on elements ([Module structure](ARCHITECTURE.md#module-structure), rule 3): `parseTransform(el.attributes.transform)`. This section records the matrix model and the grammar (A26), and how path data, arcs included, is transformed (A27).

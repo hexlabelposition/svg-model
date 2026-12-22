@@ -9,6 +9,7 @@ import {
   stringifyColor,
   getPathBounds,
   getPathLength,
+  getPointAtLength,
   getTransformMatrix,
   getRoot,
   getViewBox,
@@ -59,7 +60,7 @@ import { checkPositions } from "./positions";
 // normalized form reads back unchanged too. Its bounds
 // (docs/MODULES.md#geometry) are finite and contain the end point of every
 // segment, and its length lies between the polyline through the end points and
-// the control polygons. Drawn through a matrix that rotates, skews and scales
+// the control polygons; the point halfway along it is inside the bounds. Drawn through a matrix that rotates, skews and scales
 // (docs/MODULES.md#transforms), it has finite numbers and the mapped end
 // points, the bounds check holds for it, and the inverse matrix gives the end
 // points back. Its minified form (docs/OPTIMIZE.md) reads back as the same
@@ -255,6 +256,16 @@ function checkLength(path: SvgPathSegment[]): string | undefined {
     y = end.y;
   }
   const slack = 1e-9 * Math.max(1, length);
+  const box = getPathBounds(path);
+  const middle = getPointAtLength(path, length / 2);
+  if (
+    box !== undefined &&
+    (middle === undefined ||
+      !(middle.x >= box.x - slack && middle.x <= box.x + box.width + slack) ||
+      !(middle.y >= box.y - slack && middle.y <= box.y + box.height + slack))
+  ) {
+    return "middle point outside the bounds";
+  }
   if (!Number.isFinite(length)) return "infinite length";
   if (length < chords - slack) return "length shorter than the chords";
   if (!arcs && length > polygon + slack) {
