@@ -34,6 +34,7 @@ import {
   removeEditorData,
   removeMetadata,
   removeUnusedIds,
+  prefixIds,
   removeUnusedNamespaces,
   replaceColor,
   roundPaths,
@@ -78,7 +79,8 @@ import { checkPositions } from "./positions";
 // a document that round-trips, in which every `href` and `url(#…)` that found
 // an element still finds it. Every shape converts to a path
 // (docs/MODULES.md#shapes) with finite numbers, except for a length that
-// depends on the viewport or the font.
+// depends on the viewport or the font. With prefixIds
+// (docs/MODULES.md#references), every reference still finds its element.
 
 const fixtures = fileURLToPath(new URL("fixtures/", import.meta.url));
 const modules = fileURLToPath(new URL("../node_modules/", import.meta.url));
@@ -641,6 +643,35 @@ function checkContext(input: string): string | undefined {
 }
 
 /**
+ * Returns a description of the first failed check of prefixIds, or
+ * `undefined` when it gives a document that round-trips, whose ids all have
+ * the prefix and in which every reference that found an element finds the
+ * one with the prefixed id.
+ */
+function checkPrefixed(input: string): string | undefined {
+  try {
+    const document = parse(input);
+    const copy = clone(document);
+    if (!prefixIds(copy, "x_")) {
+      expect(copy).toEqual(document);
+      return undefined;
+    }
+    const output = stringify(copy);
+    const reparsed = parse(output);
+    if (stringify(reparsed) !== output) return "prefixed output is not stable";
+    const ids = (from: SvgDocument) =>
+      findAll(from, isElement).flatMap(({ attributes }) => attributes.id ?? []);
+    expect(ids(reparsed)).toEqual(ids(document).map((id) => `x_${id}`));
+    expect(resolvedReferences(reparsed)).toEqual(
+      resolvedReferences(document).map((text) => text.replace(": ", ": x_")),
+    );
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+  return undefined;
+}
+
+/**
  * Returns a description of the first failed check of applyTransforms, or
  * `undefined` when it gives a document that round-trips, in which each
  * path it changed has lost its transform and has the path data of the old
@@ -698,6 +729,7 @@ describe("fixtures", () => {
           checkOptimized(input) ??
           checkRounded(input) ??
           checkContext(input) ??
+          checkPrefixed(input) ??
           checkApplied(input),
       ).toBe(undefined);
     });
@@ -725,6 +757,7 @@ describe("icon sets", () => {
         checkOptimized(input) ??
         checkRounded(input) ??
         checkContext(input) ??
+        checkPrefixed(input) ??
         checkApplied(input);
       if (failure !== undefined) failures.push(`${file}: ${failure}`);
     }

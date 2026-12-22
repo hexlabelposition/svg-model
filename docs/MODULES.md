@@ -1,6 +1,6 @@
 # Modules
 
-The design of the modules that work on attribute values: spec data, colors, paths, geometry, transforms and shapes. The rules every module follows are in [ARCHITECTURE](ARCHITECTURE.md); the optimization passes are in [OPTIMIZE](OPTIMIZE.md).
+The design of the modules that work on attribute values: spec data, colors, paths, geometry, transforms, shapes and references to ids. The rules every module follows are in [ARCHITECTURE](ARCHITECTURE.md); the optimization passes are in [OPTIMIZE](OPTIMIZE.md).
 
 ## Spec data
 
@@ -427,3 +427,22 @@ getPathBounds(shapeToPath(circle)!); // { x: 2, y: 2, width: 6, height: 6 }
 - **Not included:** `<style>` sheets, `transform`, `pathLength`, the stroke and markers. The element is not changed.
 - **Numbers.** Sums are exact decimals, as in normalization ([Paths](#paths)).
 - **Tests.** Property tests compare 300 random shapes per run with their paths in browsers: `getBBox()`, `getTotalLength()` and points along the outline. The shapes are at least 60 units in size, because Chromium measures small ellipses and rounded corners as polygons, 10% shorter than 2πr at a radius of 1. Every shape in the corpus converts, except those with relative lengths.
+
+## References
+
+`prefixIds(parent, prefix)` puts a prefix before every `id` in a document or element and before every reference to one of them (A36), so several SVGs can stand in one HTML page, where ids are shared and `url(#a)` finds the first `a`:
+
+```ts
+prefixIds(document, "icon1_"); // true
+// <linearGradient id="icon1_a"/><path fill="url(#icon1_a)"/>
+```
+
+- **What is a reference.** `href` and `xlink:href`, also as the values of an animation of that attribute; `url(#…)` in any attribute and in `<style>`; `#a` in a selector; the id before the dot in `begin` and `end`; ARIA relations, and HTML attributes such as `for` inside `<foreignObject>`. `removeUnusedIds` finds references with the same code ([Context passes](OPTIMIZE.md#context-passes)).
+- **Only known ids.** A reference changes only when an element of the tree passed in has the id. `sprite.svg#a`, a reference to nothing and, when an element is passed, one to an id outside it stay as they are. In a `<style>`, `#abc` is a selector before a `{` and a color before a `;` or `}`, so a color never changes.
+- **Escaped references** such as `#a\.b` in CSS and `#a%20b` in a URL are decoded to compare them, and the prefix is inserted before what is written. Nothing else in a value changes.
+- **All or nothing.** The result is `false`, and nothing has changed, when something may refer to ids in a way that cannot be read: a `<script>`, an event handler attribute, a `javascript:` link, `@import`, `<?xml-stylesheet?>`, or an attribute selector that matches ids or references, such as `[id^="a"]`. A partly renamed document would be broken, and without a result the caller would not know that its ids still clash.
+- **The prefix** is an ASCII letter or `_`, then letters, digits, `_` and `-`, or a `TypeError` is thrown. It needs no escapes in CSS or URLs. No separator is added.
+- **`_` is a better separator than `-`.** In `begin="a-b.click"` SMIL reads `-` as a minus. Tested in the three browsers: Firefox needs `a\-b.click`, and Chromium and WebKit do not find the id either way. So a prefix with `-` gives `false` when an animation waits for an id that would change.
+- **Every call adds the prefix**, also to an id that starts with it. Skipping those would give `a` and `x_a` the same id, `x_a`.
+- **Not changed:** classes and `@keyframes` names, which clash between SVGs in one page as well, but which the style sheets of a page may use. Links from outside, `file.svg#a`, and scripts of the page that look for an old id no longer find it.
+- **Tests.** In the corpus, every reference that found an element finds the prefixed one. The browser tests draw the corpus after prefixing and match 500 random ids per run, escaped with `CSS.escape()`, against the changed selector.

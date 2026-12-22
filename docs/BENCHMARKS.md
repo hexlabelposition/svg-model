@@ -97,6 +97,8 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `getPointAtLength`           | 7.0          | 3.3         |
 | `measurePath`                | 7.1          | 3.4         |
 | `shapeToPath`                | 9.0          | 3.5         |
+| **References**               |              |             |
+| `prefixIds`                  | 4.1          | 1.9         |
 | **Transforms**               |              |             |
 | `parseTransform`             | 1.4          | 0.7         |
 | `stringifyTransform`         | 1.0          | 0.5         |

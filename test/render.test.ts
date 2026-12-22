@@ -12,6 +12,7 @@ import {
   removeEditorData,
   removeMetadata,
   removeUnusedIds,
+  prefixIds,
   removeUnusedNamespaces,
   roundPaths,
   stringify,
@@ -146,6 +147,8 @@ function optimize(document: SvgDocument): void {
   minifyTransforms(document);
   removeUnusedNamespaces(document);
   removeFormattingWhitespace(document);
+  // Not a pass, but it must not change the picture either.
+  prefixIds(document, "x_");
 }
 
 const files = import.meta.glob(
