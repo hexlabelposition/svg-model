@@ -11,6 +11,8 @@ import {
   getPathBounds,
   getPathLength,
   getPointAtLength,
+  getElementMatrices,
+  getElementMatrix,
   getTransformMatrix,
   measurePath,
   getRoot,
@@ -643,6 +645,24 @@ function checkContext(input: string): string | undefined {
 }
 
 /**
+ * Returns a description of the first failed check of the element matrices
+ * (docs/MODULES.md#layout), or `undefined` when the map of all elements agrees
+ * with the matrix of each.
+ */
+function checkMatrices(input: string): string | undefined {
+  const root = getRoot(parse(input));
+  const matrices = getElementMatrices(root);
+  if (!matrices.has(root)) return "the root has no matrix";
+  for (const element of findAll(root, isElement)) {
+    const matrix = getElementMatrix(root, element);
+    if (!isDeepStrictEqual(matrices.get(element), matrix)) {
+      return `the matrices of <${element.name}> differ`;
+    }
+  }
+  return undefined;
+}
+
+/**
  * Returns a description of the first failed check of prefixIds, or
  * `undefined` when it gives a document that round-trips, whose ids all have
  * the prefix and in which every reference that found an element finds the
@@ -730,6 +750,7 @@ describe("fixtures", () => {
           checkRounded(input) ??
           checkContext(input) ??
           checkPrefixed(input) ??
+          checkMatrices(input) ??
           checkApplied(input),
       ).toBe(undefined);
     });
@@ -758,6 +779,7 @@ describe("icon sets", () => {
         checkRounded(input) ??
         checkContext(input) ??
         checkPrefixed(input) ??
+        checkMatrices(input) ??
         checkApplied(input);
       if (failure !== undefined) failures.push(`${file}: ${failure}`);
     }

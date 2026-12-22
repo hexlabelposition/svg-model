@@ -1,6 +1,6 @@
 # Modules
 
-The design of the modules that work on attribute values: spec data, colors, paths, geometry, transforms, shapes and references to ids. The rules every module follows are in [ARCHITECTURE](ARCHITECTURE.md); the optimization passes are in [OPTIMIZE](OPTIMIZE.md).
+The design of the modules that work on attribute values: spec data, colors, paths, geometry, transforms, shapes, layout and references to ids. The rules every module follows are in [ARCHITECTURE](ARCHITECTURE.md); the optimization passes are in [OPTIMIZE](OPTIMIZE.md).
 
 ## Spec data
 
@@ -327,7 +327,7 @@ getTransformMatrix(parseTransform("translate(10 20) scale(2)")!);
 - **Written left to right, applied right to left.** A list is the product of its functions in the order written, so the last one applies to a point first, as SVG defines it: `translate(10 20) scale(2)` scales, then translates. `multiplyMatrix(m, n)` returns `m × n`, which applies `n` first, as `DOMMatrix.multiply` does.
 - **Functions.** `getTransformMatrix(list)`, `multiplyMatrix(m, n)`, `invertMatrix(m)`, which returns `undefined` when the determinant is 0 or not finite, and `transformPoint(m, point)` with an `SvgPoint`, `{ x, y }`. There is no exported identity: an exported object can be mutated by any caller, which is shared state ([Public API](ARCHITECTURE.md#public-api)), and `getTransformMatrix([])` returns a new one. Writing a matrix is `stringifyTransform([{ type: "matrix", ...m }])`; a function for it would only wrap one line, as for the center of bounds ([Geometry](#geometry)).
 - **Exact right angles.** Angles are reduced to one turn in degrees, where `%` is exact, before they are converted to radians, and multiples of 90° give exact sines and cosines, 0 and ±1; for skews, multiples of 45° give exact tangents. Otherwise `rotate(90)` would leave noise, since `Math.cos(Math.PI / 2)` is 6 × 10⁻¹⁷. A skew by 90° keeps the tangent of the double nearest π/2, about 1.6 × 10¹⁶, as browsers compute it, rather than an infinity. Other values are computed in doubles and not rounded (A23), and `-0` is written as `0`.
-- **Only the list.** `transform-origin`, `transform-box`, the transforms of ancestors, `viewBox` and nested `svg` elements move an element too, but they are not part of the value, so they are not applied, as the colors module does not resolve inheritance ([Colors](#colors)). The matrix from the root to an element (the CTM) can be built later on top of these functions.
+- **Only the list.** `transform-origin`, `transform-box`, the transforms of ancestors, `viewBox` and nested `svg` elements move an element too, but they are not part of the value, so they are not applied, as the colors module does not resolve inheritance ([Colors](#colors)). The matrix from an element to the root is that of `getElementMatrix` ([Layout](#layout)).
 
 ### Grammar
 
@@ -427,6 +427,34 @@ getPathBounds(shapeToPath(circle)!); // { x: 2, y: 2, width: 6, height: 6 }
 - **Not included:** `<style>` sheets, `transform`, `pathLength`, the stroke and markers. The element is not changed.
 - **Numbers.** Sums are exact decimals, as in normalization ([Paths](#paths)).
 - **Tests.** Property tests compare 300 random shapes per run with their paths in browsers: `getBBox()`, `getTotalLength()` and points along the outline. The shapes are at least 60 units in size, because Chromium measures small ellipses and rounded corners as polygons, 10% shorter than 2πr at a radius of 1. Every shape in the corpus converts, except those with relative lengths.
+
+## Layout
+
+The layout module tells where elements are in a document. It works on elements, not on values, and changes nothing.
+
+### Element matrices
+
+`getElementMatrix(root, element)` returns the matrix from the coordinates of an element to those of a root that contains it (A37), and `getElementMatrices(root)` those of all elements under it, in one pass:
+
+```ts
+// <svg><g transform="translate(5 6)"><rect transform="scale(2)"/></g></svg>
+getElementMatrix(root, rect); // { a: 2, b: 0, c: 0, d: 2, e: 5, f: 6 }
+getElementMatrices(root).get(rect); // the same
+```
+
+- **In the units of the root.** The root is the root `<svg>` or any ancestor. Its own `transform` and `viewBox` are not part of the result, so it does not depend on the size on a page, which a file may not tell. `getCTM()` gives pixels.
+- **On the way:** the `transform` of each ancestor and of the element, around its `transform-origin`, and the `x`, `y`, `viewBox` and `preserveAspectRatio` of nested `<svg>` elements. For a nested `<svg>` itself, the matrix is that of its content. The `x` and `y` of `<use>` are not part of its matrix, and a part of a text, such as `<tspan>`, has the matrix of the text.
+- **`undefined` when the place cannot be told**, and then the element is not in the map, nor is anything inside it:
+  - a `transform` that does not parse, although browsers draw the element as if it had none;
+  - CSS that moves the element: `transform`, `translate`, `rotate`, `scale`, `zoom` or `offset-*` in `style`, other than `none`, or anywhere in a `<style>` under the root, whose selectors are not matched, or a sheet it imports. CSS wins over the attribute;
+  - an origin in percent or keywords, with one value, or with a `transform-box`, when there is a transform to apply around it;
+  - a nested `<svg>` with a relative `x` or `y`, or with a `viewBox` and a missing, relative or zero size, or one a `<style>` may size;
+  - an element in `<defs>`, `<symbol>`, `<clipPath>`, `<mask>`, `<pattern>`, `<marker>`, a gradient or a `<filter>`, and these elements themselves: they are drawn where something refers to them. Pass the `<symbol>` as the root for the coordinates in it;
+  - an element in `<foreignObject>`, which CSS lays out, and one with a prefixed name.
+- **Not taken into account:** animations and scripts. A `<style>` outside of the root is not seen.
+- **One or many.** Nodes do not link to their parents, so `getElementMatrix` searches the root on each call. The map is a snapshot, like that of `measurePath` ([Measuring once](#measuring-once)).
+- **WebKit** ignores a `transform` on a nested `<svg>`; Chromium, Firefox and this module apply it, as SVG 2 defines.
+- **Tests.** In browsers, 500 random nestings per run of transforms, origins and nested `<svg>` elements land within 0.1% of `getScreenCTM()`. In the corpus, both functions agree on every element.
 
 ## References
 

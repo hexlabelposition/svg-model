@@ -22,6 +22,7 @@ const modules: Record<string, string[]> = {
   transforms: ["shared"],
   geometry: ["shared", "paths", "transforms"],
   shapes: ["ast", "attributes", "paths", "shared"],
+  layout: ["ast", "attributes", "shapes", "transforms", "shared"],
   references: ["ast"],
   optimize: [
     "ast",

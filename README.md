@@ -32,6 +32,7 @@ Working with SVG in JavaScript usually means combining several packages, one eac
 | **paths**        | Parse, serialize and normalize path data (`d`)                        |
 | **geometry**     | Bounds and length of path data, points along it                       |
 | **shapes**       | Convert `rect`, `circle` and other shapes to path data                |
+| **layout**       | Where elements are, through the transforms of their ancestors         |
 | **references**   | Prefix ids and the references to them                                 |
 | **transforms**   | Parse, compose and apply `transform` matrices                         |
 | **optimization** | Rounding, compact path data, document cleanup                         |
@@ -211,6 +212,15 @@ getPathBounds(shapeToPath(circle)!); // { x: 2, y: 2, width: 6, height: 6 }
 shapeToPath(rect); // undefined: depends on the viewport
 ```
 
+The matrix from an element to the root, through every `transform` and nested `<svg>` on the way, tells where the element is in the drawing:
+
+```ts
+import { getElementMatrix, getRoot } from "svg-model";
+
+// <svg><g transform="translate(5 6)"><rect transform="scale(2)"/></g></svg>
+getElementMatrix(getRoot(document), rect); // { a: 2, b: 0, c: 0, d: 2, e: 5, f: 6 }
+```
+
 Several SVGs in one HTML page share their ids. A prefix for each keeps their gradients, masks and symbols apart:
 
 ```ts
@@ -296,7 +306,7 @@ Passes such as `removeMetadata`, `removeEditorData` and `removeUnusedIds` keep t
 ## Documentation
 
 - [ARCHITECTURE.md](./docs/ARCHITECTURE.md): the decisions behind the design and the rules the code follows
-- [MODULES.md](./docs/MODULES.md): spec data, colors, paths, geometry, transforms, shapes and references to ids
+- [MODULES.md](./docs/MODULES.md): spec data, colors, paths, geometry, transforms, shapes, layout and references to ids
 - [BENCHMARKS.md](./docs/BENCHMARKS.md): speed, bundle sizes and optimization results, compared with svgson, svg-parser and SVGO
 - [SECURITY.md](./SECURITY.md): how to report a vulnerability
 - [OPTIMIZE.md](./docs/OPTIMIZE.md): the optimization passes, what counts as safe and how precision is chosen
