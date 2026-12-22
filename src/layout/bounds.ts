@@ -234,7 +234,7 @@ function isShown(
   return sheets.display ? undefined : !isHidden(element);
 }
 
-const isHidden = (element: SvgElement): boolean =>
+export const isHidden = (element: SvgElement): boolean =>
   readProperty(element, "display")?.text.trim().toLowerCase() === "none";
 
 /** Returns the box of what a `<use>` draws. */

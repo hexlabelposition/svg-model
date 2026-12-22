@@ -40,6 +40,7 @@ const modules: Record<string, string[]> = {
     "transforms",
     "geometry",
     "references",
+    "layout",
     "shared",
   ],
 };

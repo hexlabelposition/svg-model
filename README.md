@@ -305,6 +305,8 @@ stringify(document);
 // <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="red" d="m3.235 2.346L12 10H3.235z"/></svg>
 ```
 
+`removeInvisibleElements` removes what draws nothing, such as the empty square behind many icons, hidden layers and empty groups.
+
 Passes such as `removeMetadata`, `removeEditorData` and `removeUnusedIds` keep the picture but remove what a page or an editor may read, so they are named for what they remove and never run by themselves. Browser tests compare the drawings before and after every pass in Chromium, Firefox and WebKit.
 
 ## Performance

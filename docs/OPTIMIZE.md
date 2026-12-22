@@ -50,6 +50,8 @@ Rounding stays explicit (A23): the caller gives the number of decimal places, as
 
 - `removeFormattingWhitespace`, described under Whitespace below.
 
+- `removeInvisibleElements`, described under Invisible elements below.
+
 **Documents**, context passes: `removeMetadata`, `removeEditorData` and `removeUnusedIds`, described under Context passes below.
 
 ## Path data
@@ -100,6 +102,25 @@ minifyTransforms(document);
 - **One set of rules.** The same rules decide where `stringify(node, { pretty: true })` adds indentation ([Serialization](ARCHITECTURE.md#serialization-stringify-module)), so the pass undoes pretty printing: a document and its pretty output read back give the same tree after it.
 - **Corpus.** Every fixture and icon keeps its text other than whitespace and round-trips, and the browser tests draw the same pixels. What it saves is in [Documents](BENCHMARKS.md#documents).
 
+## Invisible elements
+
+`removeInvisibleElements(document)` removes the elements that draw nothing, such as the empty square behind every Tabler icon (A41):
+
+```ts
+// <svg><path stroke="none" fill="none" d="M0 0h24v24H0z"/><path d="M2 2h9v9"/></svg>
+removeInvisibleElements(document);
+// <svg><path d="M2 2h9v9"/></svg>
+```
+
+- **What goes.** Shapes without a fill and a stroke, by their own attributes and `style` or inherited ones, and shapes without a size; elements with `display="none"`; shapes, images and texts hidden by `visibility`, when no part of them is visible; and containers with nothing in them, `<g>`, `<a>`, `<svg>`, `<switch>`, `<defs>`, `<symbol>`, `<marker>`, `<mask>`, `<pattern>` and `<clipPath>`, also when the pass emptied them. The paint is that of [painted bounds](MODULES.md#painted-bounds).
+- **What may show stays.** Transparent elements and colors, which animations often show; animated elements, and what inherits from them; and shapes in a `<symbol>`, in `<defs>` or in an element with a reference to it, since a `<use>` may paint them.
+- **What something needs stays.** An element that an `href`, `url(#…)`, ARIA relation, animation or selector refers to, and one around such an element, a `<style>`, a `<!--! … -->` comment or an animation of another element.
+- **What acts without paint stays.** Shapes with markers, a filter or `pointer-events`; shapes in a group with a `clip-path`, `mask`, `filter` or `transform-box`, whose size may count; the shapes of a `<clipPath>`; an empty group with a filter, which may draw by itself; the children of a `<switch>`, which would draw the next one; and shapes and groups with a `<title>`, a `<desc>`, a `role` or an ARIA attribute.
+- **Styles and scripts.** With a `<style>`, only what it cannot show is removed: one that sets `fill` keeps shapes without a fill, one that sets `display` keeps hidden elements. With a selector that depends on the elements around, such as `:nth-child` or `a + b`, with a `<script>`, an event handler or a linked style sheet, nothing is removed.
+- **Outside the file.** A page that shows a hidden element by its class or id no longer finds it, and an editor loses hidden layers. The picture of the file itself stays the same, so the pass is safe in the sense above.
+- **The document.** For an element passed in, what its ancestors set is not known, so only elements with `display="none"` and empty containers are removed.
+- **Tests.** In browsers, 300 random documents per run, with nested groups, `<use>`, markers, clip paths, masks and filters, draw exactly the same pixels. In the corpus, every reference still finds its element, and the painted bounds stay the same.
+
 ## Context passes
 
 Three passes remove data that draws nothing but that someone else may read: a page that styles or scripts the file by id, a link to `file.svg#id`, or an editor that opens the file again. They take a document or an element and mutate it like the other document passes; pass the document, since a reference or namespace declaration outside an element passed in is not seen.
@@ -133,7 +154,7 @@ removeUnusedNamespaces(document);
 ## Deferred
 
 - **Default values.** Removing an attribute set to its initial value needs initial values and whether each property is inherited, which the spec data does not have yet ([Spec data](MODULES.md#spec-data)). It is safe only where no ancestor sets the same property, since `fill="black"` on a child overrides a parent's `fill`.
-- **Tree changes.** Collapsing `<g>` elements and removing empty containers need rules for filters, masks and the attributes a group passes on; they are a later pass of their own.
+- **Tree changes.** Collapsing `<g>` elements needs rules for filters, masks and the attributes a group passes on; it is a later pass of its own.
 - **Shapes and merging.** Writing `<rect>`, `<circle>` and the other shapes as `<path>` and merging paths with the same attributes save bytes too, but change the elements a page may style or script.
 
 ## Module

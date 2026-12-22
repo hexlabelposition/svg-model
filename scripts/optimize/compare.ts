@@ -17,6 +17,7 @@ import {
   parse,
   removeComments,
   removeFormattingWhitespace,
+  removeInvisibleElements,
   removeEditorData,
   removeMetadata,
   removeUnusedIds,
@@ -51,6 +52,7 @@ const corpora: [string, string[]][] = [
 /** The passes that draw the same picture. */
 function optimizeSafe(document: SvgDocument): void {
   removeComments(document);
+  removeInvisibleElements(document);
   minifyColors(document);
   applyTransforms(document);
   roundPaths(document);

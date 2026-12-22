@@ -10,6 +10,7 @@ import {
   removeComments,
   removeFormattingWhitespace,
   removeEditorData,
+  removeInvisibleElements,
   removeMetadata,
   removeUnusedIds,
   prefixIds,
@@ -139,6 +140,7 @@ function optimize(document: SvgDocument): void {
   removeMetadata(document);
   removeEditorData(document);
   removeUnusedIds(document);
+  removeInvisibleElements(document);
   removeComments(document);
   minifyColors(document);
   applyTransforms(document);
@@ -240,6 +242,56 @@ const transform = fc.oneof(
   fc.constant("matrix(1, 0, 0, 1, 0.5, -0.5)"),
 );
 
+/** Attributes that hide a shape or decide whether an invisible one counts. */
+const visibility = fc.record(
+  {
+    fill: fc.constantFrom("none", "none", "red"),
+    stroke: fc.constantFrom("none", "blue"),
+    visibility: fc.constantFrom("hidden", "visible"),
+    display: fc.constantFrom("none", "inline", "inline"),
+    "clip-path": fc.constantFrom("none", "url(#clip)"),
+    mask: fc.constantFrom("none", "url(#mask)"),
+    filter: fc.constantFrom("none", "url(#filter)"),
+    "marker-end": fc.constantFrom("none", "url(#marker)"),
+    id: fc.constantFrom("a", "b"),
+  },
+  { requiredKeys: [] },
+);
+const small = fc.integer({ min: 0, max: 60 });
+const write = (name: string, attributes: object, content = ""): string =>
+  `<${name}${Object.entries(attributes)
+    .map(([key, value]) => ` ${key}="${String(value)}"`)
+    .join("")}>${content}</${name}>`;
+const { content } = fc.letrec<{ content: string; node: string }>((tie) => ({
+  node: fc.oneof(
+    { maxDepth: 4 },
+    fc
+      .tuple(visibility, small, small, small, small)
+      .map(([rest, x, y, width, height]) =>
+        write("rect", { x, y, width, height, ...rest }),
+      ),
+    fc.tuple(visibility, small, small, small).map(([rest, x, y, end]) =>
+      write("path", {
+        d: `M${String(x)} ${String(y)}L${String(end)} 50L70 9`,
+        ...rest,
+      }),
+    ),
+    fc
+      .tuple(visibility, fc.constantFrom("#a", "#b"), small)
+      .map(([rest, href, x]) => write("use", { href, x, ...rest })),
+    fc
+      .tuple(
+        fc.constantFrom("g", "g", "svg", "switch", "defs", "symbol"),
+        visibility,
+        tie("content"),
+      )
+      .map(([name, rest, inner]) => write(name, rest, inner)),
+  ),
+  content: fc
+    .array(tie("node"), { maxLength: 4 })
+    .map((nodes) => nodes.join("")),
+}));
+
 describe.skipIf(browser.document === undefined)(
   "optimization in a browser",
   () => {
@@ -290,6 +342,37 @@ describe.skipIf(browser.document === undefined)(
             },
           ),
           { numRuns: 100 },
+        );
+      },
+    );
+
+    test(
+      "draws random documents the same without invisible elements",
+      { timeout: 120_000 },
+      async () => {
+        await fc.assert(
+          fc.asyncProperty(content, async (text) => {
+            // The clip path and the mask are sized by what they apply to.
+            const input =
+              `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
+              `<clipPath id="clip" clipPathUnits="objectBoundingBox">` +
+              `<path fill="none" d="M0 0H.7V.7Z"/></clipPath>` +
+              `<mask id="mask" maskContentUnits="objectBoundingBox">` +
+              `<path fill="#fff" d="M0 0H1V.6H0Z"/></mask>` +
+              `<filter id="filter"><feFlood flood-color="green"/></filter>` +
+              `<marker id="marker" markerWidth="9" markerHeight="9">` +
+              `<path d="M0 0h9v9"/></marker>${text}` +
+              // Drawn with the paint of the first element that has the id.
+              `<use href="#a" stroke="lime" fill="none" y="20"/></svg>`;
+            const document = parse(input);
+            removeInvisibleElements(document);
+            const value = difference(
+              await draw(sized(parse(input))),
+              await draw(sized(document)),
+            );
+            expect(value, `${input}\n${stringify(document)}`).toBe(0);
+          }),
+          { numRuns: 300 },
         );
       },
     );

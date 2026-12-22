@@ -6,6 +6,7 @@ export { getPathPrecision } from "./precision";
 export { roundPaths } from "./round";
 export { removeEditorData } from "./editor";
 export { removeUnusedIds } from "./ids";
+export { removeInvisibleElements } from "./invisible";
 export { removeMetadata } from "./metadata";
 export { removeUnusedNamespaces } from "./namespaces";
 export { removeFormattingWhitespace } from "./whitespace";

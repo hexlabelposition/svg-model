@@ -113,6 +113,7 @@ export {
   removeComments,
   removeEditorData,
   removeFormattingWhitespace,
+  removeInvisibleElements,
   removeMetadata,
   removeUnusedIds,
   removeUnusedNamespaces,

@@ -38,6 +38,7 @@ import {
   removeFormattingWhitespace,
   removeEditorData,
   removeMetadata,
+  removeInvisibleElements,
   removeUnusedIds,
   prefixIds,
   removeUnusedNamespaces,
@@ -674,6 +675,20 @@ function checkLayout(input: string): string | undefined {
     if (!isDeepStrictEqual(painted.get(element), paint)) {
       return `the painted bounds of <${element.name}> differ`;
     }
+  }
+  const cleaned = parse(input);
+  const links = resolvedReferences(cleaned);
+  removeInvisibleElements(cleaned);
+  const output = stringify(cleaned);
+  if (stringify(parse(output)) !== output) return "cleaned output not stable";
+  if (!isDeepStrictEqual(resolvedReferences(cleaned), links)) {
+    return "a reference is lost with the invisible elements";
+  }
+  const visible = getElementBounds(getRoot(cleaned), getRoot(cleaned), {
+    painted: true,
+  });
+  if (painted.has(root) && !isDeepStrictEqual(visible, painted.get(root))) {
+    return "the painted bounds differ without invisible elements";
   }
   const document = parse(input);
   if (fitViewBox(document)) {
