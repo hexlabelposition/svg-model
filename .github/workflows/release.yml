@@ -92,8 +92,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
-      # Required to create the GitHub release.
-      contents: write
       # Required for npm trusted publishing and provenance.
       id-token: write
     steps:
@@ -119,12 +117,33 @@ jobs:
       - run: npm stage publish ./*.tgz --ignore-scripts --access public --tag "$DIST_TAG"
         env:
           DIST_TAG: ${{ steps.tag.outputs.dist-tag }}
-      - name: Create GitHub release
+
+  # A draft: the staged version cannot be installed yet, so the release is
+  # published by hand after the approval on npm, with its notes
+  # (docs/TOOLING.md).
+  github-release:
+    name: Draft the GitHub release
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      # Required to create the GitHub release and to see drafts.
+      contents: write
+    steps:
+      # GitHub allows several drafts for one tag, so one that is there, made by
+      # hand or by an earlier run of this job, is kept as it is.
+      - name: Create a draft unless the tag has a release
         run: |
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
+          if grep -Fxq -- "$GITHUB_REF_NAME" <<< "$tags"; then
+            echo "$GITHUB_REF_NAME already has a release or a draft; it is kept" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           flags=()
-          if [ "$DIST_TAG" = next ]; then flags+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+          case "$GITHUB_REF_NAME" in
+            *-*) flags+=(--prerelease) ;;
+          esac
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes \
             --repo "$GITHUB_REPOSITORY" "${flags[@]}"
         env:
-          DIST_TAG: ${{ steps.tag.outputs.dist-tag }}
           GH_TOKEN: ${{ github.token }}

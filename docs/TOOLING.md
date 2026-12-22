@@ -29,7 +29,7 @@ How svg-model is built, tested and released, and which dependencies it may use. 
 - Tests in Chromium, Firefox and WebKit.
 - Markdown formatting check. Changes to Markdown and `LICENSE` alone skip CI and run only this check, in the docs workflow.
 
-**Release:** pushing a signed `vX.Y.Z` tag that matches `package.json` runs CI, builds the package in a job without publishing permissions, stages it on npm with trusted publishing (OIDC, no long-lived token, provenance attached) and creates a GitHub release with generated notes. A staged version becomes installable only after a maintainer approves it with 2FA; the trusted publisher may stage but not publish. Pre-release versions (`X.Y.Z-beta.N`) are staged under the `next` dist-tag. The workflow stops before building if the tag is lightweight or GitHub does not verify its signature. The tag and the approval are the only manual steps of publishing; `npm pack --dry-run` runs in regular CI so packaging problems show up before a tag.
+**Release:** pushing a signed `vX.Y.Z` tag that matches `package.json` runs CI, builds the package in a job without publishing permissions, stages it on npm with trusted publishing (OIDC, no long-lived token, provenance attached) and then, in a job of its own that cannot publish to npm, creates a draft of the GitHub release with generated notes. A release or draft the tag already has is kept. A staged version becomes installable only after a maintainer approves it with 2FA; the trusted publisher may stage but not publish. Pre-release versions (`X.Y.Z-beta.N`) are staged under the `next` dist-tag. The workflow stops before building if the tag is lightweight or GitHub does not verify its signature. The tag, the approval and publishing the draft are the only manual steps; `npm pack --dry-run` runs in regular CI so packaging problems show up before a tag.
 
 To release, check that CI on `main` is green: a pushed tag publishes, and an npm version cannot be published again.
 
@@ -42,11 +42,11 @@ To release, check that CI on `main` is green: a pushed tag publishes, and an npm
    npm stage approve <stage-id>
    ```
 
-3. Replace the generated release notes: what is new, how it is tested, the sizes of new exports and whether a bundle of `parse` alone changes, ending with the generated **Full Changelog** link:
+3. When the version is on npm, replace the generated notes of the draft and publish it: what is new, how it is tested, the sizes of new exports and whether a bundle of `parse` alone changes, ending with the generated **Full Changelog** link:
 
    ```sh
    bun run size --compare <previous version>
-   gh release edit vX.Y.Z --notes-file <notes file>
+   gh release edit vX.Y.Z --notes-file <notes file> --draft=false
    ```
 
 **Bundle size** (A28): the size of an export is that of a bundle with only that export, as an application that imports nothing else gets it.
