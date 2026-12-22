@@ -35,6 +35,7 @@ import {
   replaceColor,
   roundPaths,
   roundPath,
+  shapeToPath,
   stringify,
   stringifyPath,
   stringifyTransform,
@@ -71,7 +72,9 @@ import { checkPositions } from "./positions";
 // round-trips, and in a document without transforms, moves no point of a path
 // by more than 10⁻⁴ of the larger side of the viewBox. The context passes give
 // a document that round-trips, in which every `href` and `url(#…)` that found
-// an element still finds it.
+// an element still finds it. Every shape converts to a path
+// (docs/MODULES.md#shapes) with finite numbers, except for a length that
+// depends on the viewport or the font.
 
 const fixtures = fileURLToPath(new URL("fixtures/", import.meta.url));
 const modules = fileURLToPath(new URL("../node_modules/", import.meta.url));
@@ -371,6 +374,39 @@ function checkPaths(input: string): string | undefined {
   return undefined;
 }
 
+const shapeNames = new Set([
+  "rect",
+  "circle",
+  "ellipse",
+  "line",
+  "polyline",
+  "polygon",
+  "path",
+]);
+
+/**
+ * Returns a description of the first shape that does not convert to a path
+ * that stringifyPath writes, or `undefined`.
+ */
+function checkShapes(input: string): string | undefined {
+  try {
+    for (const element of findAll(parse(input), isElement)) {
+      if (!shapeNames.has(element.name)) continue;
+      const path = shapeToPath(element);
+      if (path === undefined) {
+        const values = Object.values(element.attributes);
+        if (values.some((value) => /^[\d.]+(%|em|ex)$/.test(value))) continue;
+        return `shape does not convert: ${stringify(element).slice(0, 80)}`;
+      }
+      const output = stringifyPath(path);
+      expect(parsePath(output)).toEqual(path);
+    }
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+  return undefined;
+}
+
 /**
  * The attributes whose value is a transform list.
  */
@@ -637,6 +673,7 @@ describe("fixtures", () => {
           checkColors(input) ??
           checkPaths(input) ??
           checkTransforms(input) ??
+          checkShapes(input) ??
           checkOptimized(input) ??
           checkRounded(input) ??
           checkContext(input) ??
@@ -663,6 +700,7 @@ describe("icon sets", () => {
         checkColors(input) ??
         checkPaths(input) ??
         checkTransforms(input) ??
+        checkShapes(input) ??
         checkOptimized(input) ??
         checkRounded(input) ??
         checkContext(input) ??

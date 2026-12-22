@@ -38,6 +38,7 @@ This document records the decisions behind svg-model and the rules that keep the
 | A30 | Lenient parsing is a separate function, `parseLenient`, not an option of `parse`, so a bundle of `parse` alone does not grow ([Parsing and serialization](#parsing-and-serialization))               | Accepted |
 | A31 | `parse(input, { positions: true })` adds the source range of every node as an optional `position` field; `stringify()` ignores it ([Source positions](#source-positions))                            | Accepted |
 | A32 | `stringify(node, { pretty: true, indent })` indents element-only content by the whitespace rules of `removeFormattingWhitespace`, which undoes it ([Serialization](#serialization-stringify-module)) | Accepted |
+| A33 | `shapeToPath(element)` reads a shape from the element alone: `[]` when it draws nothing, `undefined` when a value is invalid or depends on the viewport or font ([Shapes](MODULES.md#shapes))        | Accepted |
 
 ## Data model
 
@@ -171,6 +172,9 @@ svg-model/
 │   │   ├── quadrature.ts   #   adaptive Gauss-Legendre quadrature
 │   │   ├── polynomial.ts   #   roots of quadratics and cubics in (0, 1)
 │   │   └── index.ts
+│   ├── shapes/             # shapes as path data ([Shapes](MODULES.md#shapes))
+│   │   ├── shape-to-path.ts #  shapeToPath
+│   │   └── index.ts
 │   ├── optimize/           # document passes ([OPTIMIZE](OPTIMIZE.md))
 │   │   ├── comments.ts     #   removeComments
 │   │   ├── paths.ts        #   minifyPaths
@@ -198,7 +202,7 @@ svg-model/
 ├── .github/                # CI, docs, release workflows; Dependabot
 ├── docs/                   # documentation other than the README
 │   ├── ARCHITECTURE.md     # decisions, data model, module structure, API, parsing
-│   ├── MODULES.md          # spec data, colors, paths, geometry, transforms
+│   ├── MODULES.md          # spec data, colors, paths, geometry, transforms, shapes
 │   ├── OPTIMIZE.md         # optimization passes
 │   ├── BENCHMARKS.md       # speed, bundle sizes, optimization results
 │   └── TOOLING.md          # tools, CI, releases, bundle sizes, dependencies
@@ -217,10 +221,11 @@ svg-model/
                              ← spec
           ← paths ← geometry
           ← transforms ←┘
+   shared, ast, attributes, paths ← shapes
    shared, ast, attributes, paths, transforms, geometry ← optimize
    ```
 
-   `paths` works on strings only and uses `shared` for the CSS `<number>` scanner it shares with the typed reads ([Attributes module](#attributes-module)), and so does `transforms` ([Transforms](MODULES.md#transforms)). `geometry` measures path segments and draws them through matrices ([Transforms](MODULES.md#transforms)), so it uses `paths` and `transforms`, and `shared` for the exact decimal sums of normalization ([Paths](MODULES.md#paths)), which a translation uses too. `optimize` holds the document passes over path data and transforms ([OPTIMIZE](OPTIMIZE.md)), so it uses `ast`, `paths` and `transforms`, `geometry` for `transformPath`, `attributes` for the `viewBox` and `style` of elements, and `shared` for the whitespace rules it shares with pretty printing ([Whitespace](OPTIMIZE.md#whitespace)).
+   `paths` works on strings only and uses `shared` for the CSS `<number>` scanner it shares with the typed reads ([Attributes module](#attributes-module)), and so does `transforms` ([Transforms](MODULES.md#transforms)). `geometry` measures path segments and draws them through matrices ([Transforms](MODULES.md#transforms)), so it uses `paths` and `transforms`, and `shared` for the exact decimal sums of normalization ([Paths](MODULES.md#paths)), which a translation uses too. `shapes` reads elements and gives path segments, so it uses `ast`, `attributes` and `paths`; it is a module of its own because `paths` and `geometry` work on values only (rule 3). `optimize` holds the document passes over path data and transforms ([OPTIMIZE](OPTIMIZE.md)), so it uses `ast`, `paths` and `transforms`, `geometry` for `transformPath`, `attributes` for the `viewBox` and `style` of elements, and `shared` for the whitespace rules it shares with pretty printing ([Whitespace](OPTIMIZE.md#whitespace)).
 
    `spec` uses `attributes` for the `style` attribute; `attributes` never uses `spec`, so its helpers pull no spec data into a bundle (A21). `colors` also uses `ast` and `shared` directly: the CSS tokenizer that `attributes` uses for `style` lives in `shared`, so `colors` reads `style` attributes and `<style>` sheets with it ([Colors](MODULES.md#colors)).
 

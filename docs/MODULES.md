@@ -1,6 +1,6 @@
 # Modules
 
-The design of the modules that work on attribute values: spec data, colors, paths, geometry and transforms. The rules every module follows are in [ARCHITECTURE](ARCHITECTURE.md); the optimization passes are in [OPTIMIZE](OPTIMIZE.md).
+The design of the modules that work on attribute values: spec data, colors, paths, geometry, transforms and shapes. The rules every module follows are in [ARCHITECTURE](ARCHITECTURE.md); the optimization passes are in [OPTIMIZE](OPTIMIZE.md).
 
 ## Spec data
 
@@ -368,3 +368,30 @@ stringifyPath(
 ### Module
 
 The `transforms` folder holds `parseTransform`, `stringifyTransform`, the transform types and the matrix functions, and uses only `shared`, for the number scanner. `transformPath` lives in `geometry`, next to the center form of arcs it needs, so `geometry` uses `transforms` too ([Module structure](ARCHITECTURE.md#module-structure)).
+
+## Shapes
+
+`shapeToPath(element)` converts a shape to the path that draws it (A33), so the functions on path data work for shapes too:
+
+```ts
+// <circle cx="5" cy="5" r="3"/>
+getPathBounds(shapeToPath(circle)!); // { x: 2, y: 2, width: 6, height: 6 }
+```
+
+| Element               | Path                                                                         |
+| --------------------- | ---------------------------------------------------------------------------- |
+| `rect`                | Clockwise from `(x, y)`, or from `(x + rx, y)` with rounded corners, and `Z` |
+| `circle`, `ellipse`   | Clockwise from the rightmost point, four arcs and `Z`                        |
+| `line`                | `M` and `L`                                                                  |
+| `polyline`, `polygon` | `M`, then `L` for each point, and `Z` for `polygon`                          |
+| `path`                | `d` as `normalizePath` gives it, so one call takes any of these elements     |
+
+- **The start and direction of SVG 2.** Dashes, and positions along the outline, count from the start, so they are part of what the shape draws.
+- **Three results.** Segments; `[]` when the values are known and the shape draws nothing: a missing, zero or negative size or radius, no points, no `d`; and `undefined` for any other element, a prefixed one such as `svg:rect` included, an invalid value, or one the element alone does not tell. As in `parsePath`, an invalid value makes the whole result `undefined`, although browsers fall back to another value or draw the points before the error.
+- **Lengths.** Absolute units are converted to user units, 96 to an inch. Percentages, units relative to the font, viewport or container, `calc()` and `var()` give `undefined`.
+- **Radii.** An `auto` or missing `rx` or `ry` is the other one, on `ellipse` as on `rect`, and so is a negative one on `rect`. On `rect` they are then limited to half the width and half the height, and a zero one makes the corners square.
+- **`points`.** As in path data, a number that starts with a sign or `.` needs no separator before it (`10-5`), which `parseNumberList` does not read. An odd count of numbers is invalid.
+- **`style` wins over attributes** for the geometry properties, such as `style="r: 5px"`, where CSS requires a unit for any number but 0. `x1`, `y1`, `x2`, `y2` and `points` are not properties and are read from attributes only. A `d` in `style` is a CSS `path()`, which is not read, and gives `undefined`.
+- **Not included:** `<style>` sheets, `transform`, `pathLength`, the stroke and markers. The element is not changed.
+- **Numbers.** Sums are exact decimals, as in normalization ([Paths](#paths)).
+- **Tests.** Property tests compare 300 random shapes per run with their paths in browsers: `getBBox()`, `getTotalLength()` and points along the outline. The shapes are at least 60 units in size, because Chromium measures small ellipses and rounded corners as polygons, 10% shorter than 2πr at a radius of 1. Every shape in the corpus converts, except those with relative lengths.

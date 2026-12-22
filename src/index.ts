@@ -5,6 +5,7 @@ export * from "./geometry";
 export * from "./optimize";
 export * from "./parse";
 export * from "./paths";
+export * from "./shapes";
 export * from "./spec";
 export * from "./stringify";
 export * from "./transforms";

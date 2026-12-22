@@ -31,6 +31,7 @@ Working with SVG in JavaScript usually means combining several packages, one eac
 | **colors**       | Extract, normalize and replace colors                                 |
 | **paths**        | Parse, serialize and normalize path data (`d`)                        |
 | **geometry**     | Bounds, center and length of path data                                |
+| **shapes**       | Convert `rect`, `circle` and other shapes to path data                |
 | **transforms**   | Parse, compose and apply `transform` matrices                         |
 | **optimization** | Rounding, compact path data, document cleanup                         |
 
@@ -180,6 +181,21 @@ getPathLength(parsePath("M0 0 L3 4 Z")!); // 10
 getPathLength(parsePath("M-1 0 A1 1 0 0 1 1 0 A1 1 0 0 1 -1 0")!); // 6.283185307179586, 2π
 ```
 
+Shapes convert to the path that draws them, so they can be measured and transformed too:
+
+```ts
+import { getPathBounds, shapeToPath, stringifyPath } from "svg-model";
+
+// <rect width="10" height="6"/>
+stringifyPath(shapeToPath(rect)!); // "M0 0 L10 0 L10 6 L0 6 Z"
+
+// <circle cx="5" cy="5" r="3"/>
+getPathBounds(shapeToPath(circle)!); // { x: 2, y: 2, width: 6, height: 6 }
+
+// <rect width="50%" height="6"/>
+shapeToPath(rect); // undefined: depends on the viewport
+```
+
 Transform lists are read in the syntax browsers apply in the `transform` attribute, composed into one matrix and applied to path data, arcs included:
 
 ```ts
@@ -253,7 +269,7 @@ Passes such as `removeMetadata`, `removeEditorData` and `removeUnusedIds` keep t
 ## Documentation
 
 - [ARCHITECTURE.md](./docs/ARCHITECTURE.md): the decisions behind the design and the rules the code follows
-- [MODULES.md](./docs/MODULES.md): spec data, colors, paths, geometry and transforms
+- [MODULES.md](./docs/MODULES.md): spec data, colors, paths, geometry, transforms and shapes
 - [BENCHMARKS.md](./docs/BENCHMARKS.md): speed, bundle sizes and optimization results, compared with svgson, svg-parser and SVGO
 - [OPTIMIZE.md](./docs/OPTIMIZE.md): the optimization passes, what counts as safe and how precision is chosen
 - [TOOLING.md](./docs/TOOLING.md): tools, CI, releases, bundle sizes and the dependency policy

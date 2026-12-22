@@ -94,6 +94,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `minifyPath`                 | 4.4          | 1.8         |
 | `getPathBounds`              | 4.1          | 1.8         |
 | `getPathLength`              | 5.0          | 2.3         |
+| `shapeToPath`                | 9.0          | 3.5         |
 | **Transforms**               |              |             |
 | `parseTransform`             | 1.4          | 0.7         |
 | `stringifyTransform`         | 1.0          | 0.5         |
