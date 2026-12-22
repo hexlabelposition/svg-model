@@ -32,7 +32,7 @@ Working with SVG in JavaScript usually means combining several packages, one eac
 | **paths**        | Parse, serialize and normalize path data (`d`)                        |
 | **geometry**     | Bounds and length of path data, points along it                       |
 | **shapes**       | Convert `rect`, `circle` and other shapes to path data                |
-| **layout**       | Matrices and bounds of elements and groups in the document            |
+| **layout**       | Matrices and bounds of elements and groups, `viewBox` fitting         |
 | **references**   | Prefix ids and the references to them                                 |
 | **transforms**   | Parse, compose and apply `transform` matrices                         |
 | **optimization** | Rounding, compact path data, document cleanup                         |
@@ -223,6 +223,16 @@ getElementMatrix(getRoot(document), rect); // { a: 2, b: 0, c: 0, d: 2, e: 5, f:
 // The bounds of a shape or of everything in a group, in the same coordinates:
 // <svg><g transform="scale(2)"><rect x="5" width="10" height="10"/></g></svg>
 getElementBounds(getRoot(document), group); // { x: 10, y: 0, width: 20, height: 20 }
+```
+
+`fitViewBox` removes the empty space around a drawing, with its strokes counted:
+
+```ts
+import { fitViewBox } from "svg-model";
+
+// <svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12"/></svg>
+fitViewBox(document); // true: viewBox="4 6 16 12"
+fitViewBox(document, { padding: 1 }); // true: viewBox="3 5 18 14"
 ```
 
 Several SVGs in one HTML page share their ids. A prefix for each keeps their gradients, masks and symbols apart:

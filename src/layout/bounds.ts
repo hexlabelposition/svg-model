@@ -1,5 +1,10 @@
 import type { SvgElement } from "../ast";
-import { getPathBounds, transformPath, type SvgBounds } from "../geometry";
+import {
+  getPathBounds,
+  transformPath,
+  type Edges,
+  type SvgBounds,
+} from "../geometry";
 import type { SvgPathSegment } from "../paths";
 import { fragmentIds, listElements } from "../references";
 import { addExact } from "../shared";
@@ -15,6 +20,17 @@ import {
   translation,
   type Sheets,
 } from "./matrix";
+import { initialPaint, measurePaint, readPaint, type Paint } from "./paint";
+
+/** Options of {@link getElementBounds} and {@link getElementBoundsMap}. */
+export interface ElementBoundsOptions {
+  /**
+   * Measure what is painted instead of the geometry: with the stroke, and
+   * without shapes that have neither a fill nor a stroke, or are hidden by
+   * `visibility`. The default is `false`.
+   */
+  painted?: boolean;
+}
 
 /** Elements that draw their children. */
 const containers: ReadonlySet<string> = new Set(["svg", "g", "a", "switch"]);
@@ -54,23 +70,17 @@ const maxCopies = 500_000;
  */
 const maxDepth = 1500;
 
-/** The edges of a rectangle. */
-interface Box {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
-
 /**
  * The box of what an element draws, `null` when it draws nothing, and
  * `undefined` when that cannot be told.
  */
-type Extent = Box | null | undefined;
+type Extent = Edges | null | undefined;
 
 /** What one call knows about the document. */
 interface Context {
   root: SvgElement;
+  /** Whether only what is painted counts, with the stroke. */
+  painted: boolean;
   sheets: Sheets;
   /** The elements by id, the first one with it; made for the first `<use>`. */
   ids?: Map<string, SvgElement>;
@@ -80,18 +90,22 @@ interface Context {
   /** How many elements were measured in a `<use>`. */
   copies: number;
   /** Takes the box of each element that is not drawn by a `<use>`. */
-  found?: (element: SvgElement, box: Box) => void;
+  found?: (element: SvgElement, box: Edges) => void;
 }
 
-const createContext = (root: SvgElement): Context => ({
+const createContext = (
+  root: SvgElement,
+  { painted = false }: ElementBoundsOptions,
+): Context => ({
   root,
+  painted,
   sheets: readSheets(root),
   active: new Set(),
   depth: 0,
   copies: 0,
 });
 
-const toBounds = ({ left, top, right, bottom }: Box): SvgBounds => ({
+const toBounds = ({ left, top, right, bottom }: Edges): SvgBounds => ({
   x: left,
   y: top,
   width: addExact(right, -left),
@@ -228,6 +242,7 @@ function measureUse(
   use: SvgElement,
   matrix: SvgMatrix,
   context: Context,
+  paint: Paint,
 ): Extent {
   const { root, sheets, active } = context;
   const href = (use.attributes.href ?? use.attributes["xlink:href"])?.trim();
@@ -273,7 +288,13 @@ function measureUse(
     const viewport = readViewport(target, use);
     return (
       viewport &&
-      measureElement(target, multiplyMatrix(outer, viewport), context, true)
+      measureElement(
+        target,
+        multiplyMatrix(outer, viewport),
+        context,
+        true,
+        paint,
+      )
     );
   }
 
@@ -286,7 +307,7 @@ function measureUse(
   const shown = isShown(parent, target, context);
   if (shown !== true) return shown === undefined ? undefined : null;
   const inner = placeElement(parent, outer, false, target, sheets, use);
-  return inner && measureElement(target, inner, context, true);
+  return inner && measureElement(target, inner, context, true, paint);
 }
 
 /**
@@ -299,27 +320,39 @@ function measureElement(
   matrix: SvgMatrix,
   context: Context,
   copied: boolean,
+  inherited: Paint,
 ): Extent {
-  const { root, sheets, active } = context;
+  const { root, painted, sheets, active } = context;
+  const paint = painted ? readPaint(element, inherited) : inherited;
   if (copied && ++context.copies > maxCopies) return undefined;
   if (context.depth >= maxDepth) return undefined;
   const { name } = element;
   let extent: Extent;
   if (shapes.has(name)) {
-    extent = sheets.size
-      ? undefined
-      : measurePath(shapeToPath(element), matrix);
+    if (sheets.size) {
+      extent = undefined;
+    } else if (painted) {
+      extent = measurePaint(element, matrix, paint, sheets);
+    } else {
+      extent = measurePath(shapeToPath(element), matrix);
+    }
   } else if (name === "image" || name === "foreignObject") {
     extent = sheets.size ? undefined : measureFrame(element, matrix);
+    if (extent && painted && paint.visible !== true) {
+      extent = paint.visible === false ? null : undefined;
+    }
+    if (extent && painted && sheets.stroke) extent = undefined;
   } else if (name === "text") {
     extent = hasText(element) ? undefined : null;
   } else {
     active.add(element);
     context.depth++;
     if (name === "use") {
-      extent = sheets.size ? undefined : measureUse(element, matrix, context);
+      extent = sheets.size
+        ? undefined
+        : measureUse(element, matrix, context, paint);
     } else if (containers.has(name) || element === root || copied) {
-      extent = measureChildren(element, matrix, context, copied);
+      extent = measureChildren(element, matrix, context, copied, paint);
     } else {
       extent = null;
     }
@@ -336,8 +369,9 @@ function measureChildren(
   matrix: SvgMatrix,
   context: Context,
   copied: boolean,
+  paint: Paint,
 ): Extent {
-  let box: Box | null = null;
+  let box: Edges | null = null;
   let known = true;
   for (const child of parent.children) {
     if (child.type !== "element") continue;
@@ -349,7 +383,7 @@ function measureChildren(
     const extent =
       inner === undefined
         ? undefined
-        : measureElement(child, inner, context, copied);
+        : measureElement(child, inner, context, copied, paint);
     if (extent === undefined) {
       known = false;
     } else if (extent !== null) {
@@ -383,6 +417,11 @@ function measureChildren(
  * whose size depends on the font, or a `<use>` of another file. A group with
  * one such element has no bounds.
  *
+ * With `painted`, the bounds are those of what is painted: with the stroke,
+ * its joins and caps, and without invisible shapes, such as the empty square
+ * behind many icons. A stroke set in a `<style>` makes them `undefined`. What
+ * the ancestors of the root set is not known, only what is in it.
+ *
  * For many elements, use {@link getElementBoundsMap}. Coordinates are not
  * rounded (docs/MODULES.md#element-bounds).
  *
@@ -391,26 +430,34 @@ function measureChildren(
  * // <svg><g transform="scale(2)"><rect x="5" width="10" height="10"/></g></svg>
  * getElementBounds(root, group); // { x: 10, y: 0, width: 20, height: 20 }
  * getElementBounds(rect, rect); // { x: 5, y: 0, width: 10, height: 10 }
+ *
+ * // <line x1="2" y1="5" x2="8" y2="5" stroke="red" stroke-width="2"/>
+ * getElementBounds(root, line); // { x: 2, y: 5, width: 6, height: 0 }
+ * getElementBounds(root, line, { painted: true });
+ * // { x: 2, y: 4, width: 6, height: 2 }
  * ```
  */
 export function getElementBounds(
   root: SvgElement,
   element: SvgElement,
+  options: ElementBoundsOptions = {},
 ): SvgBounds | undefined {
   const path = element === root ? [] : findPath(root, element);
   if (path === undefined) return undefined;
-  const context = createContext(root);
+  const context = createContext(root, options);
+  let paint = initialPaint;
   let matrix: SvgMatrix | undefined = identity();
   let parent = root;
   for (const next of path) {
     if (isShown(parent, next, context) !== true) return undefined;
     matrix = placeElement(parent, matrix, false, next, context.sheets);
     if (matrix === undefined) return undefined;
+    if (context.painted) paint = readPaint(parent, paint);
     context.active.add(parent);
     context.depth++;
     parent = next;
   }
-  const extent = measureElement(element, matrix, context, false);
+  const extent = measureElement(element, matrix, context, false, paint);
   return extent ? toBounds(extent) : undefined;
 }
 
@@ -430,12 +477,13 @@ export function getElementBounds(
  */
 export function getElementBoundsMap(
   root: SvgElement,
+  options: ElementBoundsOptions = {},
 ): Map<SvgElement, SvgBounds> {
   const bounds = new Map<SvgElement, SvgBounds>();
-  const context = createContext(root);
+  const context = createContext(root, options);
   context.found = (element, box) => {
     bounds.set(element, toBounds(box));
   };
-  measureElement(root, identity(), context, false);
+  measureElement(root, identity(), context, false, initialPaint);
   return bounds;
 }

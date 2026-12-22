@@ -44,6 +44,8 @@ This document records the decisions behind svg-model and the rules that keep the
 | A36 | `prefixIds(parent, prefix)` renames every `id` and the references to it in place; it returns `false` and changes nothing when it cannot update every reference ([References](MODULES.md#references))                                              | Accepted |
 | A37 | `getElementMatrix(root, element)` and `getElementMatrices(root)` give matrices in the units of the root, and `undefined` where CSS or a relative value decides or an element is drawn elsewhere ([Element matrices](MODULES.md#element-matrices)) | Accepted |
 | A38 | `getElementBounds(root, element)` and `getElementBoundsMap(root)` measure the geometry an element draws, tight and without the stroke, in the units of the root; a text makes them `undefined` ([Element bounds](MODULES.md#element-bounds))      | Accepted |
+| A39 | With `painted`, element bounds include the stroke, exactly, and leave out shapes without a fill and a stroke ([Painted bounds](MODULES.md#painted-bounds))                                                                                        | Accepted |
+| A40 | `fitViewBox(document)` only trims, keeps `width` and `height`, and returns `false` without a change when trimming might spoil the drawing ([Fit the viewBox](MODULES.md#fit-the-viewbox))                                                         | Accepted |
 
 ## Data model
 
@@ -185,7 +187,9 @@ svg-model/
 │   │   └── index.ts
 │   ├── layout/             # where elements are ([Layout](MODULES.md#layout))
 │   │   ├── bounds.ts       #   getElementBounds, getElementBoundsMap
+│   │   ├── fit.ts          #   fitViewBox
 │   │   ├── matrix.ts       #   getElementMatrix, getElementMatrices
+│   │   ├── paint.ts        #   what fill and stroke paint
 │   │   └── index.ts
 │   ├── references/         # references to ids ([References](MODULES.md#references))
 │   │   ├── prefix.ts       #   prefixIds

@@ -467,7 +467,7 @@ getElementBounds(rect, rect); // { x: 5, y: 0, width: 10, height: 10 }
 ```
 
 - **In the units of the root**, so the bounds of different elements compare. With the element as its own root, they are in its own coordinates, as `getBBox()` gives them.
-- **Geometry only**, as in `getBBox()`: no stroke, markers or filters. What a `clip-path`, a mask or the edge of a nested `<svg>` hides counts, so the bounds may be larger than what is seen. So does what is transparent or has `visibility="hidden"`.
+- **Geometry only** by default, as in `getBBox()`: no stroke, markers or filters. What a `clip-path`, a mask or the edge of a nested `<svg>` hides counts, so the bounds may be larger than what is seen. So does what is transparent or has `visibility="hidden"`.
 - **Tight.** Each shape is measured as its path drawn through the whole matrix, so a rotated circle is not larger, as in Firefox. Chromium and WebKit measure the box around the rotated box.
 - **What draws nothing** does not count: `display="none"`, `<defs>` and the like, shapes without a size, movetos alone, an empty `<text>`, a false `requiredExtensions`, and all but the first child of a `<switch>` whose conditions hold. An element that draws nothing has no bounds, `undefined`, as `getPathBounds([])`; `getBBox()` gives a box of zeros at the origin, like a point there.
 - **`<use>`** draws the element it links to, with the `viewBox` of a `<symbol>` or `<svg>` and its own `width` and `height` for them. A missing element and one that contains the `<use>` draw nothing. One call measures up to 500,000 elements in `<use>` elements and 1,500 one inside another; beyond that the result is `undefined`. When the root is not an `<svg>`, a missing element may be elsewhere in the document, and the result is `undefined`; a nested `<svg>` as the root is taken for the whole document.
@@ -479,6 +479,44 @@ getElementBounds(rect, rect); // { x: 5, y: 0, width: 10, height: 10 }
   - a `<use>` of another file, or of a `<symbol>` with a position, `refX`, `refY` or `transform`, which browsers support differently;
   - `systemLanguage`, or a `<switch>` where browsers choose different children, such as one that starts with `<title>`.
 - **Tests.** In browsers, 500 random documents per run, with nested groups, `<svg>`, `<switch>` and `<use>`, have the box of `getBBox()` to within 0.1%. In the corpus, both functions agree on every element.
+
+### Painted bounds
+
+With `{ painted: true }`, both functions measure what is painted instead of the geometry (A39):
+
+```ts
+// <line x1="2" y1="5" x2="8" y2="5" stroke="red" stroke-width="2"/>
+getElementBounds(root, line); // { x: 2, y: 5, width: 6, height: 0 }
+getElementBounds(root, line, { painted: true }); // { x: 2, y: 4, width: 6, height: 2 }
+```
+
+- **The stroke** counts with its joins, caps and miter limit, drawn through the whole matrix. It is the union of the lines across the path, half a width to each side, with the joins and caps, so it reaches farthest where the path turns, at a join or cap, or where the inner edge of a tight bend turns back. A path of no length is a point with a round or square cap. Dashes count as a solid line, with room for their caps at every corner.
+- **What is invisible** does not count: a shape with `fill="none"` and no stroke, such as the empty square behind many icons, `visibility="hidden"`, the fill of a line, and what a matrix flattens. Any other paint counts, also a transparent color, `opacity="0"`, which animations often show, and a gradient that does not exist.
+- **Inherited values** come from the ancestors up to the root passed in, and from a `<use>`. What the parents of that root set is not known: with a shape as its own root, only its own attributes count.
+- **`undefined`** also when a stroked shape has a relative width, `vector-effect="non-scaling-stroke"`, `var()` or an invalid value, and when a `<style>` sets `visibility` or the stroke. A `<style>` that sets `fill` may fill any shape, so all count as filled: the bounds may be too large, never too small.
+- **Not included:** markers and filters, and what clip paths and masks hide still counts.
+- **Tests.** In browsers, 300 random strokes per run, with curves, arcs, every join and cap, and transforms, are compared with the pixels: nothing is painted outside of the bounds, and something is near each edge.
+
+### Fit the viewBox
+
+`fitViewBox(document, options?)` sets the `viewBox` to what is painted, so that no empty space is left around the drawing (A40):
+
+```ts
+// <svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12"/></svg>
+fitViewBox(document); // true: viewBox="4 6 16 12"
+fitViewBox(document, { padding: 1 }); // true: viewBox="3 5 18 14"
+```
+
+- **`width` and `height` stay**, so an icon keeps its size on the page, and its drawing is larger and in the middle.
+- **It only trims.** What was cut at the edge of the old `viewBox` stays out of sight. A page shows free space beside a `viewBox` of other proportions, where such a part would appear, so on an axis where the drawing is cut, the `viewBox` keeps the old proportions or wider ones and may leave some empty space. This holds when the drawing is shown in the proportions of the old `viewBox`. A part of less than a thousandth of the size is ignored. A document without a `viewBox` gets one around the whole drawing.
+- **`padding`** is in the units of the `viewBox`, and may take it past its old edge.
+- **Rounded outwards**, to 10⁻⁴ of the larger side or finer, so nothing is cut.
+- **`true` when it fits**, also when it did before. **`false` when it changed nothing** because that might spoil the drawing:
+  - the painted bounds are unknown, as with a text, or nothing is painted or visible;
+  - markers, filters, animations or a `<script>`, which may draw outside of the bounds;
+  - a percentage of the `viewBox`, also a default one, such as `x2` of a gradient in `userSpaceOnUse` or the size of a nested `<svg>`;
+  - `preserveAspectRatio` of `none`, which would stretch the drawing, or `slice`, which would cut it.
+- **Tests.** Drawn in the three browsers, fitted icons of Bootstrap, Simple Icons and Tabler lose nothing and show nothing that was cut.
 
 ## References
 

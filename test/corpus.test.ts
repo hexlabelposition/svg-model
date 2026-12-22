@@ -7,6 +7,7 @@ import {
   clone,
   extractColors,
   findAll,
+  fitViewBox,
   stringifyColor,
   getPathBounds,
   getPathLength,
@@ -655,6 +656,7 @@ function checkLayout(input: string): string | undefined {
   const root = getRoot(parse(input));
   const matrices = getElementMatrices(root);
   const bounds = getElementBoundsMap(root);
+  const painted = getElementBoundsMap(root, { painted: true });
   if (!matrices.has(root)) return "the root has no matrix";
   for (const element of [root, ...findAll(root, isElement)]) {
     const matrix = getElementMatrix(root, element);
@@ -668,6 +670,18 @@ function checkLayout(input: string): string | undefined {
     if (box && !Object.values(box).every(Number.isFinite)) {
       return `infinite bounds of <${element.name}>`;
     }
+    const paint = getElementBounds(root, element, { painted: true });
+    if (!isDeepStrictEqual(painted.get(element), paint)) {
+      return `the painted bounds of <${element.name}> differ`;
+    }
+  }
+  const document = parse(input);
+  if (fitViewBox(document)) {
+    const output = stringify(document);
+    if (!fitViewBox(document)) return "a fitted document does not fit";
+    if (stringify(document) !== output) return "fitting again changes it";
+  } else if (stringify(document) !== stringify(parse(input))) {
+    return "a document that does not fit has changed";
   }
   return undefined;
 }

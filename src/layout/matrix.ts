@@ -46,6 +46,10 @@ export interface Sheets {
   size: boolean;
   /** They may hide or show any element. */
   display: boolean;
+  /** They may fill any shape. */
+  fill: boolean;
+  /** They may stroke any shape or make it invisible. */
+  stroke: boolean;
 }
 
 /**
@@ -53,7 +57,13 @@ export interface Sheets {
  * selectors.
  */
 export function readSheets(root: SvgElement): Sheets {
-  const sheets = { move: false, size: false, display: false };
+  const sheets = {
+    move: false,
+    size: false,
+    display: false,
+    fill: false,
+    stroke: false,
+  };
   for (const element of findAll(root, isElement)) {
     if (element.name !== "style") continue;
     const text = element.children
@@ -71,6 +81,12 @@ export function readSheets(root: SvgElement): Sheets {
       imports ||
       /(?<![\w-])(?:x|y|width|height|cx|cy|r|rx|ry|d)\s*:/i.test(text);
     sheets.display ||= imports || /(?<![\w-])display\s*:/i.test(text);
+    sheets.fill ||= imports || /(?<![\w-])fill\s*:/i.test(text);
+    sheets.stroke ||=
+      imports ||
+      /(?<![\w-])(?:stroke(?:-(?:width|linecap|linejoin|miterlimit|dasharray))?|visibility|vector-effect)\s*:/i.test(
+        text,
+      );
   }
   return sheets;
 }
