@@ -146,5 +146,18 @@ export default defineConfig(
       ],
     },
   },
+  {
+    files: ["src/index.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "ExportAllDeclaration",
+          message:
+            "List the exports by name, so that internal ones do not become public (docs/ARCHITECTURE.md#public-api)",
+        },
+      ],
+    },
+  },
   prettier,
 );

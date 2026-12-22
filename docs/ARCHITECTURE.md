@@ -261,6 +261,7 @@ svg-model/
 ## Public API
 
 - `svg-model` is the only entry point and exports the whole public API (A7).
+- `src/index.ts` lists every export by name. A module may also export functions for other modules, and `export *` would make those public; ESLint rejects it there. A new public function is added to the `index.ts` of its module and to `src/index.ts`.
 - `package.json` `exports` lists exactly `.` and `./package.json`; tsdown builds one entry (`platform: "neutral"`, `target: "es2022"`, ESM, `.d.ts`).
 - Core exports: `parse`, `parseLenient`, `stringify`, `getRoot`, `clone`, `SvgParseError` and all node types.
 - Options only where needed (A15). Each function takes its data; an option is added as an optional last argument when a use needs it, which is not a breaking change ([Options](#options)). `parse` takes `positions` (A31).

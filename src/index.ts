@@ -1,11 +1,91 @@
-export * from "./ast";
-export * from "./attributes";
-export * from "./colors";
-export * from "./layout";
-export * from "./optimize";
-export * from "./parse";
-export * from "./paths";
-// These modules also have functions for other modules.
+// The public API: every name is listed, so that what a module exports for other
+// modules does not become public (docs/ARCHITECTURE.md#public-api).
+export {
+  clone,
+  find,
+  findAll,
+  getRoot,
+  isCData,
+  isComment,
+  isDoctype,
+  isElement,
+  isInstruction,
+  isText,
+  walk,
+  type SvgCData,
+  type SvgChild,
+  type SvgComment,
+  type SvgDoctype,
+  type SvgDocument,
+  type SvgDocumentChild,
+  type SvgElement,
+  type SvgInstruction,
+  type SvgNode,
+  type SvgParent,
+  type SvgPosition,
+  type SvgSourcePoint,
+  type SvgText,
+  type SvgXmlDeclaration,
+} from "./ast";
+export {
+  addClass,
+  getAngle,
+  getInteger,
+  getKeyword,
+  getLength,
+  getLengthList,
+  getNumber,
+  getNumberList,
+  getNumberOrPercentage,
+  getNumberPair,
+  getPreserveAspectRatio,
+  getStyleProperty,
+  getViewBox,
+  hasClass,
+  parseAngle,
+  parseInteger,
+  parseKeyword,
+  parseLength,
+  parseLengthList,
+  parseNumber,
+  parseNumberList,
+  parseNumberOrPercentage,
+  parseNumberPair,
+  parsePreserveAspectRatio,
+  parseStyle,
+  parseViewBox,
+  removeClass,
+  removeStyleProperty,
+  setStyleProperty,
+  stringifyStyle,
+  toggleClass,
+  type SvgAlign,
+  type SvgAngle,
+  type SvgAngleUnit,
+  type SvgLength,
+  type SvgLengthUnit,
+  type SvgNumberOrPercentage,
+  type SvgPreserveAspectRatio,
+  type SvgViewBox,
+} from "./attributes";
+export {
+  extractColors,
+  minifyColor,
+  minifyColors,
+  normalizeColor,
+  parseColor,
+  replaceColor,
+  stringifyColor,
+  type SvgColor,
+  type SvgColorName,
+  type SvgColorProperty,
+  type SvgColorUse,
+  type SvgCurrentColor,
+  type SvgHexColor,
+  type SvgHslColor,
+  type SvgNamedColor,
+  type SvgRgbColor,
+} from "./colors";
 export {
   getPathBounds,
   getPathLength,
@@ -16,8 +96,81 @@ export {
   type SvgPathMeasure,
   type SvgPathPoint,
 } from "./geometry";
+export {
+  fitViewBox,
+  getElementBounds,
+  getElementBoundsMap,
+  getElementMatrices,
+  getElementMatrix,
+  type ElementBoundsOptions,
+  type FitViewBoxOptions,
+} from "./layout";
+export {
+  applyTransforms,
+  getPathPrecision,
+  minifyPaths,
+  minifyTransforms,
+  removeComments,
+  removeEditorData,
+  removeFormattingWhitespace,
+  removeMetadata,
+  removeUnusedIds,
+  removeUnusedNamespaces,
+  roundPaths,
+} from "./optimize";
+export {
+  parse,
+  parseLenient,
+  SvgParseError,
+  type ParseOptions,
+  type SvgParseErrorCode,
+} from "./parse";
+export {
+  minifyPath,
+  normalizePath,
+  parsePath,
+  roundPath,
+  stringifyPath,
+  type SvgArcTo,
+  type SvgClosePath,
+  type SvgCubicCurveTo,
+  type SvgHorizontalLineTo,
+  type SvgLineTo,
+  type SvgMoveTo,
+  type SvgNormalizedPathSegment,
+  type SvgPathSegment,
+  type SvgQuadraticCurveTo,
+  type SvgSmoothCubicCurveTo,
+  type SvgSmoothQuadraticCurveTo,
+  type SvgVerticalLineTo,
+} from "./paths";
 export { prefixIds } from "./references";
 export { shapeToPath } from "./shapes";
-export * from "./spec";
-export * from "./stringify";
-export * from "./transforms";
+export {
+  getPresentationValue,
+  isSvgAttributeName,
+  isSvgElementName,
+  type SvgAttributeName,
+  type SvgElementName,
+  type SvgPresentationValue,
+  type SvgVersion,
+} from "./spec";
+export { stringify, type StringifyOptions } from "./stringify";
+export {
+  getTransformMatrix,
+  invertMatrix,
+  minifyTransform,
+  multiplyMatrix,
+  parseTransform,
+  stringifyTransform,
+  transformPoint,
+  type SvgMatrix,
+  type SvgMatrixFunction,
+  type SvgPoint,
+  type SvgRotateFunction,
+  type SvgScaleFunction,
+  type SvgSkewXFunction,
+  type SvgSkewYFunction,
+  type SvgTransformFunction,
+  type SvgTranslateFunction,
+} from "./transforms";
