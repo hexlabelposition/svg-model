@@ -1,0 +1,311 @@
+import {
+  findAll,
+  isCData,
+  isElement,
+  isText,
+  type SvgCData,
+  type SvgElement,
+  type SvgParent,
+  type SvgText,
+} from "../ast";
+
+/**
+ * A place in a value where an id is written.
+ */
+interface IdPosition {
+  /**
+   * The ids the text may mean: as it is written and, if that differs, decoded
+   * from CSS escapes and percent-encoding. Browsers look for both.
+   */
+  ids: readonly string[];
+  /**
+   * Where the written id starts in the value.
+   */
+  index: number;
+}
+
+/**
+ * A reference to an id in an attribute.
+ */
+interface AttributeReference extends IdPosition {
+  element: SvgElement;
+  attribute: string;
+}
+
+/**
+ * A reference to an id in the text of a `<style>`.
+ */
+interface StyleReference extends IdPosition {
+  node: SvgText | SvgCData;
+}
+
+export type IdReference = AttributeReference | StyleReference;
+
+/**
+ * Attributes that hold an id or a list of ids, separated by whitespace:
+ * ARIA relations, and HTML ones inside `<foreignObject>`.
+ */
+const idLists: ReadonlySet<string> = new Set([
+  "for",
+  "form",
+  "headers",
+  "itemref",
+  "list",
+  "popovertarget",
+  "commandfor",
+  "aria-activedescendant",
+  "aria-controls",
+  "aria-describedby",
+  "aria-details",
+  "aria-errormessage",
+  "aria-flowto",
+  "aria-labelledby",
+  "aria-owns",
+]);
+
+/** The attributes of an animation that hold values of the animated one. */
+const animationValues: ReadonlySet<string> = new Set([
+  "values",
+  "from",
+  "to",
+  "by",
+]);
+
+/** Whether an attribute is a link, whatever the prefix for XLink is. */
+const isHref = (name: string): boolean =>
+  name === "href" || name.endsWith(":href");
+
+/** Whether an attribute is the timing of an animation. */
+export const isTiming = (name: string): boolean =>
+  name === "begin" || name === "end";
+
+/** Replaces CSS escapes with the characters they stand for. */
+const decodeCss = (text: string): string =>
+  text.replace(
+    /\\(?:([\da-f]{1,6})(?:\r\n|[ \t\r\n\f])?|([\s\S]))/gi,
+    (_, hex: string | undefined, char: string | undefined) => {
+      if (hex === undefined) return char ?? "";
+      const code = parseInt(hex, 16);
+      return code > 0x10ffff ? "\ufffd" : String.fromCodePoint(code);
+    },
+  );
+
+/** The ids that the fragment of a URL, without `#`, may mean. */
+function fragmentIds(fragment: string): string[] {
+  try {
+    const decoded = decodeURIComponent(fragment);
+    return decoded === fragment ? [fragment] : [fragment, decoded];
+  } catch {
+    // Not valid percent-encoding, so it means what is written.
+    return [fragment];
+  }
+}
+
+/**
+ * A `url()` up to the end of its value or the closing quote, with the value
+ * in double quotes, in single quotes or without any.
+ */
+const urls =
+  /url\(\s*(?:"((?:[^"\\]|\\[\s\S])*)"|'((?:[^'\\]|\\[\s\S])*)'|((?:[^\\"'()\s]|\\[\s\S])+))/gi;
+
+/** One character of a CSS name, escaped or not. */
+const nameChar =
+  /(?:\\[\da-f]{1,6}[ \t\r\n\f]?|\\[^\r\n\f]|[\w-]|[\u0080-\uffff])/;
+
+/**
+ * Matches the parts of a style sheet that matter for ids. Comments, strings
+ * and names are matched so that nothing inside them is taken for something
+ * else.
+ *
+ * It is built on each call: a call at the top level of the module would stay
+ * in every bundle.
+ */
+function cssTokens(): RegExp {
+  const char = nameChar.source;
+  return new RegExp(
+    [
+      String.raw`/\*[\s\S]*?(?:\*/|$)`,
+      urls.source,
+      String.raw`"(?:[^"\\\n]|\\[\s\S])*"?`,
+      String.raw`'(?:[^'\\\n]|\\[\s\S])*'?`,
+      `#(${char}+)`,
+      String.raw`@import(?![\w-])`,
+      // An attribute selector: the name and, after an operator, the value.
+      String.raw`\[\s*(?:[\w*-]*\|(?!=))?(${char}+)\s*(?:[~|^$*]?=\s*("[^"]*"|'[^']*'|[^\]\s]*))?`,
+      "[{};]",
+      `${char}+`,
+    ].join("|"),
+    "gi",
+  );
+}
+
+/** The reference in a match whose first three groups are those of `url`. */
+function urlReference(match: RegExpExecArray): IdPosition | undefined {
+  const quoted = match[1] ?? match[2];
+  const text = quoted ?? match[3];
+  if (text === undefined) return undefined;
+  const hash = /^\s*#(?=.)/s.exec(text);
+  if (hash === null) return undefined;
+  const end = match.index + match[0].length - (quoted === undefined ? 0 : 1);
+  return {
+    ids: fragmentIds(decodeCss(text.slice(hash[0].length)).trimEnd()),
+    index: end - text.length + hash[0].length,
+  };
+}
+
+/** Finds the ids an attribute refers to, in the order they are written. */
+function scanAttribute(
+  { attributes }: SvgElement,
+  name: string,
+  value: string,
+): IdPosition[] {
+  const found: IdPosition[] = [];
+  const add = (pattern: RegExp, read: (text: string) => string[]) => {
+    for (const match of value.matchAll(pattern)) {
+      const text = match[1] ?? "";
+      // The group is the end of every pattern.
+      const index = match.index + match[0].length - text.length;
+      found.push({ ids: read(text), index });
+    }
+  };
+
+  if (isHref(name)) {
+    add(/^\s*#(.*\S)/gs, fragmentIds);
+  } else if (
+    animationValues.has(name) &&
+    isHref((attributes.attributeName ?? "").trim())
+  ) {
+    add(/(?<=^|;)\s*#([^;]*[^;\s])/g, fragmentIds);
+  } else if (isTiming(name)) {
+    // `a.click`, `b.end+1s; c.begin`, with `\` before a character of the id
+    // that would mean something else. A digit after the dot is a time.
+    add(/(?<=^|;)\s*((?:\\[\s\S]|[^\\.;\s(+])+)(?=\.[A-Za-z])/g, (text) => [
+      text,
+      text.replace(/\\([\s\S])/g, "$1"),
+    ]);
+  } else if (idLists.has(name)) {
+    add(/(\S+)/g, (text) => [text]);
+  } else {
+    for (const match of value.matchAll(urls)) {
+      const reference = urlReference(match);
+      if (reference) found.push(reference);
+    }
+  }
+  return found;
+}
+
+/**
+ * Whether an attribute selector may match by an id or by a reference to one.
+ */
+function selectsById(name: string, value: string | undefined): boolean {
+  const plain = decodeCss(name).toLowerCase();
+  if (plain === "id") return true;
+  if (value === undefined) return false;
+  return (
+    isHref(plain) ||
+    isTiming(plain) ||
+    idLists.has(plain) ||
+    decodeCss(value).includes("#")
+  );
+}
+
+/**
+ * Finds the ids a style sheet refers to, in the order they are written: in
+ * selectors such as `#a` and in `url(#a)`. Returns `undefined` when it may
+ * refer to others: it imports a style sheet, or has an attribute selector
+ * such as `[id^="a"]`.
+ */
+function scanStyleText(text: string): IdPosition[] | undefined {
+  const found: IdPosition[] = [];
+  // What is before a `{` is a selector, and what is before a `;` or `}` a
+  // value, in which `#abc` is a color. So these wait for what comes next.
+  let hashes: IdPosition[] = [];
+  let selectsUnknown = false;
+  for (const match of text.matchAll(cssTokens())) {
+    const [token, , , , hash, attribute, value] = match;
+    if (/^@import$/i.test(token)) return undefined;
+    if (hash !== undefined) {
+      hashes.push({ ids: [decodeCss(hash)], index: match.index + 1 });
+    } else if (attribute !== undefined) {
+      selectsUnknown ||= selectsById(attribute, value);
+    } else if (token === "{" || token === "}" || token === ";") {
+      if (token === "{") {
+        if (selectsUnknown) return undefined;
+        found.push(...hashes);
+      }
+      hashes = [];
+      selectsUnknown = false;
+    } else {
+      const reference = urlReference(match);
+      if (reference) found.push(reference);
+    }
+  }
+  return found.sort((a, b) => a.index - b.index);
+}
+
+/** Finds the ids a `<style>` refers to, as `scanStyleText` does. */
+function scanStyleElement(element: SvgElement): StyleReference[] | undefined {
+  // A sheet may be split over several nodes, such as text and CDATA.
+  const nodes = element.children.filter(
+    (node) => isText(node) || isCData(node),
+  );
+  const positions = scanStyleText(nodes.map(({ value }) => value).join(""));
+  if (positions === undefined) return undefined;
+  const found: StyleReference[] = [];
+  let start = 0;
+  for (const node of nodes) {
+    const end = start + node.value.length;
+    for (const { ids, index } of positions) {
+      if (index >= start && index < end) {
+        found.push({ ids, index: index - start, node });
+      }
+    }
+    start = end;
+  }
+  return found;
+}
+
+/** Whether a document links a style sheet with `<?xml-stylesheet?>`. */
+const linksStyleSheet = (parent: SvgParent): boolean =>
+  parent.type === "document" &&
+  parent.children.some(
+    (node) => node.type === "instruction" && node.target === "xml-stylesheet",
+  );
+
+/** Lists an element and its descendants, or those of a document. */
+export function listElements(parent: SvgParent): SvgElement[] {
+  const elements = findAll(parent, isElement);
+  if (parent.type === "element") elements.unshift(parent);
+  return elements;
+}
+
+/**
+ * Finds every reference to an id in a document or element, those in one value
+ * in the order they are written, whether or not an element has the id.
+ *
+ * Returns `undefined` when something may refer to ids in a way that cannot be
+ * read: a `<script>`, an event handler, a style sheet that is imported or
+ * linked, or an attribute selector that matches ids or references.
+ */
+export function findIdReferences(parent: SvgParent): IdReference[] | undefined {
+  if (linksStyleSheet(parent)) return undefined;
+  const found: IdReference[] = [];
+  for (const element of listElements(parent)) {
+    const name = element.name.slice(element.name.indexOf(":") + 1);
+    if (name === "script") return undefined;
+    for (const [attribute, value] of Object.entries(element.attributes)) {
+      // An event handler may look up any element by its id.
+      if (attribute.startsWith("on")) return undefined;
+      if (isHref(attribute) && /^\s*javascript:/i.test(value)) return undefined;
+      for (const position of scanAttribute(element, attribute, value)) {
+        found.push({ ...position, element, attribute });
+      }
+    }
+    if (name === "style") {
+      const references = scanStyleElement(element);
+      if (references === undefined) return undefined;
+      found.push(...references);
+    }
+  }
+  return found;
+}

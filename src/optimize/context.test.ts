@@ -195,10 +195,38 @@ describe("removeUnusedIds", () => {
       "url() in a style sheet",
       element("style", {}, [text(".a { fill: url(#x) }")]),
     ],
+    [
+      "an animated href",
+      element("set", { attributeName: "href", to: "#x", begin: "1s" }),
+    ],
+    [
+      "one of the values of an animated xlink:href",
+      element("animate", { attributeName: "xlink:href", values: "#a; #x" }),
+    ],
+    ["an encoded href", element("use", { href: "#%78" })],
+    ["an escaped selector", element("style", {}, [text("#\\78 {}")])],
   ])("keeps an id that %s refers to", (_, referrer) => {
     const svg = element("svg", {}, [element("g", { id: "x" }), referrer]);
     removeUnusedIds(svg);
     expect(svg.children[0]).toEqual(element("g", { id: "x" }));
+  });
+
+  test("keeps an id with an escaped hyphen in begin", () => {
+    const svg = element("svg", {}, [
+      element("g", { id: "a-b" }),
+      element("set", { begin: "a\\-b.click" }),
+    ]);
+    removeUnusedIds(svg);
+    expect(svg.children[0]).toEqual(element("g", { id: "a-b" }));
+  });
+
+  test("removes an id that is only spelled like a color", () => {
+    const svg = element("svg", {}, [
+      element("g", { id: "fff" }),
+      element("style", {}, [text(".a { fill: #fff }")]),
+    ]);
+    removeUnusedIds(svg);
+    expect(svg.children[0]).toEqual(element("g"));
   });
 
   test.each(["view", "symbol"])("keeps the id of <%s>", (name) => {
@@ -219,6 +247,10 @@ describe("removeUnusedIds", () => {
     [
       "an imported style sheet",
       element("style", {}, [text("@import url(a.css);")]),
+    ],
+    [
+      "an attribute selector on ids",
+      element("style", {}, [text("[id^='x'] { fill: red }")]),
     ],
   ])("keeps every id with %s", (_, node) => {
     const svg = element("svg", {}, [element("g", { id: "x" }), node]);

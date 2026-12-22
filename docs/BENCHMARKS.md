@@ -115,7 +115,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `applyTransforms`            | 15.7         | 6.1         |
 | `removeMetadata`             | 0.6          | 0.3         |
 | `removeEditorData`           | 2.1          | 0.9         |
-| `removeUnusedIds`            | 1.7          | 0.8         |
+| `removeUnusedIds`            | 3.7          | 1.8         |
 | `removeUnusedNamespaces`     | 0.7          | 0.4         |
 | `removeFormattingWhitespace` | 1.4          | 0.7         |
 

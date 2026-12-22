@@ -22,7 +22,16 @@ const modules: Record<string, string[]> = {
   transforms: ["shared"],
   geometry: ["shared", "paths", "transforms"],
   shapes: ["ast", "attributes", "paths", "shared"],
-  optimize: ["ast", "attributes", "paths", "transforms", "geometry", "shared"],
+  references: ["ast"],
+  optimize: [
+    "ast",
+    "attributes",
+    "paths",
+    "transforms",
+    "geometry",
+    "references",
+    "shared",
+  ],
 };
 
 const order = Object.keys(modules);
