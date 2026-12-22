@@ -298,6 +298,7 @@ Passes such as `removeMetadata`, `removeEditorData` and `removeUnusedIds` keep t
 - [ARCHITECTURE.md](./docs/ARCHITECTURE.md): the decisions behind the design and the rules the code follows
 - [MODULES.md](./docs/MODULES.md): spec data, colors, paths, geometry, transforms, shapes and references to ids
 - [BENCHMARKS.md](./docs/BENCHMARKS.md): speed, bundle sizes and optimization results, compared with svgson, svg-parser and SVGO
+- [SECURITY.md](./SECURITY.md): how to report a vulnerability
 - [OPTIMIZE.md](./docs/OPTIMIZE.md): the optimization passes, what counts as safe and how precision is chosen
 - [TOOLING.md](./docs/TOOLING.md): tools, CI, releases, bundle sizes and the dependency policy
 
