@@ -292,8 +292,23 @@ getPointAtLength(parsePath("M0 0 H10 V10")!, 15); // { x: 10, y: 5, angle: 90 }
 - **Finding the parameter.** Lines and circular arcs are drawn at a constant speed. On other curves the distance is inverted with Newton's method inside a bracket, on the same intervals around dips that the length is integrated on (Length, above), to the same tolerance.
 - **Where a curve stops**, as at an end with its control point on it, the first derivative is zero, and the direction comes from the next one that is not. At a cusp it is the direction in which the curve arrives.
 - **Nothing drawn.** A path without length, such as `M10 20`, gives its last point with the angle 0. Segments of zero length and a moveto at the end are skipped.
-- **Many points.** Each call measures the path from its start up to the distance, so sampling a long path at many distances measures it many times. A function that measures once can be added when a use needs it.
+- **Many points.** Each call measures the path from its start up to the distance. To find many points on one path, measure it once ([Measuring once](#measuring-once)).
 - **Tests.** Property tests cut random curves at a parameter by de Casteljau's algorithm and find that point from the length of the first part, to within 10⁻⁸ of the length; compare the angle with a short step along the path; and compare 500 random paths per run with `getPointAtLength()` in browsers to within 0.2% of the length.
+
+### Measuring once
+
+`measurePath(path)` measures a path once and returns an `SvgPathMeasure`, its length and a function that finds points on it (A35):
+
+```ts
+const { length, getPointAtLength } = measurePath(parsePath("M0 0 H10 V10")!);
+length; // 20
+getPointAtLength(15); // { x: 10, y: 5, angle: 90 }
+```
+
+- **Same results.** The length and the points are exactly those of `getPathLength` and `getPointAtLength`, which share the code; a property test compares them for equality.
+- **Cost.** `measurePath` measures every segment. A call then finds its segment by binary search and searches only that segment for the parameter: 500 points on a path of 292 segments take 0.14 ms instead of 32 ms. For one point, `getPointAtLength(path, distance)` is enough: it stops at the segment that holds the distance.
+- **A snapshot.** The measure keeps its own copy of the segments and does not follow later changes of the path; measure a changed path again. There is no hidden cache by path object, which would go stale when the path is changed in place.
+- **An empty path** has the length 0, and its points are `undefined`.
 
 ## Transforms
 

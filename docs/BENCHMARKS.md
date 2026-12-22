@@ -20,7 +20,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 
 - **Spec data** is the largest part: `isSvgElementName`, `isSvgAttributeName` and `getPresentationValue` carry the generated element and attribute objects, with the value types that the typed reads need ([Spec data](MODULES.md#spec-data)). Splitting names from value types is possible later without an API change.
 - **Colors** are mostly the named color table, which `parseColor` reads and `stringifyColor` checks names against.
-- **Path functions** that measure or rewrite path data, `getPathBounds`, `getPathLength`, `getPointAtLength`, `minifyPath` and `transformPath`, include `normalizePath`, and `transformPath` also `getTransformMatrix`. `roundPaths` adds the path and transform functions, `parseStyle` and the reads of `viewBox` and lengths it uses, and `applyTransforms` mostly `transformPath` and `minifyPath`.
+- **Path functions** that measure or rewrite path data, `getPathBounds`, `getPathLength`, `getPointAtLength`, `measurePath`, `minifyPath` and `transformPath`, include `normalizePath`, and `transformPath` also `getTransformMatrix`. `roundPaths` adds the path and transform functions, `parseStyle` and the reads of `viewBox` and lengths it uses, and `applyTransforms` mostly `transformPath` and `minifyPath`.
 
 | Export                       | Minified, kB | Gzipped, kB |
 | ---------------------------- | ------------ | ----------- |
@@ -93,8 +93,9 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `roundPath`                  | 2.1          | 1.1         |
 | `minifyPath`                 | 4.4          | 1.8         |
 | `getPathBounds`              | 4.1          | 1.8         |
-| `getPathLength`              | 5.1          | 2.4         |
-| `getPointAtLength`           | 6.8          | 3.2         |
+| `getPathLength`              | 5.2          | 2.5         |
+| `getPointAtLength`           | 7.0          | 3.3         |
+| `measurePath`                | 7.1          | 3.4         |
 | `shapeToPath`                | 9.0          | 3.5         |
 | **Transforms**               |              |             |
 | `parseTransform`             | 1.4          | 0.7         |

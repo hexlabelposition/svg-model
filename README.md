@@ -176,6 +176,7 @@ import {
   getPathBounds,
   getPathLength,
   getPointAtLength,
+  measurePath,
   parsePath,
 } from "svg-model";
 
@@ -187,6 +188,11 @@ getPathLength(parsePath("M-1 0 A1 1 0 0 1 1 0 A1 1 0 0 1 -1 0")!); // 6.28318530
 
 // The point 15 units along, and the direction there in degrees:
 getPointAtLength(parsePath("M0 0 H10 V10")!, 15); // { x: 10, y: 5, angle: 90 }
+
+// For many points on one path, measure it once:
+const measure = measurePath(parsePath("M0 0 H10 V10")!);
+measure.length; // 20
+measure.getPointAtLength(5); // { x: 5, y: 0, angle: 0 }
 ```
 
 Shapes convert to the path that draws them, so they can be measured and transformed too:

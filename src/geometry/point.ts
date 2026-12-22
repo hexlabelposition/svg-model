@@ -2,9 +2,9 @@ import type { SvgPathSegment } from "../paths";
 import type { SvgPoint } from "../transforms";
 import { arcPoint } from "./arc";
 import {
-  gradedPoints,
   measureSegments,
   relativeTolerance,
+  type Interval,
   type MeasuredSegment,
   type Speed,
 } from "./length";
@@ -37,23 +37,24 @@ const maxSteps = 80;
  * Returns the parameter at which a segment with a varying speed has drawn a
  * distance: the inverse of its length.
  *
- * The interval of `gradedPoints` that holds the distance is found first, so
- * the speed is smooth on the one that is searched. There Newton's method
- * runs inside a bracket, which is halved when a step would leave it.
+ * The interval that holds the distance is found first, so the speed is
+ * smooth on the one that is searched. There Newton's method runs inside a
+ * bracket, which is halved when a step would leave it.
  */
-function parameterAt({ at, bound, dips }: Speed, distance: number): number {
-  const points = gradedPoints(dips);
+function parameterAt(
+  { at, bound }: Speed,
+  intervals: readonly Interval[],
+  distance: number,
+): number {
   let rest = distance;
-  for (let index = 0; index + 1 < points.length; index++) {
-    const start = points[index] ?? 0;
-    const end = points[index + 1] ?? 1;
-    const drawnTo = (t: number): number =>
-      integrate(at, start, t, relativeTolerance * bound * (t - start));
-    const length = drawnTo(end);
+  for (const { start, end, length } of intervals) {
     if (rest > length) {
       rest -= length;
       continue;
     }
+
+    const drawnTo = (t: number): number =>
+      integrate(at, start, t, relativeTolerance * bound * (t - start));
 
     let low = start;
     let high = end;
@@ -146,6 +147,41 @@ function pointAt(measured: MeasuredSegment, t: number): SvgPathPoint {
 }
 
 /**
+ * The point at a distance along a path that is on a segment which goes from
+ * `start` to `end` along it. A distance outside them gives the nearer end.
+ */
+export function pointOn(
+  measured: MeasuredSegment,
+  start: number,
+  end: number,
+  distance: number,
+): SvgPathPoint {
+  if (distance >= end) return pointAt(measured, 1);
+  const { length, speed, intervals } = measured;
+  const rest = Math.max(0, distance - start);
+  const t =
+    rest === 0 || speed === undefined || intervals === undefined
+      ? rest / length
+      : parameterAt(speed, intervals, rest);
+  return pointAt(measured, t);
+}
+
+/**
+ * The point of a path that draws nothing: the end of its last segment, or
+ * `undefined` when it has none.
+ */
+export const pointOfNothing = (
+  last: MeasuredSegment | undefined,
+): SvgPathPoint | undefined => last && { x: last.x, y: last.y, angle: 0 };
+
+/**
+ * Throws for a distance that is not one.
+ */
+export function checkDistance(distance: number): void {
+  if (Number.isNaN(distance)) throw new TypeError("The distance is NaN");
+}
+
+/**
  * Returns the point at a distance along path data and the angle of the path
  * there, or `undefined` for an empty path.
  *
@@ -159,7 +195,9 @@ function pointAt(measured: MeasuredSegment, t: number): SvgPathPoint {
  * `translate(x y) rotate(angle)` places an object along the path. A path that
  * draws nothing, such as `M10 20`, gives its last point with the angle 0.
  *
- * Coordinates are not rounded (docs/MODULES.md#point-at-a-length).
+ * Each call measures the path from its start; to find many points of one
+ * path, measure it once with `measurePath`. Coordinates are not rounded
+ * (docs/MODULES.md#point-at-a-length).
  *
  * @example
  * ```ts
@@ -177,29 +215,20 @@ export function getPointAtLength(
   path: readonly SvgPathSegment[],
   distance: number,
 ): SvgPathPoint | undefined {
-  if (Number.isNaN(distance)) throw new TypeError("The distance is NaN");
+  checkDistance(distance);
 
   let sum = 0;
   let last: MeasuredSegment | undefined;
   let drawn: MeasuredSegment | undefined;
   for (const measured of measureSegments(path)) {
     last = measured;
-    const { length, speed } = measured;
-    if (length === 0) continue;
+    if (measured.length === 0) continue;
     drawn = measured;
     // Summed as in getPathLength, so its result is the end of the path.
-    const end = sum + length;
-    if (distance < end) {
-      const rest = Math.max(0, distance - sum);
-      const t =
-        rest === 0 || speed === undefined
-          ? rest / length
-          : parameterAt(speed, rest);
-      return pointAt(measured, t);
-    }
-    if (distance === end) return pointAt(measured, 1);
+    const end = sum + measured.length;
+    if (distance <= end) return pointOn(measured, sum, end, distance);
     sum = end;
   }
   if (drawn !== undefined) return pointAt(drawn, 1);
-  return last && { x: last.x, y: last.y, angle: 0 };
+  return pointOfNothing(last);
 }

@@ -59,7 +59,7 @@ const grading = 4;
  * it, so that every interval is at least a third of its length away from
  * the dip, where the speed is smooth on the scale of the interval.
  */
-export function gradedPoints(dips: readonly Dip[]): number[] {
+function gradedPoints(dips: readonly Dip[]): number[] {
   const points = [0, 1];
   for (const { at, width } of dips) {
     points.push(at);
@@ -75,23 +75,46 @@ export function gradedPoints(dips: readonly Dip[]): number[] {
 }
 
 /**
- * Integrates a speed function over [0, 1] to within the tolerance for a
- * segment whose length is at most `bound`.
+ * A part of a segment on which its speed is smooth.
+ */
+export interface Interval {
+  /**
+   * The parameter where the interval starts.
+   */
+  start: number;
+  /**
+   * The parameter where the interval ends.
+   */
+  end: number;
+  /**
+   * The length of the segment between them.
+   */
+  length: number;
+}
+
+/**
+ * Integrates a speed function over the intervals of [0, 1], each to within
+ * its part of the tolerance for a segment whose length is at most `bound`.
  *
  * The quadrature halves an interval until two estimates agree, but over an
  * interval with a narrow dip inside, both can miss the dip in the same way.
  * The interval is therefore split around each dip first (`gradedPoints`).
  */
-function lengthOf({ at, bound, dips }: Speed): number {
-  if (bound === 0) return 0;
+function measureIntervals({ at, bound, dips }: Speed): Interval[] {
+  const intervals: Interval[] = [];
+  if (bound === 0) return intervals;
   const points = gradedPoints(dips);
-  let sum = 0;
   for (let index = 0; index + 1 < points.length; index++) {
-    const a = points[index] ?? 0;
-    const b = points[index + 1] ?? 1;
-    sum += integrate(at, a, b, relativeTolerance * bound * (b - a));
+    const start = points[index] ?? 0;
+    const end = points[index + 1] ?? 1;
+    const tolerance = relativeTolerance * bound * (end - start);
+    intervals.push({
+      start,
+      end,
+      length: integrate(at, start, end, tolerance),
+    });
   }
-  return sum;
+  return intervals;
 }
 
 /**
@@ -244,6 +267,11 @@ export interface MeasuredSegment {
    * none: they are drawn at a constant speed.
    */
   speed?: Speed;
+  /**
+   * The intervals of a segment with a varying speed, whose lengths add up to
+   * its length; none when it has length 0.
+   */
+  intervals?: readonly Interval[];
 }
 
 /**
@@ -304,7 +332,10 @@ export function* measureSegments(
     if (segment.type === "M") {
       yield { ...ends, length: 0 };
     } else if (speed !== undefined) {
-      yield { ...ends, length: lengthOf(speed), arc, speed };
+      const intervals = measureIntervals(speed);
+      let length = 0;
+      for (const interval of intervals) length += interval.length;
+      yield { ...ends, length, arc, speed, intervals };
     } else if (arc !== undefined) {
       yield { ...ends, length: arc.rx * Math.abs(arc.sweep), arc };
     } else {
