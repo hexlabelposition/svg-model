@@ -398,9 +398,14 @@ describe("transformPath on random paths", () => {
                 turn) +
                 turn) %
               turn;
-            // The last point is the end, at an offset of the whole span or,
-            // by rounding, near 0.
-            const along = offset < 1e-6 && previous > 0 ? turn : offset;
+            // By rounding, the end of an almost full turn may be at an offset
+            // near 0, and the first points of a tiny arc at one near a turn.
+            const along =
+              offset < 1e-6 && previous > Math.PI
+                ? turn
+                : offset > turn - 1e-6 && previous < Math.PI
+                  ? 0
+                  : offset;
             expect(along).toBeGreaterThanOrEqual(previous - 1e-6);
             expect(along).toBeLessThanOrEqual(Math.abs(arc.sweep) + 1e-6);
             previous = along;
