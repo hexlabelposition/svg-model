@@ -11,6 +11,8 @@ import {
   getPathBounds,
   getPathLength,
   getPointAtLength,
+  getElementBounds,
+  getElementBoundsMap,
   getElementMatrices,
   getElementMatrix,
   getTransformMatrix,
@@ -645,18 +647,26 @@ function checkContext(input: string): string | undefined {
 }
 
 /**
- * Returns a description of the first failed check of the element matrices
- * (docs/MODULES.md#layout), or `undefined` when the map of all elements agrees
- * with the matrix of each.
+ * Returns a description of the first failed check of the element matrices and
+ * bounds (docs/MODULES.md#layout), or `undefined` when the maps of all
+ * elements agree with the functions for one, and the bounds are finite.
  */
-function checkMatrices(input: string): string | undefined {
+function checkLayout(input: string): string | undefined {
   const root = getRoot(parse(input));
   const matrices = getElementMatrices(root);
+  const bounds = getElementBoundsMap(root);
   if (!matrices.has(root)) return "the root has no matrix";
-  for (const element of findAll(root, isElement)) {
+  for (const element of [root, ...findAll(root, isElement)]) {
     const matrix = getElementMatrix(root, element);
     if (!isDeepStrictEqual(matrices.get(element), matrix)) {
       return `the matrices of <${element.name}> differ`;
+    }
+    const box = getElementBounds(root, element);
+    if (!isDeepStrictEqual(bounds.get(element), box)) {
+      return `the bounds of <${element.name}> differ`;
+    }
+    if (box && !Object.values(box).every(Number.isFinite)) {
+      return `infinite bounds of <${element.name}>`;
     }
   }
   return undefined;
@@ -750,7 +760,7 @@ describe("fixtures", () => {
           checkRounded(input) ??
           checkContext(input) ??
           checkPrefixed(input) ??
-          checkMatrices(input) ??
+          checkLayout(input) ??
           checkApplied(input),
       ).toBe(undefined);
     });
@@ -779,7 +789,7 @@ describe("icon sets", () => {
         checkRounded(input) ??
         checkContext(input) ??
         checkPrefixed(input) ??
-        checkMatrices(input) ??
+        checkLayout(input) ??
         checkApplied(input);
       if (failure !== undefined) failures.push(`${file}: ${failure}`);
     }

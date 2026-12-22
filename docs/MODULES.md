@@ -456,6 +456,30 @@ getElementMatrices(root).get(rect); // the same
 - **WebKit** ignores a `transform` on a nested `<svg>`; Chromium, Firefox and this module apply it, as SVG 2 defines.
 - **Tests.** In browsers, 500 random nestings per run of transforms, origins and nested `<svg>` elements land within 0.1% of `getScreenCTM()`. In the corpus, both functions agree on every element.
 
+### Element bounds
+
+`getElementBounds(root, element)` returns the `SvgBounds` of what an element draws, in the coordinates of a root that contains it (A38), and `getElementBoundsMap(root)` those of all elements under it, in one pass:
+
+```ts
+// <svg><g transform="scale(2)"><rect x="5" width="10" height="10"/></g></svg>
+getElementBounds(root, group); // { x: 10, y: 0, width: 20, height: 20 }
+getElementBounds(rect, rect); // { x: 5, y: 0, width: 10, height: 10 }
+```
+
+- **In the units of the root**, so the bounds of different elements compare. With the element as its own root, they are in its own coordinates, as `getBBox()` gives them.
+- **Geometry only**, as in `getBBox()`: no stroke, markers or filters. What a `clip-path`, a mask or the edge of a nested `<svg>` hides counts, so the bounds may be larger than what is seen. So does what is transparent or has `visibility="hidden"`.
+- **Tight.** Each shape is measured as its path drawn through the whole matrix, so a rotated circle is not larger, as in Firefox. Chromium and WebKit measure the box around the rotated box.
+- **What draws nothing** does not count: `display="none"`, `<defs>` and the like, shapes without a size, movetos alone, an empty `<text>`, a false `requiredExtensions`, and all but the first child of a `<switch>` whose conditions hold. An element that draws nothing has no bounds, `undefined`, as `getPathBounds([])`; `getBBox()` gives a box of zeros at the origin, like a point there.
+- **`<use>`** draws the element it links to, with the `viewBox` of a `<symbol>` or `<svg>` and its own `width` and `height` for them. A missing element and one that contains the `<use>` draw nothing. One call measures up to 500,000 elements in `<use>` elements and 1,500 one inside another; beyond that the result is `undefined`. When the root is not an `<svg>`, a missing element may be elsewhere in the document, and the result is `undefined`; a nested `<svg>` as the root is taken for the whole document.
+- **`undefined` when the bounds cannot be told**, also for a group with such an element:
+  - its matrix is unknown ([Element matrices](#element-matrices));
+  - a `<text>` that is not empty: its size depends on the font, and browsers differ by up to 20% for the same text;
+  - a relative or invalid size, or an `<image>` without one;
+  - a `<style>` under the root that sets `display` or a geometry property such as `width` or `d`, whatever it selects;
+  - a `<use>` of another file, or of a `<symbol>` with a position, `refX`, `refY` or `transform`, which browsers support differently;
+  - `systemLanguage`, or a `<switch>` where browsers choose different children, such as one that starts with `<title>`.
+- **Tests.** In browsers, 500 random documents per run, with nested groups, `<svg>`, `<switch>` and `<use>`, have the box of `getBBox()` to within 0.1%. In the corpus, both functions agree on every element.
+
 ## References
 
 `prefixIds(parent, prefix)` puts a prefix before every `id` in a document or element and before every reference to one of them (A36), so several SVGs can stand in one HTML page, where ids are shared and `url(#a)` finds the first `a`:

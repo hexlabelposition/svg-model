@@ -39,19 +39,21 @@ const movingProperty =
   /^(?:translate|rotate|scale|zoom|offset(?:-.*)?|-webkit-transform.*)$/;
 
 /** What the `<style>` sheets under a root may change. */
-interface Sheets {
+export interface Sheets {
   /** They may move any element. */
   move: boolean;
-  /** They may place or size any nested `<svg>`. */
+  /** They may place or size any shape or nested `<svg>`. */
   size: boolean;
+  /** They may hide or show any element. */
+  display: boolean;
 }
 
 /**
  * Reads what the style sheets under a root may change, without matching their
  * selectors.
  */
-function readSheets(root: SvgElement): Sheets {
-  const sheets = { move: false, size: false };
+export function readSheets(root: SvgElement): Sheets {
+  const sheets = { move: false, size: false, display: false };
   for (const element of findAll(root, isElement)) {
     if (element.name !== "style") continue;
     const text = element.children
@@ -65,14 +67,24 @@ function readSheets(root: SvgElement): Sheets {
       /(?<![\w-])(?:-webkit-)?(?:transform|transform-origin|transform-box|translate|rotate|scale|zoom|offset(?:-[a-z]+)?)\s*:/i.test(
         text,
       );
-    sheets.size ||= imports || /(?<![\w-])(?:x|y|width|height)\s*:/i.test(text);
+    sheets.size ||=
+      imports ||
+      /(?<![\w-])(?:x|y|width|height|cx|cy|r|rx|ry|d)\s*:/i.test(text);
+    sheets.display ||= imports || /(?<![\w-])display\s*:/i.test(text);
   }
   return sheets;
 }
 
-const identity = (): SvgMatrix => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 });
+export const identity = (): SvgMatrix => ({
+  a: 1,
+  b: 0,
+  c: 0,
+  d: 1,
+  e: 0,
+  f: 0,
+});
 
-const translation = ({ x, y }: SvgPoint): SvgMatrix => ({
+export const translation = ({ x, y }: SvgPoint): SvgMatrix => ({
   ...identity(),
   e: x,
   f: y,
@@ -82,7 +94,7 @@ const translation = ({ x, y }: SvgPoint): SvgMatrix => ({
  * Returns the value an element sets for a property, in `style` or, after it,
  * as an attribute.
  */
-function readProperty(
+export function readProperty(
   element: SvgElement,
   name: string,
 ): { text: string; inStyle: boolean } | undefined {
@@ -147,16 +159,25 @@ function readTransform(element: SvgElement): SvgMatrix | undefined {
 /**
  * Returns the matrix from the content of a nested `<svg>` to its parent, or
  * `undefined` when it depends on the viewport or nothing is drawn.
+ *
+ * A `<use>` that draws an `<svg>` or a `<symbol>` sets its size over its own.
  */
-function readViewport(svg: SvgElement): SvgMatrix | undefined {
+export function readViewport(
+  svg: SvgElement,
+  use?: SvgElement,
+): SvgMatrix | undefined {
   const x = readPosition(svg, "x");
   const y = readPosition(svg, "y");
   if (x === undefined || y === undefined) return undefined;
   if (svg.attributes.viewBox === undefined) return translation({ x, y });
 
   const box = getViewBox(svg);
-  const width = readSize(svg, "width");
-  const height = readSize(svg, "height");
+  const readSide = (name: "width" | "height") => {
+    const side = use === undefined ? "auto" : readSize(use, name);
+    return side === "auto" ? readSize(svg, name) : side;
+  };
+  const width = readSide("width");
+  const height = readSide("height");
   if (
     box === undefined ||
     typeof width !== "number" ||
@@ -200,14 +221,15 @@ function readViewport(svg: SvgElement): SvgMatrix | undefined {
 /**
  * Returns the matrix from an element to the root, given that of its parent,
  * or `undefined` when it cannot be known, and then neither can those of the
- * elements inside.
+ * elements inside. `use` is the `<use>` that draws the element, if any.
  */
-function placeElement(
+export function placeElement(
   parent: SvgElement,
   outer: SvgMatrix,
   inText: boolean,
   element: SvgElement,
   sheets: Sheets,
+  use?: SvgElement,
 ): SvgMatrix | undefined {
   const { name } = element;
   if (
@@ -228,7 +250,7 @@ function placeElement(
   if (transform === undefined) return undefined;
   let matrix = multiplyMatrix(outer, transform);
   if (name === "svg") {
-    const viewport = sheets.size ? undefined : readViewport(element);
+    const viewport = sheets.size ? undefined : readViewport(element, use);
     if (viewport === undefined) return undefined;
     matrix = multiplyMatrix(matrix, viewport);
   }
@@ -239,7 +261,7 @@ function placeElement(
  * Finds the elements from a child of the root down to an element, or returns
  * `undefined` when the root does not contain it.
  */
-function findPath(
+export function findPath(
   root: SvgElement,
   element: SvgElement,
 ): SvgElement[] | undefined {

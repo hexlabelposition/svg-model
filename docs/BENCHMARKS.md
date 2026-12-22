@@ -98,8 +98,10 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `measurePath`                | 7.1          | 3.4         |
 | `shapeToPath`                | 9.0          | 3.5         |
 | **Layout**                   |              |             |
-| `getElementMatrix`           | 10.4         | 4.2         |
-| `getElementMatrices`         | 10.3         | 4.2         |
+| `getElementMatrix`           | 10.6         | 4.3         |
+| `getElementMatrices`         | 10.5         | 4.3         |
+| `getElementBounds`           | 24.1         | 9.2         |
+| `getElementBoundsMap`        | 23.8         | 9.2         |
 | **References**               |              |             |
 | `prefixIds`                  | 4.1          | 1.9         |
 | **Transforms**               |              |             |

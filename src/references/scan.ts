@@ -91,7 +91,7 @@ const decodeCss = (text: string): string =>
   );
 
 /** The ids that the fragment of a URL, without `#`, may mean. */
-function fragmentIds(fragment: string): string[] {
+export function fragmentIds(fragment: string): string[] {
   try {
     const decoded = decodeURIComponent(fragment);
     return decoded === fragment ? [fragment] : [fragment, decoded];

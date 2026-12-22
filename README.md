@@ -32,7 +32,7 @@ Working with SVG in JavaScript usually means combining several packages, one eac
 | **paths**        | Parse, serialize and normalize path data (`d`)                        |
 | **geometry**     | Bounds and length of path data, points along it                       |
 | **shapes**       | Convert `rect`, `circle` and other shapes to path data                |
-| **layout**       | Where elements are, through the transforms of their ancestors         |
+| **layout**       | Matrices and bounds of elements and groups in the document            |
 | **references**   | Prefix ids and the references to them                                 |
 | **transforms**   | Parse, compose and apply `transform` matrices                         |
 | **optimization** | Rounding, compact path data, document cleanup                         |
@@ -215,10 +215,14 @@ shapeToPath(rect); // undefined: depends on the viewport
 The matrix from an element to the root, through every `transform` and nested `<svg>` on the way, tells where the element is in the drawing:
 
 ```ts
-import { getElementMatrix, getRoot } from "svg-model";
+import { getElementBounds, getElementMatrix, getRoot } from "svg-model";
 
 // <svg><g transform="translate(5 6)"><rect transform="scale(2)"/></g></svg>
 getElementMatrix(getRoot(document), rect); // { a: 2, b: 0, c: 0, d: 2, e: 5, f: 6 }
+
+// The bounds of a shape or of everything in a group, in the same coordinates:
+// <svg><g transform="scale(2)"><rect x="5" width="10" height="10"/></g></svg>
+getElementBounds(getRoot(document), group); // { x: 10, y: 0, width: 20, height: 20 }
 ```
 
 Several SVGs in one HTML page share their ids. A prefix for each keeps their gradients, masks and symbols apart:

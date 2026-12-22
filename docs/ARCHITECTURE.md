@@ -43,6 +43,7 @@ This document records the decisions behind svg-model and the rules that keep the
 | A35 | `measurePath(path)` measures a path once and returns its length and a function for points on it; the measure is a snapshot, and no function caches by path object ([Measuring once](MODULES.md#measuring-once))                                   | Accepted |
 | A36 | `prefixIds(parent, prefix)` renames every `id` and the references to it in place; it returns `false` and changes nothing when it cannot update every reference ([References](MODULES.md#references))                                              | Accepted |
 | A37 | `getElementMatrix(root, element)` and `getElementMatrices(root)` give matrices in the units of the root, and `undefined` where CSS or a relative value decides or an element is drawn elsewhere ([Element matrices](MODULES.md#element-matrices)) | Accepted |
+| A38 | `getElementBounds(root, element)` and `getElementBoundsMap(root)` measure the geometry an element draws, tight and without the stroke, in the units of the root; a text makes them `undefined` ([Element bounds](MODULES.md#element-bounds))      | Accepted |
 
 ## Data model
 
@@ -183,6 +184,7 @@ svg-model/
 │   │   ├── size.ts         #   lengths in user units
 │   │   └── index.ts
 │   ├── layout/             # where elements are ([Layout](MODULES.md#layout))
+│   │   ├── bounds.ts       #   getElementBounds, getElementBoundsMap
 │   │   ├── matrix.ts       #   getElementMatrix, getElementMatrices
 │   │   └── index.ts
 │   ├── references/         # references to ids ([References](MODULES.md#references))
@@ -237,12 +239,12 @@ svg-model/
           ← paths ← geometry
           ← transforms ←┘
    shared, ast, attributes, paths ← shapes
-   shared, ast, attributes, transforms, shapes ← layout
    ast ← references
+   shared, ast, attributes, paths, geometry, transforms, shapes, references ← layout
    shared, ast, attributes, paths, transforms, geometry, references ← optimize
    ```
 
-   `paths` works on strings only and uses `shared` for the CSS `<number>` scanner it shares with the typed reads ([Attributes module](#attributes-module)), and so does `transforms` ([Transforms](MODULES.md#transforms)). `geometry` measures path segments and draws them through matrices ([Transforms](MODULES.md#transforms)), so it uses `paths` and `transforms`, and `shared` for the exact decimal sums of normalization ([Paths](MODULES.md#paths)), which a translation uses too. `shapes` reads elements and gives path segments, so it uses `ast`, `attributes` and `paths`; it is a module of its own because `paths` and `geometry` work on values only (rule 3). `layout` places elements, so it uses `transforms`, and `shapes` for the lengths it reads in user units. `references` finds where a document refers to ids, for `prefixIds` and `removeUnusedIds`. `optimize` holds the document passes over path data and transforms ([OPTIMIZE](OPTIMIZE.md)), so it uses `ast`, `paths` and `transforms`, `geometry` for `transformPath`, `attributes` for the `viewBox` and `style` of elements, and `shared` for the whitespace rules it shares with pretty printing ([Whitespace](OPTIMIZE.md#whitespace)).
+   `paths` works on strings only and uses `shared` for the CSS `<number>` scanner it shares with the typed reads ([Attributes module](#attributes-module)), and so does `transforms` ([Transforms](MODULES.md#transforms)). `geometry` measures path segments and draws them through matrices ([Transforms](MODULES.md#transforms)), so it uses `paths` and `transforms`, and `shared` for the exact decimal sums of normalization ([Paths](MODULES.md#paths)), which a translation uses too. `shapes` reads elements and gives path segments, so it uses `ast`, `attributes` and `paths`; it is a module of its own because `paths` and `geometry` work on values only (rule 3). `layout` places and measures elements, so it uses `transforms`, `geometry`, `shapes` for their paths and lengths in user units, and `references` for the ids that `<use>` links to. `references` finds where a document refers to ids, for `prefixIds` and `removeUnusedIds`. `optimize` holds the document passes over path data and transforms ([OPTIMIZE](OPTIMIZE.md)), so it uses `ast`, `paths` and `transforms`, `geometry` for `transformPath`, `attributes` for the `viewBox` and `style` of elements, and `shared` for the whitespace rules it shares with pretty printing ([Whitespace](OPTIMIZE.md#whitespace)).
 
    `spec` uses `attributes` for the `style` attribute; `attributes` never uses `spec`, so its helpers pull no spec data into a bundle (A21). `colors` also uses `ast` and `shared` directly: the CSS tokenizer that `attributes` uses for `style` lives in `shared`, so `colors` reads `style` attributes and `<style>` sheets with it ([Colors](MODULES.md#colors)).
 
