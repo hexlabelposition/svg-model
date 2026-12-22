@@ -1,0 +1,51 @@
+// Uses the installed package, one function or more of each module. The tests
+// in src/ check the behavior; this checks that the published file runs.
+import * as svg from "svg-model";
+
+/** Throws unless two values are the same as JSON. */
+function same(actual, expected) {
+  const [a, b] = [JSON.stringify(actual), JSON.stringify(expected)];
+  if (a !== b) throw new Error(`Expected ${b}, got ${a}`);
+}
+
+const source =
+  '<svg viewBox="0 0 10 10"><!-- a --><linearGradient id="a"/><rect class="b" width="10" height="6" fill="url(#a)" stroke="red"/></svg>';
+const document = svg.parse(source);
+same(svg.stringify(document), source);
+same(
+  svg.stringify(svg.parseLenient("<svg width=1><g>")),
+  '<svg width="1"><g/></svg>',
+);
+
+let code;
+try {
+  svg.parse("<svg>");
+} catch (error) {
+  if (error instanceof svg.SvgParseError) code = error.code;
+}
+same(typeof code, "string");
+
+const root = svg.getRoot(document);
+const rect = svg.find(
+  root,
+  (node) => svg.isElement(node) && node.name === "rect",
+);
+same(svg.getViewBox(root), { x: 0, y: 0, width: 10, height: 10 });
+same(svg.hasClass(rect, "b"), true);
+same(svg.isSvgElementName("rect"), true);
+same(svg.normalizeColor("red"), svg.normalizeColor("#f00"));
+
+const path = svg.shapeToPath(rect);
+same(svg.stringifyPath(path), "M0 0 L10 0 L10 6 L0 6 Z");
+same(svg.getPathBounds(path), { x: 0, y: 0, width: 10, height: 6 });
+same(svg.getPathLength(path), 32);
+same(svg.measurePath(path).getPointAtLength(13), { x: 10, y: 3, angle: 90 });
+const matrix = svg.getTransformMatrix(svg.parseTransform("translate(1 2)"));
+same(
+  svg.minifyPath(svg.transformPath(path, matrix)),
+  svg.minifyPath(svg.parsePath("M1 2H11V8H1Z")),
+);
+
+svg.removeComments(document);
+same(svg.prefixIds(document, "x_"), true);
+same(svg.stringify(document).includes('fill="url(#x_a)"'), true);

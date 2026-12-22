@@ -1,12 +1,12 @@
 name: Docs
 
-# CI skips changes to documentation alone, so Markdown formatting is checked
-# here. Changes that also touch other files get the full CI, which checks
-# Markdown as well.
+# Checks Markdown formatting, which CI does not. Changes to documentation alone
+# skip CI and run only this. An update of Prettier, in bun.lock, may format
+# Markdown in another way, so it runs this too.
 on:
   push:
     branches: [main]
-    paths: &docs ["**.md"]
+    paths: &docs ["**.md", bun.lock]
   pull_request:
     paths: *docs
   workflow_dispatch:

@@ -23,13 +23,14 @@ How svg-model is built, tested and released, and which dependencies it may use. 
 
 **CI** (GitHub Actions, actions pinned to commit SHAs):
 
-- Lint, format check, type check, spec data check ([Spec data](MODULES.md#spec-data)), build and `npm pack --dry-run` on Node.js 24.
+- Lint, format check, type check and spec data check ([Spec data](MODULES.md#spec-data)) on Node.js 24.
+- Build, size limits (`bun run size --check`) and a test of the package: `bun run test:package` packs it, installs it in an empty project and uses every part of it on Node.js 22, Bun and Deno. The release workflow runs the same test on the file it publishes.
 - Tests on Node.js 22, 24 and 26 (minimum, active LTS, current).
-- Tests on Bun 1.2.23 and latest.
+- Tests on Bun 1.2.23 and latest, and on Deno 2.
 - Tests in Chromium, Firefox and WebKit.
-- Markdown formatting check. Changes to Markdown and `LICENSE` alone skip CI and run only this check, in the docs workflow.
+- Markdown formatting check, in the docs workflow. Changes to Markdown alone skip CI and run only this; changes to `LICENSE` alone run nothing.
 
-**Release:** pushing a signed `vX.Y.Z` tag that matches `package.json` runs CI, builds the package in a job without publishing permissions, stages it on npm with trusted publishing (OIDC, no long-lived token, provenance attached) and then, in a job of its own that cannot publish to npm, creates a draft of the GitHub release with generated notes. A release or draft the tag already has is kept. A staged version becomes installable only after a maintainer approves it with 2FA; the trusted publisher may stage but not publish. Pre-release versions (`X.Y.Z-beta.N`) are staged under the `next` dist-tag. The workflow stops before building if the tag is lightweight or GitHub does not verify its signature. The tag, the approval and publishing the draft are the only manual steps; `npm pack --dry-run` runs in regular CI so packaging problems show up before a tag.
+**Release:** pushing a signed `vX.Y.Z` tag that matches `package.json` runs CI, builds the package in a job without publishing permissions, stages it on npm with trusted publishing (OIDC, no long-lived token, provenance attached) and then, in a job of its own that cannot publish to npm, creates a draft of the GitHub release with generated notes. A release or draft the tag already has is kept. A staged version becomes installable only after a maintainer approves it with 2FA; the trusted publisher may stage but not publish. Pre-release versions (`X.Y.Z-beta.N`) are staged under the `next` dist-tag. The workflow stops before building if the tag is lightweight or GitHub does not verify its signature. The tag, the approval and publishing the draft are the only manual steps; the package is built and tested in regular CI too, so packaging problems show up before a tag.
 
 To release, check that CI on `main` is green: a pushed tag publishes, and an npm version cannot be published again.
 
@@ -55,6 +56,7 @@ To release, check that CI on `main` is green: a pushed tag publishes, and an npm
 - **Compression.** gzip at level 6, the default of `node:zlib` and of most servers. Level 9 changes no export by more than 0.03 kB.
 - **Units.** 1 kB is 1000 bytes. Sizes are written with one decimal, rounded half up, as `0.55` → `0.6`; sizes of 10 kB and more may be written as whole kB.
 - **Where.** [Bundle sizes](BENCHMARKS.md#bundle-sizes) records the size of every export, and release notes give the sizes of the new exports and whether a bundle of `parse` alone changes. Both come from `bun run size`, not from a one-off build. It builds the package and prints both sizes of every export; `bun run size --compare X.Y.Z` also measures that version from npm and prints the change in gzipped size of each export, `new` for an export it does not have, and whether a bundle of `parse` alone changes.
+- **Limits.** `bun run size --check` fails in CI when the bundle of `isText` or `parse` is over its limit in `scripts/size/index.ts`. `isText` is one comparison, so anything that bundlers cannot remove, such as `new RegExp(…)` at the top level of a module, shows up there. The limit of `parse` is raised by hand when it grows for a reason.
 
 **Conventions:** Conventional Commits (`feat`, `fix`, `perf`, `docs`, `test`, `build`, `ci`, `chore`); release commits are `chore: release vX.Y.Z`. Workflow changes are checked with actionlint.
 

@@ -55,7 +55,8 @@ const moduleIndex = (names: string[]) =>
   }));
 
 export default defineConfig(
-  globalIgnores(["dist/", "coverage/"]),
+  // smoke.mjs runs outside the project, on the installed package.
+  globalIgnores(["dist/", "coverage/", "scripts/package/smoke.mjs"]),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,

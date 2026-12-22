@@ -207,6 +207,7 @@ svg-model/
 │   └── fixtures/           # Figma, Illustrator, Inkscape, SVGO inputs + licenses/
 ├── scripts/
 │   ├── benchmarks/         # vitest bench suites for parse and stringify vs svgson and svg-parser
+│   ├── package/            # test of the packed and installed package
 │   └── generate-spec/      # builds src/spec/generated from spec sources
 ├── .github/                # CI, docs, release workflows; Dependabot
 ├── docs/                   # documentation other than the README
@@ -418,7 +419,7 @@ Colors, paint, path data and transforms have their own milestones (v0.3, v0.4).
 
 - svg-model works with SVG/XML markup. It does not parse JSX: JSX attributes can contain arbitrary JavaScript expressions.
 - No DOM APIs are used in `src/`. Browser support means "runs in a browser", not "integrates with live DOM nodes".
-- Node.js ≥ 22 is the minimum. Bun is tested from 1.2.23. Deno is expected to work but is not tested yet.
+- Node.js ≥ 22 is the minimum. Bun is tested from 1.2.23, and Deno in its latest 2.x version.
 
 ## Non-goals
 

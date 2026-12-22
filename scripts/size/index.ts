@@ -5,6 +5,9 @@
 // With `--compare <version>`, also measures that version from npm and prints
 // the change for each export, so release notes can give the sizes of new
 // exports and say whether a bundle of `parse` alone changes.
+//
+// With `--check`, measures only the exports in `limits` and fails when one is
+// over its limit, as CI does.
 
 import { execFileSync } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -15,6 +18,19 @@ import { gzipSync } from "node:zlib";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const packageName = "svg-model";
+
+/**
+ * The largest minified size of a bundle, in bytes, checked with `--check`.
+ *
+ * `isText` is one comparison, so its bundle has room for nothing else: code
+ * that bundlers keep in every bundle, such as a call at the top level of a
+ * module, puts it over the limit. `parse` is what most users import; raise
+ * its limit when it grows for a reason.
+ */
+const limits: Readonly<Record<string, number>> = {
+  isText: 80,
+  parse: 15_600,
+};
 
 /**
  * The minified and gzipped size of a bundle, in bytes.
@@ -54,20 +70,28 @@ function change(bytes: number): string {
 }
 
 /**
- * Measures the bundle of each runtime export of a built entry file.
+ * Lists the runtime exports of a built entry file, in alphabetical order.
+ */
+async function listExports(entry: string): Promise<string[]> {
+  const module = (await import(pathToFileURL(entry).href)) as object;
+  return Object.keys(module).sort();
+}
+
+/**
+ * Measures the bundles of exports of a built entry file.
  *
  * @param entry - The absolute path of the package's `dist/index.js`.
  * @param work - A directory for the generated entries and bundles.
- * @returns The size of each export, by name, in alphabetical order.
+ * @param names - The exports to measure, all of them by default.
+ * @returns The size of each export, by name, in the order of `names`.
  */
 async function measure(
   entry: string,
   work: string,
+  names?: readonly string[],
 ): Promise<Map<string, Size>> {
-  const module = (await import(pathToFileURL(entry).href)) as object;
-  const names = Object.keys(module).sort();
   const sizes = new Map<string, Size>();
-  for (const name of names) {
+  for (const name of names ?? (await listExports(entry))) {
     const input = join(work, `${name}.js`);
     const output = join(work, `${name}.min.js`);
     await writeFile(
@@ -105,6 +129,29 @@ function download(version: string, work: string): string {
 }
 
 /**
+ * Prints the measured exports with their limits.
+ *
+ * @returns Whether every size is within its limit.
+ */
+function checkLimits(sizes: ReadonlyMap<string, Size>): boolean {
+  let within = true;
+  for (const [name, { minified }] of sizes) {
+    const limit = limits[name] ?? 0;
+    const over = minified > limit;
+    if (over) within = false;
+    console.log(
+      `${over ? "OVER" : "ok"}  ${name}: ${String(minified)} of ${String(limit)} B minified`,
+    );
+  }
+  if (!within) {
+    console.log(
+      "\nCode that has no use in the bundle is usually a call at the top level of a module (docs/TOOLING.md#tools).",
+    );
+  }
+  return within;
+}
+
+/**
  * Prints rows as a table with aligned columns, numbers right-aligned.
  */
 function printTable(rows: string[][]): void {
@@ -124,18 +171,23 @@ const compareIndex = process.argv.indexOf("--compare");
 const compareVersion =
   compareIndex === -1 ? undefined : process.argv[compareIndex + 1];
 if (compareIndex !== -1 && compareVersion === undefined) {
-  console.error("Usage: bun run size [--compare <version>]");
+  console.error("Usage: bun run size [--check | --compare <version>]");
   process.exit(1);
 }
+
+const check = process.argv.includes("--check");
 
 const work = await mkdtemp(join(tmpdir(), "svg-model-size-"));
 try {
   const current = await measure(
     join(root, "dist/index.js"),
     await mkdtemp(join(work, "current-")),
+    check ? Object.keys(limits) : undefined,
   );
 
-  if (compareVersion === undefined) {
+  if (check) {
+    if (!checkLimits(current)) process.exitCode = 1;
+  } else if (compareVersion === undefined) {
     printTable([
       ["export", "min kB", "gzip kB"],
       ...[...current].map(([name, size]) => [
