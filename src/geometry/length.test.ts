@@ -278,12 +278,13 @@ const { document } = globalThis as {
 };
 
 /**
- * Whether a path has a curve whose control points lie within 0.05 of the
+ * Whether a path has a curve whose control points lie within 0.5 of the
  * line through its end points, so the curve runs along that line and may
  * turn back on it. Firefox measures a curve on the line as the line between
  * its end points, `M0 0 C0 10 0 0 0 1` as 1 and `M0 0 Q0 10 0 0` as 0, and
  * one that is off the line by less than about 0.03, whatever its size, up to
- * a third too short: `M0 0 Q-1000 0.001 1000 0` as 1130 instead of 1667.
+ * a third too short: `M0 0 Q-1000 0.001 1000 0` as 1130 instead of 1667. One
+ * that turns back 0.13 off the line was 4 of 748 off.
  *
  * @example
  * ```ts
@@ -330,8 +331,7 @@ function hasCurveNearALine(segments: SvgPathSegment[]): boolean {
         // The distance from the line is the cross product over |(dx, dy)|.
         const nearLine = points.every(
           ([px, py]) =>
-            Math.abs(dx * (py - y) - dy * (px - x)) <=
-            0.05 * Math.hypot(dx, dy),
+            Math.abs(dx * (py - y) - dy * (px - x)) <= 0.5 * Math.hypot(dx, dy),
         );
         if (nearLine) return true;
         break;
