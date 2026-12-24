@@ -52,6 +52,8 @@ Rounding stays explicit (A23): the caller gives the number of decimal places, as
 
 - `removeInvisibleElements`, described under Invisible elements below.
 
+- `simplifyPaths`, described under Simplifying below.
+
 **Documents**, context passes: `removeMetadata`, `removeEditorData` and `removeUnusedIds`, described under Context passes below.
 
 ## Path data
@@ -70,6 +72,26 @@ minifyPath(roundPath(parsePath("M10.004 20 L10.004 30.5 L20 30.5")!, 2));
 - **Not removed:** segments of zero length, which draw a dot with a round or square line cap, and a line back to the start before `Z`, which changes the line join there.
 - **Corpus.** Over the 35,317 `d` attributes of the fixtures and icon sets, no path is longer after `minifyPath` than it was written, and every path, minified as it is and after rounding to 2 places, reads back as the same path. What it saves is in [Path data](BENCHMARKS.md#path-data).
 - **Bundle size** ([Bundle sizes](BENCHMARKS.md#bundle-sizes)): `minifyPath` includes `normalizePath`. A bundle of `parse` alone does not change.
+
+## Simplifying
+
+`simplifyPath(path, tolerance)` writes the curves and arcs of a path in a shorter way that stays within a distance of them, in the units of the path, and `simplifyPaths(document)` does so for the paths of a document (A42):
+
+```ts
+const path = parsePath("M0 0 C2.761 0 5 2.239 5 5")!;
+minifyPath(simplifyPath(path, 0.01)); // "m0 0a5 5 0 015 5"
+
+roundPaths(document);
+simplifyPaths(document);
+```
+
+- **What changes.** A cubic curve becomes a line, a quadratic curve or an arc of a circle, or gets the control point that `S` implies; a flat quadratic curve becomes a line; and the radius of an arc of a circle and the control point of a new quadratic curve get as few decimal places as fit. The shortest of these forms, as `minifyPath` writes it, is taken. Arcs of ellipses stay.
+- **Within the tolerance, in both directions.** No point of the new outline is farther from the old one, and none of the old one from the new one. A curve that turns back or goes beyond its ends does not become a line, nor an arc that it does not run along.
+- **One segment for one.** Segments are not merged, and each ends where it did, so errors do not add up along the path.
+- **The tolerance of a document** is that of `roundPaths`, 10⁻⁴ of the larger side of the drawing, seen through the matrix of the path. After both, an outline is within about 2 × 10⁻⁴ of where it was: 0.4 px in a drawing shown 2000 px wide.
+- **Strokes and markers.** The direction at the end of a short curve may change more than its place does, which turns a marker and the end of a wide stroke. So `simplifyPaths` leaves alone a path with a stroke or a marker, its own or inherited, and every path of a document whose `<style>` mentions one. It also leaves a path with an animation, and what `roundPaths` leaves.
+- **After rounding, once.** Rounding after it would move the numbers it chose. Every call may use the tolerance again, so call it once on a document.
+- **Tests.** The distance between the outlines is measured, in both directions, for 1000 random curves near arcs, quadratic curves and lines per run, and for every path of the fixtures and icons in documents with a `viewBox` and no transforms. The browser tests compare the pixels.
 
 ## Documents
 

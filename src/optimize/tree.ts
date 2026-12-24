@@ -92,3 +92,33 @@ export const isStyledToMove = (element: SvgElement): boolean => {
     movingProperties.some((moving) => name.startsWith(moving)),
   );
 };
+
+/**
+ * Returns the value of an inherited property for an element: what the
+ * element or its nearest ancestor declares, skipping `inherit`.
+ */
+export function inheritedValue(
+  chain: readonly SvgElement[],
+  property: string,
+): string | undefined {
+  for (let index = chain.length - 1; index >= 0; index--) {
+    const element = chain[index];
+    if (element === undefined) continue;
+    const value = declaredValue(element, property);
+    if (value !== undefined && value !== "inherit") return value;
+  }
+  return undefined;
+}
+
+/** Children that draw and change nothing. */
+const descriptive: ReadonlySet<string> = new Set(["title", "desc", "metadata"]);
+
+/** Whether a path has a child, such as an animation, that may change it. */
+export const isAnimated = (path: SvgElement): boolean =>
+  path.children.some(
+    (node) => node.type === "element" && !descriptive.has(node.name),
+  );
+
+/** Whether a paint, a marker or an effect is missing. */
+export const isNone = (value: string | undefined): boolean =>
+  value === undefined || value === "none";

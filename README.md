@@ -305,6 +305,15 @@ stringify(document);
 // <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="red" d="m3.235 2.346L12 10H3.235z"/></svg>
 ```
 
+`simplifyPaths`, after `roundPaths`, writes curves as arcs, quadratic curves or lines where the outline moves by no more than a ten-thousandth of the drawing. `simplifyPath` does so for one path, with a tolerance you choose:
+
+```ts
+import { minifyPath, parsePath, simplifyPath } from "svg-model";
+
+const path = parsePath("M0 0 C2.761 0 5 2.239 5 5")!;
+minifyPath(simplifyPath(path, 0.01)); // "m0 0a5 5 0 015 5"
+```
+
 `removeInvisibleElements` removes what draws nothing, such as the empty square behind many icons, hidden layers and empty groups.
 
 Passes such as `removeMetadata`, `removeEditorData` and `removeUnusedIds` keep the picture but remove what a page or an editor may read, so they are named for what they remove and never run by themselves. Browser tests compare the drawings before and after every pass in Chromium, Firefox and WebKit.

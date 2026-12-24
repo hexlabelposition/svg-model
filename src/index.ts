@@ -91,6 +91,7 @@ export {
   getPathLength,
   getPointAtLength,
   measurePath,
+  simplifyPath,
   transformPath,
   type SvgBounds,
   type SvgPathMeasure,
@@ -118,6 +119,7 @@ export {
   removeUnusedIds,
   removeUnusedNamespaces,
   roundPaths,
+  simplifyPaths,
 } from "./optimize";
 export {
   parse,

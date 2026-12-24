@@ -4,6 +4,7 @@ export { minifyPaths } from "./paths";
 export { minifyTransforms } from "./transforms";
 export { getPathPrecision } from "./precision";
 export { roundPaths } from "./round";
+export { simplifyPaths } from "./simplify";
 export { removeEditorData } from "./editor";
 export { removeUnusedIds } from "./ids";
 export { removeInvisibleElements } from "./invisible";

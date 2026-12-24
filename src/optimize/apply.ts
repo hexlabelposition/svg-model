@@ -10,7 +10,10 @@ import {
 import {
   containers,
   declaredValue,
+  inheritedValue,
+  isAnimated,
   isLinked,
+  isNone,
   isStyledToMove,
   linkedIds,
   mentions,
@@ -63,39 +66,12 @@ const styledWords = [
 ];
 
 /**
- * Returns the value of an inherited property for an element: what the
- * element or its nearest ancestor declares, skipping `inherit`.
- */
-function inheritedValue(
-  chain: readonly SvgElement[],
-  property: string,
-): string | undefined {
-  for (let index = chain.length - 1; index >= 0; index--) {
-    const element = chain[index];
-    if (element === undefined) continue;
-    const value = declaredValue(element, property);
-    if (value !== undefined && value !== "inherit") return value;
-  }
-  return undefined;
-}
-
-/** Children that draw and change nothing. */
-const descriptive: ReadonlySet<string> = new Set(["title", "desc", "metadata"]);
-
-const isNone = (value: string | undefined): boolean =>
-  value === undefined || value === "none";
-
-/**
  * Whether drawing a path with its transform applied to its path data gives
  * the same picture: nothing it draws, inherits or references depends on
  * its coordinates.
  */
 function isApplicable(path: SvgElement, chain: readonly SvgElement[]): boolean {
-  // Animations may change the path data or its transform.
-  const animated = path.children.some(
-    (node) => node.type === "element" && !descriptive.has(node.name),
-  );
-  if (animated || isStyledToMove(path)) return false;
+  if (isAnimated(path) || isStyledToMove(path)) return false;
   for (const property of inheritedProperties) {
     const value = inheritedValue(chain, property);
     if (property === "fill" ? value?.includes("url(") : !isNone(value)) {

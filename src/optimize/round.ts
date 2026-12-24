@@ -1,93 +1,7 @@
-import type { SvgDocument, SvgElement, SvgNode } from "../ast";
-import { getRoot } from "../ast";
-import { getLength, getViewBox, type SvgViewBox } from "../attributes";
-import { minifyPath, parsePath, roundPath } from "../paths";
-import {
-  getTransformMatrix,
-  multiplyMatrix,
-  parseTransform,
-  type SvgMatrix,
-} from "../transforms";
+import type { SvgDocument } from "../ast";
+import { minifyPath, roundPath } from "../paths";
+import { findDrawnPaths } from "./drawn";
 import { getPathPrecision } from "./precision";
-import {
-  containers,
-  isLinked,
-  isStyledToMove,
-  linkedIds,
-  mentions,
-  movingAnimations,
-  movingProperties,
-  styleSheets,
-} from "./tree";
-
-/**
- * Returns the drawing a path is rounded against: the `viewBox` of the root,
- * or a box of its `width` and `height` in pixels, or `undefined` when its
- * size is unknown.
- */
-function drawingOf(root: SvgElement): SvgViewBox | undefined {
-  const viewBox = getViewBox(root);
-  if (viewBox !== undefined) return viewBox;
-  const width = getLength(root, "width");
-  const height = getLength(root, "height");
-  const pixels = (length: typeof width): number | undefined =>
-    length !== undefined && (length.unit === "" || length.unit === "px")
-      ? length.value
-      : undefined;
-  const x = pixels(width);
-  const y = pixels(height);
-  return x === undefined || y === undefined
-    ? undefined
-    : { x: 0, y: 0, width: x, height: y };
-}
-
-/**
- * Returns the matrix of an element in the coordinates of its parent, or
- * `undefined` when it may be drawn elsewhere or at another scale than its
- * place in the tree tells.
- */
-function ownMatrix(
-  element: SvgElement,
-  linked: ReadonlySet<string>,
-): SvgMatrix | undefined {
-  if (isLinked(element, linked) || isStyledToMove(element)) return undefined;
-  const animated = element.children.some(
-    (node) => node.type === "element" && movingAnimations.has(node.name),
-  );
-  if (animated) return undefined;
-  const { transform } = element.attributes;
-  if (transform === undefined) return getTransformMatrix([]);
-  const functions = parseTransform(transform);
-  return functions && getTransformMatrix(functions);
-}
-
-function roundIn(
-  children: readonly SvgNode[],
-  matrix: SvgMatrix,
-  drawing: SvgViewBox,
-  linked: ReadonlySet<string>,
-): void {
-  for (const element of children) {
-    if (element.type !== "element") continue;
-    const isPath = element.name === "path";
-    if (!isPath && !containers.has(element.name)) continue;
-    const own = ownMatrix(element, linked);
-    if (own === undefined) continue;
-    const combined = multiplyMatrix(matrix, own);
-    if (!isPath) {
-      roundIn(element.children, combined, drawing, linked);
-      continue;
-    }
-    const { d } = element.attributes;
-    const path = d === undefined ? undefined : parsePath(d);
-    const decimals = getPathPrecision(drawing, combined);
-    if (d === undefined || path === undefined || decimals === undefined) {
-      continue;
-    }
-    const rounded = minifyPath(roundPath(path, decimals));
-    if (rounded.length < d.length) element.attributes.d = rounded;
-  }
-}
 
 /**
  * Rounds the path data of every `<path>` in a document to the places
@@ -125,11 +39,12 @@ function roundIn(
  *   element, as in `getRoot`.
  */
 export function roundPaths(document: SvgDocument): void {
-  const root = getRoot(document);
-  if (root.name !== "svg") return;
-  const sheets = styleSheets(root);
-  if (sheets === undefined || mentions(sheets, movingProperties)) return;
-  const drawing = drawingOf(root);
-  if (drawing === undefined) return;
-  roundIn(root.children, getTransformMatrix([]), drawing, linkedIds(root));
+  for (const { element, d, path, matrix, drawing } of findDrawnPaths(
+    document,
+  )) {
+    const decimals = getPathPrecision(drawing, matrix);
+    if (decimals === undefined) continue;
+    const rounded = minifyPath(roundPath(path, decimals));
+    if (rounded.length < d.length) element.attributes.d = rounded;
+  }
 }

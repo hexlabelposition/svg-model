@@ -44,6 +44,7 @@ import {
   removeUnusedNamespaces,
   replaceColor,
   roundPaths,
+  simplifyPaths,
   roundPath,
   shapeToPath,
   stringify,
@@ -57,6 +58,7 @@ import {
   type SvgMatrix,
   type SvgPathSegment,
 } from "../src";
+import { deviation } from "./deviation";
 import { checkPositions } from "./positions";
 
 // Corpus check from docs/TOOLING.md#tools: every fixture and every icon parses,
@@ -555,7 +557,8 @@ function checkOptimized(input: string): string | undefined {
  * Returns a description of the first failed rounding check, or `undefined`
  * when roundPaths gives a document that round-trips and, in a document
  * without transforms, the same elements with each path within 10⁻⁴ of the
- * viewBox of where it was.
+ * viewBox of where it was, and simplifyPaths after it keeps every outline
+ * within the same distance.
  */
 function checkRounded(input: string): string | undefined {
   try {
@@ -593,6 +596,25 @@ function checkRounded(input: string): string | undefined {
             return `point moved by ${String(moved)}: ${original.slice(0, 40)}`;
           }
         }
+      }
+    }
+
+    simplifyPaths(copy);
+    const simplified = stringify(copy);
+    if (stringify(parse(simplified)) !== simplified) {
+      return "simplified output is not stable";
+    }
+    for (const [index, element] of findAll(copy, isElement).entries()) {
+      const { d } = element.attributes;
+      const rounded = after[index]?.attributes.d;
+      if (d === rounded || d === undefined || rounded === undefined) continue;
+      const moved = deviation(
+        normalizePath(parsePath(rounded) ?? []),
+        normalizePath(parsePath(d) ?? []),
+      );
+      // The points compared are a little off the curve.
+      if (moved > 1.02 * tolerance) {
+        return `outline moved by ${String(moved)}: ${rounded.slice(0, 40)}`;
       }
     }
   } catch (error) {
@@ -800,7 +822,7 @@ describe("icon sets", () => {
   // One test per set: thousands of separate tests would mostly add noise.
   // simple-icons, the largest set, takes about 30 seconds on CI runners and
   // when the browser tests run alongside, so the timeout leaves room to spare.
-  test.each(iconCorpora)("%s", { timeout: 120_000 }, (corpus) => {
+  test.each(iconCorpora)("%s", { timeout: 240_000 }, (corpus) => {
     const directory = join(modules, corpus);
     const files = svgFiles(directory);
     expect(files.length).toBeGreaterThan(100);

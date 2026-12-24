@@ -16,6 +16,7 @@ import {
   prefixIds,
   removeUnusedNamespaces,
   roundPaths,
+  simplifyPaths,
   stringify,
   stringifyPath,
   type SvgDocument,
@@ -145,6 +146,7 @@ function optimize(document: SvgDocument): void {
   minifyColors(document);
   applyTransforms(document);
   roundPaths(document);
+  simplifyPaths(document);
   minifyPaths(document);
   minifyTransforms(document);
   removeUnusedNamespaces(document);

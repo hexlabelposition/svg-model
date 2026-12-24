@@ -23,6 +23,7 @@ import {
   removeUnusedIds,
   removeUnusedNamespaces,
   roundPaths,
+  simplifyPaths,
   stringify,
   type SvgDocument,
 } from "svg-model";
@@ -56,6 +57,7 @@ function optimizeSafe(document: SvgDocument): void {
   minifyColors(document);
   applyTransforms(document);
   roundPaths(document);
+  simplifyPaths(document);
   minifyPaths(document);
   minifyTransforms(document);
   removeUnusedNamespaces(document);

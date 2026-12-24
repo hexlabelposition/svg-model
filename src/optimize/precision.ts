@@ -5,7 +5,7 @@ import type { SvgMatrix } from "../transforms";
  * The largest error a rounded path may have, as a share of the larger side
  * of the drawing (docs/OPTIMIZE.md).
  */
-const tolerance = 1e-4;
+export const tolerance = 1e-4;
 
 /** The most decimal places `roundPath` accepts. */
 const maxDecimals = 100;
@@ -14,7 +14,7 @@ const maxDecimals = 100;
  * Returns how much a matrix stretches a length at most: the larger singular
  * value of its linear part.
  */
-function largestStretch({ a, b, c, d }: SvgMatrix): number {
+export function largestStretch({ a, b, c, d }: SvgMatrix): number {
   const sum = a * a + b * b + c * c + d * d;
   const difference = Math.hypot(
     a * a + b * b - c * c - d * d,
