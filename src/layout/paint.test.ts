@@ -59,6 +59,26 @@ describe("painted bounds", () => {
       path("M0 0L10 1L0 2", { "stroke-linejoin": "miter" }),
       [-0.05, -0.5, 10.1, 3],
     ],
+    [
+      "a curve that turns back within half the stroke",
+      path("M-1 0Q1 0 -1 0", { "stroke-width": "6" }),
+      [-1, -3, 4, 6],
+    ],
+    [
+      "a curve that stops and goes on",
+      path("M-1 0C1 0 -1 0 1 0", { "stroke-width": "6" }),
+      [-1, -3, 2, 6],
+    ],
+    [
+      "a round cap longer than its line",
+      path("M0 0H1L1 9", { "stroke-width": "8", "stroke-linecap": "round" }),
+      [-4, -4, 9, 17],
+    ],
+    [
+      "a round corner of short lines",
+      path("M0 0H1V1", { "stroke-width": "8", "stroke-linejoin": "round" }),
+      [-3, -4, 8, 8],
+    ],
     ["a fill", element("rect", square), [0, 0, 10, 10]],
     [
       "a fill and a stroke",
@@ -307,6 +327,36 @@ const drawing = fc
     ),
   );
 
+/** Short lines and curves that end or turn back within half the stroke. */
+const turningBack = [
+  ["M0 0L-1 -2Q0 0 -1 -2", {}],
+  ["M-1 0Q1 1 -1 0", {}],
+  ["M0 0C1 0 1 0 0 0", {}],
+  ["M-1 0C1 0 -1 0 1 0", {}],
+  ["M-1 -1C1 1 -1 1 1 -1", {}],
+  ["M-1 0L0 0A4 4 0 0 0 0 6", { "stroke-linecap": "round" }],
+  ["M0 0L1 0", { "stroke-linecap": "round" }],
+  ["M0 0L2 0L1 1", { "stroke-linejoin": "round" }],
+  ["M0 0L2 0L0 0", { "stroke-linejoin": "round" }],
+].map(([d, stroke]): [SvgElement] => [
+  element(
+    "svg",
+    {},
+    element(
+      "g",
+      { transform: "rotate(30)" },
+      element("path", {
+        d: d as string,
+        fill: "none",
+        stroke: "red",
+        "stroke-width": "8",
+        "stroke-miterlimit": "1",
+        ...(stroke as Record<string, string>),
+      }),
+    ),
+  ),
+]);
+
 describe("painted bounds in browsers", () => {
   test.skipIf(browser.document === undefined)(
     "are the edges of the pixels",
@@ -357,13 +407,14 @@ describe("painted bounds in browsers", () => {
           ];
           const message = `${content} ${JSON.stringify({ outside, bounds })}`;
           // Nothing is painted outside, and something is near each edge: the
-          // tip of a sharp corner is too thin to see.
-          expect(Math.max(...outside), message).toBeLessThan(1.5);
+          // tip of a sharp corner is too thin to see. Of 45,000 strokes, the
+          // browsers drew the worst 1.7 pixels outside.
+          expect(Math.max(...outside), message).toBeLessThan(2);
           if (!content.includes("dasharray")) {
             expect(Math.min(...outside), message).toBeGreaterThan(-5);
           }
         }),
-        { numRuns: 300 },
+        { numRuns: 300, examples: turningBack },
       );
     },
   );

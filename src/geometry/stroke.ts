@@ -256,6 +256,24 @@ function findCusps({ first, second }: Curve, half: number): number[] {
   return found;
 }
 
+/** How far from a place on a curve its directions before and after are read. */
+const nearby = 1e-4;
+
+/**
+ * Returns the directions in which a curve comes to a place and leaves it when
+ * it stops there, as it does where it turns back on itself, or `undefined`
+ * when it runs through.
+ */
+function findStop({ first }: Curve, t: number): [Vector, Vector] | undefined {
+  const before = first(t - nearby);
+  const after = first(t + nearby);
+  const slowest = Math.min(Math.hypot(...before), Math.hypot(...after));
+  if (Math.hypot(...first(t)) > slowest * 1e-3) return undefined;
+  const incoming = direction(before);
+  const outgoing = direction(after);
+  return incoming && outgoing && [incoming, outgoing];
+}
+
 /**
  * Returns the edges of the stroke of a path drawn through a matrix, or
  * `undefined` when it draws nothing.
@@ -305,17 +323,41 @@ export function getStrokeEdges(
     // The sums are exact only for the parts that reach farthest.
     let lowParts: Vector = [0, 0];
     let highParts: Vector = [0, 0];
+    const reachTo = (base: number, by: number): void => {
+      if (base + by < low) {
+        low = base + by;
+        lowParts = [base, by];
+      }
+      if (base + by > high) {
+        high = base + by;
+        highParts = [base, by];
+      }
+    };
+    /** Adds what lies this far from a point to both sides. */
     const reach = (point: Vector, by: number): void => {
       const base = dot(row, point);
-      const size = Math.abs(by);
-      if (base - size < low) {
-        low = base - size;
-        lowParts = [base, -size];
-      }
-      if (base + size > high) {
-        high = base + size;
-        highParts = [base, size];
-      }
+      reachTo(base, -Math.abs(by));
+      reachTo(base, Math.abs(by));
+    };
+
+    /**
+     * Adds the part of a disc that faces outward: the half of a round cap, or
+     * the sector between the edges of the lines that meet at a corner, whose
+     * half angle has this cosine. The rest of the disc is painted only where
+     * the lines are long enough to cover it.
+     */
+    const reachRound = (point: Vector, outward: Vector, cosine = 0): void => {
+      const base = dot(row, point);
+      const facing = half * dot(row, outward);
+      if (Math.abs(facing) < disc * cosine) return;
+      if (facing > 0) reachTo(base, disc);
+      if (facing < 0) reachTo(base, -disc);
+    };
+    /** Adds the round corner between two directions. */
+    const reachCorner = (point: Vector, before: Vector, after: Vector) => {
+      const outward = direction(subtract(before, after));
+      if (outward === undefined) return;
+      reachRound(point, outward, Math.hypot(...add(before, after, 1)) / 2);
     };
 
     for (const { start, pieces, closed } of subpaths) {
@@ -344,7 +386,7 @@ export function getStrokeEdges(
           [first.from, [-first.start[0], -first.start[1]]],
           [last.to, last.end],
         ] satisfies [Vector, Vector][]) {
-          if (linecap === "round") reach(point, disc);
+          if (linecap === "round") reachRound(point, outward);
           if (linecap === "square") {
             reach(add(point, outward, half), half * dot(row, normal(outward)));
           }
@@ -360,10 +402,22 @@ export function getStrokeEdges(
           reach(to, dash);
         }
         for (const t of curve?.turns(row) ?? []) {
-          reach(curve?.point(t) ?? from, Math.max(disc, dash));
+          if (curve === undefined) continue;
+          const point = curve.point(t);
+          if (dash > 0) reach(point, dash);
+          const stop = findStop(curve, t);
+          if (stop === undefined) {
+            reach(point, disc);
+          } else {
+            // The browsers round the end where a curve turns back.
+            reach(point, half * dot(row, normal(stop[0])));
+            reachCorner(point, ...stop);
+          }
         }
         if (previous !== undefined) {
-          if (linejoin === "round") reach(from, disc);
+          if (linejoin === "round") {
+            reachCorner(from, previous.end, piece.start);
+          }
           if (linejoin === "miter") {
             const cosine = dot(previous.end, piece.start);
             // The miter is this many times longer than the width.
