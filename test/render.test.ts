@@ -395,7 +395,9 @@ describe.skipIf(browser.document === undefined)(
               await draw(sized(parse(input))),
               await draw(sized(document)),
             );
-            expect(value, `${input}\n${stringify(document)}`).toBe(0);
+            // Firefox rounds a few colors in masks another way without a
+            // `stroke="none"`: by 0.25 of 255 in a block.
+            expect(value, `${input}\n${stringify(document)}`).toBeLessThan(1);
           }),
           { numRuns: 300 },
         );
