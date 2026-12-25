@@ -42,6 +42,7 @@ import {
   removeRedundantAttributes,
   removeInvisibleElements,
   removeUnusedIds,
+  prefixClasses,
   prefixIds,
   removeUnusedNamespaces,
   replaceColor,
@@ -828,6 +829,38 @@ function checkPrefixed(input: string): string | undefined {
 }
 
 /**
+ * Returns a description of the first failed check of prefixClasses, or
+ * `undefined` when it gives a document that round-trips and is the old one
+ * again without the prefix, in which every class that a style sheet selected
+ * has it.
+ */
+function checkClasses(input: string): string | undefined {
+  try {
+    const document = parse(input);
+    const copy = clone(document);
+    const changed = prefixClasses(copy, "zq7_");
+    const output = stringify(copy);
+    if (stringify(parse(output)) !== output) return "output is not stable";
+    expect(output.replaceAll("zq7_", "")).toBe(stringify(document));
+    if (!changed) return output.includes("zq7_") ? "it changed" : undefined;
+    const sheets = findAll(copy, isElement)
+      .filter(({ name }) => name === "style")
+      .flatMap(({ children }) => children)
+      .map((node) => ("value" in node ? node.value : ""))
+      .join("");
+    for (const { attributes } of findAll(copy, isElement)) {
+      for (const name of (attributes.class ?? "").split(/\s+/)) {
+        const selected = sheets.includes(`.${name}`) && name !== "";
+        if (selected !== name.startsWith("zq7_")) return `class ${name}`;
+      }
+    }
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+  return undefined;
+}
+
+/**
  * Returns a description of the first failed check of applyTransforms, or
  * `undefined` when it gives a document that round-trips, in which each
  * path it changed has lost its transform and has the path data of the old
@@ -887,6 +920,7 @@ describe("fixtures", () => {
           checkRounded(input) ??
           checkContext(input) ??
           checkPrefixed(input) ??
+          checkClasses(input) ??
           checkLayout(input) ??
           checkApplied(input),
       ).toBe(undefined);
@@ -917,6 +951,7 @@ describe("icon sets", () => {
         checkRounded(input) ??
         checkContext(input) ??
         checkPrefixed(input) ??
+        checkClasses(input) ??
         checkLayout(input) ??
         checkApplied(input);
       if (failure !== undefined) failures.push(`${file}: ${failure}`);

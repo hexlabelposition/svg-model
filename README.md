@@ -245,7 +245,17 @@ prefixIds(document, "icon1_"); // true
 // <linearGradient id="icon1_a"/><path fill="url(#icon1_a)"/>
 ```
 
-It returns `false` and changes nothing when it cannot update every reference, as in a document with a `<script>`.
+`prefixClasses` does the same for classes such as `.cls-1`, which Illustrator writes in every file, and for `@keyframes`:
+
+```ts
+import { prefixClasses } from "svg-model";
+
+// <style>.cls-1{fill:red}</style><path class="cls-1 icon"/>
+prefixClasses(document, "icon1_"); // true
+// <style>.icon1_cls-1{fill:red}</style><path class="icon1_cls-1 icon"/>
+```
+
+Both return `false` and change nothing when they cannot update every reference, as in a document with a `<script>`.
 
 Transform lists are read in the syntax browsers apply in the `transform` attribute, composed into one matrix and applied to path data, arcs included:
 

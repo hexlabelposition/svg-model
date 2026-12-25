@@ -50,6 +50,7 @@ This document records the decisions behind svg-model and the rules that keep the
 | A42 | `simplifyPath(path, tolerance)` replaces curves and arcs one for one within a tolerance; `simplifyPaths(document)` takes 10⁻⁴ of the drawing and leaves strokes and markers alone; `roundPaths` stays as it is ([Simplifying](OPTIMIZE.md#simplifying)) | Accepted |
 | A43 | `removeRedundantAttributes(document)` removes what leaves the computed style as it is, or what a shape does not use; a page may then pass on its own `fill`; groups are not collapsed ([Redundant attributes](OPTIMIZE.md#redundant-attributes))        | Accepted |
 | A44 | `optimizeDocument(document)` is the preset: every safe pass, rounding and simplifying included, without options or context passes; its exact output may change in a minor version ([The preset](OPTIMIZE.md#the-preset))                                | Accepted |
+| A45 | `prefixClasses(parent, prefix)` renames the classes that a `<style>` selects and `@keyframes` in place, under the same all or nothing rule as `prefixIds`; classes no `<style>` selects stay for the page ([References](MODULES.md#references))         | Accepted |
 
 ## Data model
 
@@ -197,8 +198,10 @@ svg-model/
 │   │   ├── matrix.ts       #   getElementMatrix, getElementMatrices
 │   │   ├── paint.ts        #   what fill and stroke paint
 │   │   └── index.ts
-│   ├── references/         # references to ids ([References](MODULES.md#references))
+│   ├── references/         # references to ids and classes ([References](MODULES.md#references))
 │   │   ├── prefix.ts       #   prefixIds
+│   │   ├── classes.ts      #   prefixClasses
+│   │   ├── insert.ts       #   inserting a prefix
 │   │   ├── scan.ts         #   finding them in attributes and style sheets
 │   │   └── index.ts
 │   ├── optimize/           # document passes ([OPTIMIZE](OPTIMIZE.md))

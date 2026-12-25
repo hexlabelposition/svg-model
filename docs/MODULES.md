@@ -534,5 +534,19 @@ prefixIds(document, "icon1_"); // true
 - **The prefix** is an ASCII letter or `_`, then letters, digits, `_` and `-`, or a `TypeError` is thrown. It needs no escapes in CSS or URLs. No separator is added.
 - **`_` is a better separator than `-`.** In `begin="a-b.click"` SMIL reads `-` as a minus. Tested in the three browsers: Firefox needs `a\-b.click`, and Chromium and WebKit do not find the id either way. So a prefix with `-` gives `false` when an animation waits for an id that would change.
 - **Every call adds the prefix**, also to an id that starts with it. Skipping those would give `a` and `x_a` the same id, `x_a`.
-- **Not changed:** classes and `@keyframes` names, which clash between SVGs in one page as well, but which the style sheets of a page may use. Links from outside, `file.svg#a`, and scripts of the page that look for an old id no longer find it.
+- **Not changed:** classes and `@keyframes` names, which `prefixClasses` changes. Links from outside, `file.svg#a`, and scripts of the page that look for an old id no longer find it.
 - **Tests.** In the corpus, every reference that found an element finds the prefixed one. The browser tests draw the corpus after prefixing and match 500 random ids per run, escaped with `CSS.escape()`, against the changed selector.
+
+`prefixClasses(parent, prefix)` does the same for the names in style sheets (A45). Illustrator calls the classes of every file `.cls-1`, `.cls-2` and so on, and a `<style>` applies to the whole page, so the second SVG restyles the first:
+
+```ts
+prefixClasses(document, "icon1_"); // true
+// <style>.icon1_cls-1{fill:red}</style><path class="icon1_cls-1 icon"/>
+```
+
+- **Only classes that a `<style>` of the tree selects** change, in selectors, in `class` and in the values of an animation of `class`. `icon` above stays, since the page may style it. A selector changes also when no element has its class, or it would match elements of the page.
+- **`@keyframes` names** change too, with `animation` and `animation-name` in style sheets and `style` attributes. A name without `@keyframes` in the tree stays.
+- **All or nothing**, as with `prefixIds`: `false` with a `<script>`, an event handler attribute, a `javascript:` link, `@import`, `<?xml-stylesheet?>`, or an attribute selector that compares `class` or `style`, such as `[class^="a"]`. When there are `@keyframes`, also with a `var()` or another function that may give an animation its name, and with a name that is a keyword of `animation`, such as `ease`.
+- **Selectors without a class**, such as `path` or `*`, still match in the whole page. Limiting them to the SVG would take a class or an id more in each selector, which changes which rule wins. Names of fonts, layers and custom properties do not change either.
+- **The prefix** follows the same rules, and every call adds it.
+- **Tests.** In the browsers, elements with 300 random classes per run, escaped with `CSS.escape()`, keep their style and animation, and the corpus draws the same after prefixing.

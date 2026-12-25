@@ -9,6 +9,7 @@ import {
   removeMetadata,
   removeRedundantAttributes,
   removeUnusedIds,
+  prefixClasses,
   prefixIds,
   stringify,
   stringifyPath,
@@ -136,8 +137,9 @@ function optimize(document: SvgDocument): void {
   removeEditorData(document);
   removeUnusedIds(document);
   optimizeDocument(document);
-  // Not a pass, but it must not change the picture either.
+  // Not passes, but they must not change the picture either.
   prefixIds(document, "x_");
+  prefixClasses(document, "x_");
 }
 
 const files = import.meta.glob(

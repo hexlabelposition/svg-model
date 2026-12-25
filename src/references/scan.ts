@@ -9,37 +9,27 @@ import {
   type SvgText,
 } from "../ast";
 
+/** A place in a value. */
+export interface Position {
+  index: number;
+}
+
+/** A place in an attribute or in the text of a `<style>`. */
+export type Place = Position &
+  ({ element: SvgElement; attribute: string } | { node: SvgText | SvgCData });
+
 /**
- * A place in a value where an id is written.
+ * A place in a value where an id is written, with the index where it starts.
  */
-interface IdPosition {
+interface IdPosition extends Position {
   /**
    * The ids the text may mean: as it is written and, if that differs, decoded
    * from CSS escapes and percent-encoding. Browsers look for both.
    */
   ids: readonly string[];
-  /**
-   * Where the written id starts in the value.
-   */
-  index: number;
 }
 
-/**
- * A reference to an id in an attribute.
- */
-interface AttributeReference extends IdPosition {
-  element: SvgElement;
-  attribute: string;
-}
-
-/**
- * A reference to an id in the text of a `<style>`.
- */
-interface StyleReference extends IdPosition {
-  node: SvgText | SvgCData;
-}
-
-export type IdReference = AttributeReference | StyleReference;
+export type IdReference = IdPosition & Place;
 
 /**
  * Attributes that hold an id or a list of ids, separated by whitespace:
@@ -64,7 +54,7 @@ const idLists: ReadonlySet<string> = new Set([
 ]);
 
 /** The attributes of an animation that hold values of the animated one. */
-const animationValues: ReadonlySet<string> = new Set([
+export const animationValues: ReadonlySet<string> = new Set([
   "values",
   "from",
   "to",
@@ -80,7 +70,7 @@ export const isTiming = (name: string): boolean =>
   name === "begin" || name === "end";
 
 /** Replaces CSS escapes with the characters they stand for. */
-const decodeCss = (text: string): string =>
+export const decodeCss = (text: string): string =>
   text.replace(
     /\\(?:([\da-f]{1,6})(?:\r\n|[ \t\r\n\f])?|([\s\S]))/gi,
     (_, hex: string | undefined, char: string | undefined) => {
@@ -111,6 +101,12 @@ const urls =
 /** One character of a CSS name, escaped or not. */
 const nameChar =
   /(?:\\[\da-f]{1,6}[ \t\r\n\f]?|\\[^\r\n\f]|[\w-]|[\u0080-\uffff])/;
+
+/** The patterns above, for other scanners of CSS. */
+export const cssPatterns: { urls: RegExp; nameChar: RegExp } = {
+  urls,
+  nameChar,
+};
 
 /**
  * Matches the parts of a style sheet that matter for ids. Comments, strings
@@ -243,21 +239,28 @@ function scanStyleText(text: string): IdPosition[] | undefined {
   return found.sort((a, b) => a.index - b.index);
 }
 
-/** Finds the ids a `<style>` refers to, as `scanStyleText` does. */
-function scanStyleElement(element: SvgElement): StyleReference[] | undefined {
+/**
+ * Finds places in the text of a `<style>` with a function that takes the whole
+ * text and returns them in order, or `undefined`, which is returned as it is.
+ */
+export function scanStyleElement<Found extends Position>(
+  element: SvgElement,
+  scan: (text: string) => Found[] | undefined,
+): (Found & { node: SvgText | SvgCData })[] | undefined {
   // A sheet may be split over several nodes, such as text and CDATA.
   const nodes = element.children.filter(
     (node) => isText(node) || isCData(node),
   );
-  const positions = scanStyleText(nodes.map(({ value }) => value).join(""));
+  const positions = scan(nodes.map(({ value }) => value).join(""));
   if (positions === undefined) return undefined;
-  const found: StyleReference[] = [];
+  const found: (Found & { node: SvgText | SvgCData })[] = [];
   let start = 0;
   for (const node of nodes) {
     const end = start + node.value.length;
-    for (const { ids, index } of positions) {
+    for (const position of positions) {
+      const { index } = position;
       if (index >= start && index < end) {
-        found.push({ ids, index: index - start, node });
+        found.push({ ...position, index: index - start, node });
       }
     }
     start = end;
@@ -271,6 +274,30 @@ const linksStyleSheet = (parent: SvgParent): boolean =>
   parent.children.some(
     (node) => node.type === "instruction" && node.target === "xml-stylesheet",
   );
+
+/** The name of an element without its namespace prefix. */
+export const localName = ({ name }: SvgElement): string =>
+  name.slice(name.indexOf(":") + 1);
+
+/**
+ * Whether an element runs code, which may look up any element by its id or
+ * class: a `<script>`, an event handler or a `javascript:` link.
+ */
+const runsCode = (element: SvgElement): boolean =>
+  localName(element) === "script" ||
+  Object.entries(element.attributes).some(
+    ([name, value]) =>
+      name.startsWith("on") || (isHref(name) && /^\s*javascript:/i.test(value)),
+  );
+
+/**
+ * Whether something outside of the values that can be read may refer to the
+ * elements: code, or a style sheet that is linked.
+ */
+export const hasUnknownReferences = (
+  parent: SvgParent,
+  elements: readonly SvgElement[],
+): boolean => linksStyleSheet(parent) || elements.some(runsCode);
 
 /** Lists an element and its descendants, or those of a document. */
 export function listElements(parent: SvgParent): SvgElement[] {
@@ -288,21 +315,17 @@ export function listElements(parent: SvgParent): SvgElement[] {
  * linked, or an attribute selector that matches ids or references.
  */
 export function findIdReferences(parent: SvgParent): IdReference[] | undefined {
-  if (linksStyleSheet(parent)) return undefined;
+  const elements = listElements(parent);
+  if (hasUnknownReferences(parent, elements)) return undefined;
   const found: IdReference[] = [];
-  for (const element of listElements(parent)) {
-    const name = element.name.slice(element.name.indexOf(":") + 1);
-    if (name === "script") return undefined;
+  for (const element of elements) {
     for (const [attribute, value] of Object.entries(element.attributes)) {
-      // An event handler may look up any element by its id.
-      if (attribute.startsWith("on")) return undefined;
-      if (isHref(attribute) && /^\s*javascript:/i.test(value)) return undefined;
       for (const position of scanAttribute(element, attribute, value)) {
         found.push({ ...position, element, attribute });
       }
     }
-    if (name === "style") {
-      const references = scanStyleElement(element);
+    if (localName(element) === "style") {
+      const references = scanStyleElement(element, scanStyleText);
       if (references === undefined) return undefined;
       found.push(...references);
     }
