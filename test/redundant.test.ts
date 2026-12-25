@@ -25,7 +25,7 @@ describe("removeRedundantAttributes", () => {
     [
       "initial values in style",
       '<path style="fill:red;fill-opacity:1;display:inline;stroke-dasharray:none"/>',
-      '<path style="fill:red;"/>',
+      '<path style="fill:red"/>',
     ],
     [
       "a whole style",

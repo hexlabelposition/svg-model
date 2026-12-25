@@ -263,9 +263,19 @@ function removeAttribute(element: SvgElement, name: string): void {
   );
 }
 
+/** Removes a property from `style`, with a `;` that is left at the end. */
+function dropDeclaration(element: SvgElement, name: string): void {
+  const { style } = element.attributes;
+  removeStyleProperty(element, name);
+  const rest = element.attributes.style;
+  if (rest !== undefined && rest !== style) {
+    element.attributes.style = rest.replace(/(?<!\\);\s*$/, "");
+  }
+}
+
 /** Removes a property from an element, wherever it is set. */
 function drop(element: SvgElement, name: string): void {
-  removeStyleProperty(element, name);
+  dropDeclaration(element, name);
   removeAttribute(element, name);
 }
 
@@ -352,7 +362,7 @@ function cleanProperties(
           !names.includes(name),
       )
     ) {
-      removeStyleProperty(element, "marker");
+      dropDeclaration(element, "marker");
     } else {
       for (const name of markers) values.delete(name);
     }
