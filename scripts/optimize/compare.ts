@@ -10,21 +10,11 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import {
-  applyTransforms,
-  minifyColors,
-  minifyPaths,
-  minifyTransforms,
+  optimizeDocument,
   parse,
-  removeComments,
-  removeFormattingWhitespace,
-  removeInvisibleElements,
   removeEditorData,
   removeMetadata,
-  removeRedundantAttributes,
   removeUnusedIds,
-  removeUnusedNamespaces,
-  roundPaths,
-  simplifyPaths,
   stringify,
   type SvgDocument,
 } from "svg-model";
@@ -58,27 +48,12 @@ const corpora: [string, string[]][] = [
   ],
 ];
 
-/** The passes that draw the same picture. */
-function optimizeSafe(document: SvgDocument): void {
-  removeComments(document);
-  removeInvisibleElements(document);
-  removeRedundantAttributes(document);
-  minifyColors(document);
-  applyTransforms(document);
-  roundPaths(document);
-  simplifyPaths(document);
-  minifyPaths(document);
-  minifyTransforms(document);
-  removeUnusedNamespaces(document);
-  removeFormattingWhitespace(document);
-}
-
 /** The safe passes and the context passes. */
 function optimizeAll(document: SvgDocument): void {
   removeMetadata(document);
   removeEditorData(document);
   removeUnusedIds(document);
-  optimizeSafe(document);
+  optimizeDocument(document);
 }
 
 /** Sizes of one way to write the corpus, in bytes. */
@@ -113,7 +88,7 @@ for (const [name, directories] of corpora) {
       const input = readFileSync(join(root, directory, file), "utf8");
       add(totals.input, input);
       const safe = parse(input);
-      optimizeSafe(safe);
+      optimizeDocument(safe);
       add(totals.safe, stringify(safe));
       const all = parse(input);
       optimizeAll(all);

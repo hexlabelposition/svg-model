@@ -4,7 +4,7 @@ The optimization passes make path data and documents smaller without changing ho
 
 ## Separate functions
 
-Each pass is its own exported function; there is no `optimize(document, options)` and no plugin list (A29):
+Each pass is its own exported function; there is no `optimize(document, options)` with a plugin list (A29):
 
 ```ts
 const path = parsePath(element.attributes.d)!;
@@ -15,13 +15,46 @@ removeComments(document);
 - **Tree-shaking.** A bundle gets only the passes it imports ([Public API](ARCHITECTURE.md#public-api)). A single `optimize` with flags would pull in every pass, as a preset does.
 - **No options (A15).** Each function takes only its data. The number of decimal places of `roundPath` is data: there is no default it could fall back to (A23).
 - **Values and documents.** Passes on path data and transform lists work on values, not on elements ([Module structure](ARCHITECTURE.md#module-structure), rule 3), and return new values, as `normalizePath` does. Passes on documents mutate the tree in place and return `void` (A17).
-- **No preset yet.** Which passes are safe to run together by default is a decision of its own, made after the comparison with SVGO on the corpus. A function that runs such a preset can be added on top of the passes later without a breaking change.
+- **One preset.** `optimizeDocument` runs the safe passes, see The preset below. It is a function on top of them, so the passes stay separate.
+
+## The preset
+
+`optimizeDocument(document)` runs the passes that draw the same picture (A44):
+
+```ts
+const document = parse(text);
+optimizeDocument(document);
+stringify(document);
+```
+
+It is the same as these calls, in this order:
+
+```ts
+removeComments(document);
+removeInvisibleElements(document);
+removeRedundantAttributes(document);
+minifyColors(document);
+applyTransforms(document);
+roundPaths(document);
+simplifyPaths(document);
+minifyPaths(document);
+minifyTransforms(document);
+removeUnusedNamespaces(document);
+removeFormattingWhitespace(document);
+```
+
+- **The order.** `applyTransforms` comes before `roundPaths`, which rounds by the transforms that are left, and `simplifyPaths` after it, since rounding later would undo what it saves. The order of the first four made no difference on the corpus.
+- **No options.** For another set of passes, call them one by one: options would not make a bundle smaller, since it would hold every pass.
+- **Context passes come first.** To remove metadata, editor data and unused ids too, call `removeMetadata`, `removeEditorData` and `removeUnusedIds` before it, so that it removes the groups and namespaces they leave empty or unused.
+- **Precision.** Outlines move by at most about 2 × 10⁻⁴ of the larger side of the drawing. A second run may change a path a little more, so run it on the original; on the icon sets, nothing changes after the third run, and the sides of the drawings had moved by at most 1.6 × 10⁻⁴.
+- **The output may change.** A minor version may add a pass that is safe in the sense below, or make one better, so the exact output is not part of the API.
+- **Tests.** Browsers draw the fixtures and icons the same after the context passes and `optimizeDocument`. In the corpus, no file gets longer, and every reference still finds its element.
 
 ## What is safe
 
 A pass is **safe** when the file, shown on its own, as in `<img>` or a CSS `background-image`, draws the same picture before and after it, except for the rounding the caller asked for. Showing a file on its own is what optimization is for; the stricter rule, that nothing changes in any context, would leave almost nothing to remove, because a page can style the inline SVG by class, script it, or link to its elements by `id`.
 
-- **Context passes are separate.** Passes that are safe on their own but can break a page that uses the file, such as removing `<metadata>`, editor data or unused `id` attributes, are named for what they remove and say in their TSDoc what they can break. They will never be part of a default preset.
+- **Context passes are separate.** Passes that are safe on their own but can break a page that uses the file, such as removing `<metadata>`, editor data or unused `id` attributes, are named for what they remove and say in their TSDoc what they can break. They will never be part of the preset.
 - **When unsure, do nothing.** A pass that cannot tell whether a change is safe leaves the element alone rather than guess, as the colors module leaves selectors unresolved (A22). In particular, a pass that depends on which styles apply skips any document with a `<style>` element that may set them, since selectors are not matched ([Colors](MODULES.md#colors)), and passes that change the tree skip `<script>`, event handler attributes and `xml:space="preserve"` content.
 - **Checked by pixels.** Browser tests draw documents before and after the passes as images to a 128×128 canvas in Chromium, Firefox and WebKit and compare the pixels (see Checked by pixels below). Unit and property tests check each pass as for the other modules.
 
@@ -203,4 +236,4 @@ removeUnusedNamespaces(document);
 
 ## Module
 
-Passes on values live in the module of the value: `roundPath` and `minifyPath` in `paths`, next to `parsePath` and `stringifyPath`, and `minifyTransform` in `transforms`. `minifyColor` and `minifyColors` live in `colors`, since rewriting a color where it is written needs the color scanner that `replaceColor` uses. The other document passes and `getPathPrecision` live in the `optimize` folder, which uses `ast`, `attributes`, `paths`, `transforms`, `geometry` and `references`, and which nothing else uses ([Module structure](ARCHITECTURE.md#module-structure)).
+Passes on values live in the module of the value: `roundPath` and `minifyPath` in `paths`, next to `parsePath` and `stringifyPath`, and `minifyTransform` in `transforms`. `minifyColor` and `minifyColors` live in `colors`, since rewriting a color where it is written needs the color scanner that `replaceColor` uses. The other document passes and `getPathPrecision` live in the `optimize` folder, which uses `ast`, `attributes`, `colors`, `paths`, `transforms`, `geometry`, `references` and `layout`, and which nothing else uses ([Module structure](ARCHITECTURE.md#module-structure)).

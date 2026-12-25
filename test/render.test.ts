@@ -1,23 +1,15 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
-  applyTransforms,
   getRoot,
-  minifyColors,
-  minifyPaths,
-  minifyTransforms,
+  optimizeDocument,
   parse,
-  removeComments,
-  removeFormattingWhitespace,
   removeEditorData,
   removeInvisibleElements,
   removeMetadata,
   removeRedundantAttributes,
   removeUnusedIds,
   prefixIds,
-  removeUnusedNamespaces,
-  roundPaths,
-  simplifyPaths,
   stringify,
   stringifyPath,
   type SvgDocument,
@@ -138,22 +130,12 @@ function difference(a: Uint8ClampedArray, b: Uint8ClampedArray): number {
   return largest;
 }
 
-/** Every optimization pass, safe and context ones, in a useful order. */
+/** The preset after the context passes, as docs/OPTIMIZE.md shows it. */
 function optimize(document: SvgDocument): void {
   removeMetadata(document);
   removeEditorData(document);
   removeUnusedIds(document);
-  removeInvisibleElements(document);
-  removeRedundantAttributes(document);
-  removeComments(document);
-  minifyColors(document);
-  applyTransforms(document);
-  roundPaths(document);
-  simplifyPaths(document);
-  minifyPaths(document);
-  minifyTransforms(document);
-  removeUnusedNamespaces(document);
-  removeFormattingWhitespace(document);
+  optimizeDocument(document);
   // Not a pass, but it must not change the picture either.
   prefixIds(document, "x_");
 }

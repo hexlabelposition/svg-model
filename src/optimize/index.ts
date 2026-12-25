@@ -1,5 +1,6 @@
 export { applyTransforms } from "./apply";
 export { removeComments } from "./comments";
+export { optimizeDocument } from "./document";
 export { minifyPaths } from "./paths";
 export { minifyTransforms } from "./transforms";
 export { getPathPrecision } from "./precision";

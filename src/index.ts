@@ -111,6 +111,7 @@ export {
   getPathPrecision,
   minifyPaths,
   minifyTransforms,
+  optimizeDocument,
   removeComments,
   removeEditorData,
   removeFormattingWhitespace,

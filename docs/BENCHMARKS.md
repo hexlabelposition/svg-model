@@ -129,6 +129,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `removeUnusedNamespaces`     | 0.7          | 0.4         |
 | `removeInvisibleElements`    | 28.6         | 11.4        |
 | `removeRedundantAttributes`  | 13.5         | 5.2         |
+| `optimizeDocument`           | 65.5         | 24.0        |
 | `removeFormattingWhitespace` | 1.4          | 0.7         |
 
 ## Optimization
@@ -154,14 +155,14 @@ Sizes are measured against the files as written, in bytes, as `bun run optimize:
 
 ### Compared with SVGO
 
-`bun run optimize:compare` writes every corpus file as it is, after the passes that draw the same, after all passes, and after SVGO 4.1.0 with its default preset, pinned like the benchmark competitors ([Dependency policy](TOOLING.md#dependency-policy)):
+`bun run optimize:compare` writes every corpus file as it is, after `optimizeDocument`, after the three context passes and `optimizeDocument`, and after SVGO 4.1.0 with its default preset, pinned like the benchmark competitors ([Dependency policy](TOOLING.md#dependency-policy)):
 
-| Corpus (files)         | As written | svg-model, safe passes | svg-model, all passes | SVGO 4, default preset |
-| ---------------------- | ---------- | ---------------------- | --------------------- | ---------------------- |
-| Fixtures (17)          | 59.6 kB    | −33.5%                 | −59.7%                | −59.3%                 |
-| Simple Icons (3466)    | 4993 kB    | −13.2%                 | −13.2%                | −10.3%                 |
-| Bootstrap Icons (2078) | 1245 kB    | −5.2%                  | −5.2%                 | −0.9%                  |
-| Tabler Icons (6238)    | 3649 kB    | −20.6%                 | −20.6%                | −17.6%                 |
-| Payment Icons (66)     | 684 kB     | −59.3%                 | −61.7%                | −53.6%                 |
+| Corpus (files)         | As written | `optimizeDocument` | with context passes | SVGO 4, default preset |
+| ---------------------- | ---------- | ------------------ | ------------------- | ---------------------- |
+| Fixtures (17)          | 59.6 kB    | −33.5%             | −59.7%              | −59.3%                 |
+| Simple Icons (3466)    | 4993 kB    | −13.2%             | −13.2%              | −10.3%                 |
+| Bootstrap Icons (2078) | 1245 kB    | −5.2%              | −5.2%               | −0.9%                  |
+| Tabler Icons (6238)    | 3649 kB    | −20.6%             | −20.6%              | −17.6%                 |
+| Payment Icons (66)     | 684 kB     | −59.3%             | −61.7%              | −53.6%                 |
 
 Gzipped, svg-model saves 16.2%, 11.2%, 2.8%, 11.3% and 56.5%, all passes 48.3% of the fixtures and 58.9% of Payment Icons, and SVGO 54.2%, 9.7%, 1.3%, 5.9% and 50.3%. On the icon sets, svg-model is ahead, through path data and, on Tabler Icons, by removing the empty square, which SVGO keeps. On the fixtures, all passes write as few bytes as SVGO, and SVGO is ahead gzipped, partly through what svg-model defers ([Deferred](OPTIMIZE.md#deferred)): it removes the XML declaration, shortens ids, converts shapes to paths and merges paths. Some of its default passes are context passes that its preset runs anyway: it removes `role="img"` from every Simple Icons file. On Bootstrap Icons, whose numbers already have few places, `minifyPath` writes fewer bytes than SVGO, and the result is now smaller gzipped too.

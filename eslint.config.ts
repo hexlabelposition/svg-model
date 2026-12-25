@@ -36,6 +36,7 @@ const modules: Record<string, string[]> = {
   optimize: [
     "ast",
     "attributes",
+    "colors",
     "paths",
     "transforms",
     "geometry",

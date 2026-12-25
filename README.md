@@ -271,7 +271,21 @@ stringifyPath(transformPath(parsePath("M0 0 h10 a5 5 0 0 1 0 10")!, m));
 parseTransform("rotate(45deg)"); // undefined: units work only in CSS
 ```
 
-Optimization is a set of passes, each its own function, so a bundle gets only the ones it imports. Rounding is never implicit: `roundPath` takes the places, and `roundPaths` keeps every point within 10⁻⁴ of the drawing, following the transforms above each path:
+`optimizeDocument` makes a document smaller and keeps its picture:
+
+```ts
+import { optimizeDocument, parse, stringify } from "svg-model";
+
+const document = parse(
+  `<svg version="1.1" viewBox="0 0 24 24"><path fill="none" d="M0 0h24v24H0z"/>` +
+    `<path fill="#ff0000" d="M 2,2 C 4.761,2 7,4.239 7,7 H 2 Z"/></svg>`,
+);
+optimizeDocument(document);
+stringify(document);
+// <svg viewBox="0 0 24 24"><path fill="red" d="m2 2a5 5 0 015 5H2z"/></svg>
+```
+
+Behind it is a set of passes, each its own function, so a bundle gets only the ones it imports. Rounding is never implicit: `roundPath` takes the places, and `roundPaths` keeps every point within 10⁻⁴ of the drawing, following the transforms above each path:
 
 ```ts
 import {

@@ -30,6 +30,7 @@ import {
   minifyTransforms,
   normalizeColor,
   normalizePath,
+  optimizeDocument,
   parse,
   parseLenient,
   parsePath,
@@ -559,6 +560,24 @@ function checkOptimized(input: string): string | undefined {
 }
 
 /**
+ * Returns a description of the first failed check of optimizeDocument, or
+ * `undefined` when it gives a document that is no longer than it was,
+ * round-trips and keeps its references.
+ */
+function checkPreset(input: string): string | undefined {
+  const document = parse(input);
+  const length = stringify(document).length;
+  const links = resolvedReferences(document);
+  optimizeDocument(document);
+  const output = stringify(document);
+  if (output.length > length) return "the preset makes it longer";
+  if (stringify(parse(output)) !== output) return "preset output not stable";
+  return isDeepStrictEqual(resolvedReferences(document), links)
+    ? undefined
+    : "the preset loses a reference";
+}
+
+/**
  * Returns a description of the first failed rounding check, or `undefined`
  * when roundPaths gives a document that round-trips and, in a document
  * without transforms, the same elements with each path within 10⁻⁴ of the
@@ -864,6 +883,7 @@ describe("fixtures", () => {
           checkTransforms(input) ??
           checkShapes(input) ??
           checkOptimized(input) ??
+          checkPreset(input) ??
           checkRounded(input) ??
           checkContext(input) ??
           checkPrefixed(input) ??
@@ -893,6 +913,7 @@ describe("icon sets", () => {
         checkTransforms(input) ??
         checkShapes(input) ??
         checkOptimized(input) ??
+        checkPreset(input) ??
         checkRounded(input) ??
         checkContext(input) ??
         checkPrefixed(input) ??
