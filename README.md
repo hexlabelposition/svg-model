@@ -269,6 +269,21 @@ prefixClasses(document, "icon1_"); // true
 
 Both return `false` and change nothing when they cannot update every reference, as in a document with a `<script>`.
 
+`createSprite` puts icons into one file, each as a `<symbol>` with its names prefixed, for `<use href="sprite.svg#home"/>`:
+
+```ts
+import { createSprite, stringify } from "svg-model";
+
+const sprite = createSprite([
+  { id: "home", document: home },
+  { id: "logo", document: logo },
+]);
+stringify(sprite);
+// <svg xmlns="…"><symbol id="home" viewBox="0 0 24 24">…</symbol><symbol id="logo" …
+```
+
+It throws for an icon that would change the others, such as one with `<style>path{fill:red}</style>`.
+
 Transform lists are read in the syntax browsers apply in the `transform` attribute, composed into one matrix and applied to path data, arcs included:
 
 ```ts

@@ -108,6 +108,8 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `findReferences`             | 3.9          | 1.9         |
 | `prefixClasses`              | 5.2          | 2.4         |
 | `prefixIds`                  | 4.3          | 2.1         |
+| **Sprites**                  |              |             |
+| `createSprite`               | 16.4         | 6.5         |
 | **Transforms**               |              |             |
 | `parseTransform`             | 1.4          | 0.7         |
 | `stringifyTransform`         | 1.0          | 0.5         |

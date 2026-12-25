@@ -1,7 +1,10 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
+  clone,
+  createSprite,
   getRoot,
+  isElement,
   optimizeDocument,
   parse,
   removeEditorData,
@@ -313,6 +316,111 @@ describe.skipIf(browser.document === undefined)(
         expect(drawn).toBeGreaterThan(500);
       },
     );
+
+    test(
+      "draws icons from a sprite as on their own",
+      { timeout: 120_000 },
+      async () => {
+        const icons: { id: string; name: string; document: SvgDocument }[] = [];
+        for (const [index, name] of sample.entries()) {
+          const input = await files[name]?.();
+          // The other sets have neither ids nor styles, so a part is enough.
+          const isDrawn =
+            name.includes("/fixtures/") ||
+            name.includes("/payment-icons/") ||
+            index % 5 === 0;
+          if (!isDrawn || !input || input.includes("<foreignObject")) continue;
+          // `svg { fill: red; }` would color every icon: createSprite throws.
+          if (name.endsWith("/circle-and-text.svg")) continue;
+          icons.push({ id: `i${String(index)}`, name, document: parse(input) });
+        }
+        expect(icons.length).toBeGreaterThan(150);
+        // In groups, so that an icon has others around it that may clash.
+        for (let start = 0; start < icons.length; start += 10) {
+          const group = icons.slice(start, start + 10);
+          const sprite = createSprite(group);
+          for (const { id, name, document } of group) {
+            const drawn = clone(sprite);
+            const root = getRoot(drawn);
+            const symbol = root.children.find(
+              (node) => isElement(node) && node.attributes.id === id,
+            );
+            root.children.push({
+              type: "element",
+              name: "use",
+              attributes: { href: `#${id}`, width: "128", height: "128" },
+              children: [],
+            });
+            const alone = clone(document);
+            // An icon without a viewBox is not scaled on its own.
+            if (symbol?.type === "element" && symbol.attributes.viewBox) {
+              getRoot(alone).attributes.viewBox = symbol.attributes.viewBox;
+            }
+            const value = difference(
+              await draw(sized(alone)),
+              await draw(sized(drawn)),
+            );
+            expect(value, name).toBeLessThanOrEqual(tolerance);
+          }
+        }
+      },
+    );
+
+    test("draws icons with the same names from a sprite", async () => {
+      const shapes =
+        `<linearGradient id="a"><stop class="s"/></linearGradient>` +
+        `<mask id="m"><path fill="#fff" d="M0 0h20v12H0z"/></mask>` +
+        `<path class="b" d="M2 2h20v9H2z"/><path fill="url(#a)" d="M2 13h9v9H2z"/>` +
+        `<g mask="url(#m)"><path class="c" d="M13 9h9v13h-9z"/></g>`;
+      const icon = (root: string, color: string, inner = shapes) =>
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" ${root}>` +
+        `<style>.r{fill:${color}}.r > .b{stroke:${color}}.s{stop-color:${color}}</style>` +
+        `${inner}</svg>`;
+      // WebKit does not apply `opacity` to the root of an image, so those icons
+      // are compared with a group that has it.
+      const half = `<g opacity=".5">${shapes}</g>`;
+      const inputs: [string, string?][] = [
+        [icon(`class="r"`, "red")],
+        [icon(`class="r" fill="none" stroke="blue"`, "lime")],
+        [
+          icon(`style="fill:teal;opacity:.5"`, "blue"),
+          icon(`fill="teal"`, "blue", half),
+        ],
+        [
+          icon(`opacity=".5" color="navy"`, "currentColor"),
+          icon(`color="navy"`, "currentColor", half),
+        ],
+        [icon(`preserveAspectRatio="none" class="r" id="root"`, "purple")],
+        [icon(`overflow="visible"`, "gray", `<path d="M9 9h30v30H9z"/>`)],
+      ];
+      const sprite = createSprite(
+        inputs.map(([input], index) => ({
+          id: `i${String(index)}`,
+          document: parse(input),
+        })),
+      );
+      const failures: string[] = [];
+      for (const [index, [input, alone = input]] of inputs.entries()) {
+        const drawn = clone(sprite);
+        getRoot(drawn).children.push({
+          type: "element",
+          name: "use",
+          attributes: {
+            href: `#i${String(index)}`,
+            width: "128",
+            height: "128",
+          },
+          children: [],
+        });
+        const value = difference(
+          await draw(sized(parse(alone))),
+          await draw(sized(drawn)),
+        );
+        if (value > 1)
+          failures.push(`${String(value)}: ${input.slice(0, 120)}`);
+      }
+      expect(failures).toEqual([]);
+    });
 
     test(
       "draws random shapes with transforms the same",

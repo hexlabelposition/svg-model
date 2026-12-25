@@ -33,6 +33,7 @@ const modules: Record<string, string[]> = {
     "references",
     "shared",
   ],
+  sprite: ["ast", "attributes", "shapes", "references"],
   optimize: [
     "ast",
     "attributes",

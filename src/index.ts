@@ -166,6 +166,7 @@ export {
   type SvgPresentationValue,
   type SvgVersion,
 } from "./spec";
+export { createSprite, type SvgSpriteIcon } from "./sprite";
 export { stringify, type StringifyOptions } from "./stringify";
 export {
   getTransformMatrix,

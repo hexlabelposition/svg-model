@@ -50,4 +50,10 @@ svg.removeComments(document);
 same(svg.prefixIds(document, "x_"), true);
 same(svg.prefixClasses(document, "x_"), true);
 same(svg.stringify(document).includes('fill="url(#x_a)"'), true);
+same(
+  svg
+    .stringify(svg.createSprite([{ id: "a", document }]))
+    .includes('<symbol id="a"'),
+  true,
+);
 same(svg.findReferences(document, "x_a").references.length, 1);

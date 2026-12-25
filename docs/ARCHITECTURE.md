@@ -52,6 +52,7 @@ This document records the decisions behind svg-model and the rules that keep the
 | A44 | `optimizeDocument(document)` is the preset: every safe pass, rounding and simplifying included, without options or context passes; its exact output may change in a minor version ([The preset](OPTIMIZE.md#the-preset))                                | Accepted |
 | A45 | `prefixClasses(parent, prefix)` renames the classes that a `<style>` selects and `@keyframes` in place, under the same all or nothing rule as `prefixIds`; classes no `<style>` selects stay for the page ([References](MODULES.md#references))         | Accepted |
 | A46 | `findReferences(parent, id)` lists the elements and attributes that refer to an id, and `complete: false` when some may be missing, instead of no result ([References](MODULES.md#references))                                                          | Accepted |
+| A47 | `createSprite(icons)` makes a new document with a `<symbol>` for each icon, with its names prefixed, and throws for an icon that would change others ([Sprites](MODULES.md#sprites))                                                                    | Accepted |
 
 ## Data model
 
@@ -204,8 +205,11 @@ svg-model/
 │   │   ├── classes.ts      #   prefixClasses
 │   │   ├── insert.ts       #   inserting a prefix
 │   │   ├── find.ts         #   findReferences
+│   │   ├── tokens.ts       #   the parts of a style sheet
+│   │   ├── selectors.ts    #   finding selectors that match in the whole page
 │   │   ├── scan.ts         #   finding them in attributes and style sheets
 │   │   └── index.ts
+│   ├── sprite/             # createSprite ([Sprites](MODULES.md#sprites))
 │   ├── optimize/           # document passes ([OPTIMIZE](OPTIMIZE.md))
 │   │   ├── document.ts     #   optimizeDocument
 │   │   ├── comments.ts     #   removeComments
@@ -239,7 +243,7 @@ svg-model/
 ├── .github/                # CI, docs, release workflows; Dependabot
 ├── docs/                   # documentation other than the README
 │   ├── ARCHITECTURE.md     # decisions, data model, module structure, API, parsing
-│   ├── MODULES.md          # spec data, colors, paths, geometry, transforms, shapes, layout, references
+│   ├── MODULES.md          # spec data, colors, paths, geometry, transforms, shapes, layout, references, sprites
 │   ├── OPTIMIZE.md         # optimization passes
 │   ├── BENCHMARKS.md       # speed, bundle sizes, optimization results
 │   └── TOOLING.md          # tools, CI, releases, bundle sizes, dependencies
@@ -261,10 +265,11 @@ svg-model/
    shared, ast, attributes, paths ← shapes
    ast ← references
    shared, ast, attributes, paths, geometry, transforms, shapes, references ← layout
+   ast, attributes, shapes, references ← sprite
    shared, ast, attributes, colors, paths, transforms, geometry, references, layout ← optimize
    ```
 
-   `paths` works on strings only and uses `shared` for the CSS `<number>` scanner it shares with the typed reads ([Attributes module](#attributes-module)), and so does `transforms` ([Transforms](MODULES.md#transforms)). `geometry` measures path segments and draws them through matrices ([Transforms](MODULES.md#transforms)), so it uses `paths` and `transforms`, and `shared` for the exact decimal sums of normalization ([Paths](MODULES.md#paths)), which a translation uses too. `shapes` reads elements and gives path segments, so it uses `ast`, `attributes` and `paths`; it is a module of its own because `paths` and `geometry` work on values only (rule 3). `layout` places and measures elements, so it uses `transforms`, `geometry`, `shapes` for their paths and lengths in user units, and `references` for the ids that `<use>` links to. `references` finds where a document refers to ids, for `prefixIds` and `removeUnusedIds`. `optimize` holds the document passes over path data and transforms ([OPTIMIZE](OPTIMIZE.md)), so it uses `ast`, `paths` and `transforms`, `geometry` for `transformPath`, `attributes` for the `viewBox` and `style` of elements, and `shared` for the whitespace rules it shares with pretty printing ([Whitespace](OPTIMIZE.md#whitespace)).
+   `paths` works on strings only and uses `shared` for the CSS `<number>` scanner it shares with the typed reads ([Attributes module](#attributes-module)), and so does `transforms` ([Transforms](MODULES.md#transforms)). `geometry` measures path segments and draws them through matrices ([Transforms](MODULES.md#transforms)), so it uses `paths` and `transforms`, and `shared` for the exact decimal sums of normalization ([Paths](MODULES.md#paths)), which a translation uses too. `shapes` reads elements and gives path segments, so it uses `ast`, `attributes` and `paths`; it is a module of its own because `paths` and `geometry` work on values only (rule 3). `layout` places and measures elements, so it uses `transforms`, `geometry`, `shapes` for their paths and lengths in user units, and `references` for the ids that `<use>` links to. `references` finds where a document refers to ids, for `prefixIds` and `removeUnusedIds`. `sprite` builds a document from others, so it uses `ast`, `references` for their names, and `attributes` and `shapes` for the size of a root. `optimize` holds the document passes over path data and transforms ([OPTIMIZE](OPTIMIZE.md)), so it uses `ast`, `paths` and `transforms`, `geometry` for `transformPath`, `attributes` for the `viewBox` and `style` of elements, and `shared` for the whitespace rules it shares with pretty printing ([Whitespace](OPTIMIZE.md#whitespace)).
 
    `spec` uses `attributes` for the `style` attribute; `attributes` never uses `spec`, so its helpers pull no spec data into a bundle (A21). `colors` also uses `ast` and `shared` directly: the CSS tokenizer that `attributes` uses for `style` lives in `shared`, so `colors` reads `style` attributes and `<style>` sheets with it ([Colors](MODULES.md#colors)).
 

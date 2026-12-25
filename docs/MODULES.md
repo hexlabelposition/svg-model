@@ -564,3 +564,27 @@ prefixClasses(document, "icon1_"); // true
 - **Selectors without a class**, such as `path` or `*`, still match in the whole page. Limiting them to the SVG would take a class or an id more in each selector, which changes which rule wins. Names of fonts, layers and custom properties do not change either.
 - **The prefix** follows the same rules, and every call adds it.
 - **Tests.** In the browsers, elements with 300 random classes per run, escaped with `CSS.escape()`, keep their style and animation, and the corpus draws the same after prefixing.
+
+## Sprites
+
+`createSprite(icons)` puts icons into one document, each as a `<symbol>` (A47), so a page loads them once and draws one with `<use>`:
+
+```ts
+const sprite = createSprite([
+  { id: "home", document: home },
+  { id: "logo", document: logo },
+]);
+// <svg xmlns="…"><symbol id="home" viewBox="0 0 24 24" fill="none">…</symbol>…</svg>
+```
+
+```html
+<svg width="24" height="24"><use href="sprite.svg#home" /></svg>
+```
+
+- **The root becomes the symbol** with its attributes, so a `fill`, a `stroke` or a class there still applies to the content. `id`, `x`, `y`, `width`, `height` and `version` do not move, and neither do `width` and `height` in its `style`: the page sets the size. Without a `viewBox`, the symbol gets one from a size in absolute units. When something in the icon refers to the id of its root, a `<g>` around the content keeps it.
+- **Names get a prefix** with `prefixIds` and `prefixClasses` ([References](#references)): `home_` for `home`. `-` becomes `_`, a digit gets a `_` before it, and a number is added where the ids or prefixes of two icons could meet, as with the icons `a` and `a_b`. Do not rely on the prefixed names.
+- **Ids of icons** are ASCII letters, digits, `_` and `-`, which need no escape in a link, or a `TypeError` is thrown, as for a repeated id. An array keeps the order of the icons, which an object does not for keys such as `"123"`.
+- **Icons that cannot be isolated throw** an `Error` with the id of the icon and the reason, rather than change others: those that `prefixIds` or `prefixClasses` cannot change, and those with a `<style>` that has a selector without a class or an id outside of functions, such as `path`, `*` or `:not(.a)`, or that selects the root, as `svg` and `:root` do. Rules in `@media` are read as well. A `transform`, `clip-path`, `mask` or `filter` on the root throws too: there it works on the box of the root in pixels of the page, and tests in the three browsers show another picture on a symbol. One that a class of the root sets is not found.
+- **In an HTML page**, hide the sprite with `width="0" height="0" style="position:absolute"` on its root. With `display:none`, gradients in it may not be drawn. `createSprite` does not add this, since a file does not need it.
+- **Not optimized.** Call `optimizeDocument` for each icon before.
+- **Tests.** In the browsers, the icons of the corpus, in groups of ten, and icons with the same ids and classes are drawn from a sprite and compared with the files.
