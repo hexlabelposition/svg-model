@@ -51,6 +51,7 @@ This document records the decisions behind svg-model and the rules that keep the
 | A43 | `removeRedundantAttributes(document)` removes what leaves the computed style as it is, or what a shape does not use; a page may then pass on its own `fill`; groups are not collapsed ([Redundant attributes](OPTIMIZE.md#redundant-attributes))        | Accepted |
 | A44 | `optimizeDocument(document)` is the preset: every safe pass, rounding and simplifying included, without options or context passes; its exact output may change in a minor version ([The preset](OPTIMIZE.md#the-preset))                                | Accepted |
 | A45 | `prefixClasses(parent, prefix)` renames the classes that a `<style>` selects and `@keyframes` in place, under the same all or nothing rule as `prefixIds`; classes no `<style>` selects stay for the page ([References](MODULES.md#references))         | Accepted |
+| A46 | `findReferences(parent, id)` lists the elements and attributes that refer to an id, and `complete: false` when some may be missing, instead of no result ([References](MODULES.md#references))                                                          | Accepted |
 
 ## Data model
 
@@ -202,6 +203,7 @@ svg-model/
 │   │   ├── prefix.ts       #   prefixIds
 │   │   ├── classes.ts      #   prefixClasses
 │   │   ├── insert.ts       #   inserting a prefix
+│   │   ├── find.ts         #   findReferences
 │   │   ├── scan.ts         #   finding them in attributes and style sheets
 │   │   └── index.ts
 │   ├── optimize/           # document passes ([OPTIMIZE](OPTIMIZE.md))

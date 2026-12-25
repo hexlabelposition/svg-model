@@ -520,6 +520,20 @@ fitViewBox(document, { padding: 1 }); // true: viewBox="3 5 18 14"
 
 ## References
 
+`findReferences(parent, id)` lists what refers to an id (A46): the shapes a gradient fills, the `<use>` of a symbol, the content a mask covers. An editor needs it to know what a change of an element affects and whether the element can go:
+
+```ts
+// <linearGradient id="a"/><path fill="url(#a)"/>
+findReferences(document, "a");
+// { references: [{ element: path, attribute: "fill" }], complete: true }
+```
+
+- **One entry for an attribute**, also when it refers to the id twice, in document order. For a `<style>` that refers to it, `attribute` is left out. What is a reference is described for `prefixIds` below; both use the same code.
+- **`complete`** is `false` in the cases in which `prefixIds` changes nothing, such as a `<script>`: the list has what can be read, but an empty one does not mean that nothing uses the id. The result is an object, so that this is not missed.
+- **The id does not have to exist**, so broken references are found as well.
+- **Only direct references.** When a path uses a gradient `b` that links to `a`, only `b` refers to `a`; call it again for `b`. References from inside the element itself are listed like others.
+- **One call reads the whole tree.** To count the references of every id in a large document, that is one pass for each.
+
 `prefixIds(parent, prefix)` puts a prefix before every `id` in a document or element and before every reference to one of them (A36), so several SVGs can stand in one HTML page, where ids are shared and `url(#a)` finds the first `a`:
 
 ```ts

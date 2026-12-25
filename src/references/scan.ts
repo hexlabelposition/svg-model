@@ -14,9 +14,12 @@ export interface Position {
   index: number;
 }
 
-/** A place in an attribute or in the text of a `<style>`. */
-export type Place = Position &
-  ({ element: SvgElement; attribute: string } | { node: SvgText | SvgCData });
+/**
+ * A place in an attribute of an element or in the text of a `<style>`.
+ */
+export type Place = Position & { element: SvgElement } & (
+    { attribute: string } | { node: SvgText | SvgCData }
+  );
 
 /**
  * A place in a value where an id is written, with the index where it starts.
@@ -207,26 +210,31 @@ function selectsById(name: string, value: string | undefined): boolean {
 
 /**
  * Finds the ids a style sheet refers to, in the order they are written: in
- * selectors such as `#a` and in `url(#a)`. Returns `undefined` when it may
+ * selectors such as `#a` and in `url(#a)`. It is not `complete` when it may
  * refer to others: it imports a style sheet, or has an attribute selector
  * such as `[id^="a"]`.
  */
-function scanStyleText(text: string): IdPosition[] | undefined {
+function scanStyleText(text: string): {
+  found: IdPosition[];
+  complete: boolean;
+} {
   const found: IdPosition[] = [];
+  let complete = true;
   // What is before a `{` is a selector, and what is before a `;` or `}` a
   // value, in which `#abc` is a color. So these wait for what comes next.
   let hashes: IdPosition[] = [];
   let selectsUnknown = false;
   for (const match of text.matchAll(cssTokens())) {
     const [token, , , , hash, attribute, value] = match;
-    if (/^@import$/i.test(token)) return undefined;
-    if (hash !== undefined) {
+    if (/^@import$/i.test(token)) {
+      complete = false;
+    } else if (hash !== undefined) {
       hashes.push({ ids: [decodeCss(hash)], index: match.index + 1 });
     } else if (attribute !== undefined) {
       selectsUnknown ||= selectsById(attribute, value);
     } else if (token === "{" || token === "}" || token === ";") {
       if (token === "{") {
-        if (selectsUnknown) return undefined;
+        if (selectsUnknown) complete = false;
         found.push(...hashes);
       }
       hashes = [];
@@ -236,7 +244,7 @@ function scanStyleText(text: string): IdPosition[] | undefined {
       if (reference) found.push(reference);
     }
   }
-  return found.sort((a, b) => a.index - b.index);
+  return { found: found.sort((a, b) => a.index - b.index), complete };
 }
 
 /**
@@ -246,21 +254,22 @@ function scanStyleText(text: string): IdPosition[] | undefined {
 export function scanStyleElement<Found extends Position>(
   element: SvgElement,
   scan: (text: string) => Found[] | undefined,
-): (Found & { node: SvgText | SvgCData })[] | undefined {
+): (Found & { element: SvgElement; node: SvgText | SvgCData })[] | undefined {
   // A sheet may be split over several nodes, such as text and CDATA.
   const nodes = element.children.filter(
     (node) => isText(node) || isCData(node),
   );
   const positions = scan(nodes.map(({ value }) => value).join(""));
   if (positions === undefined) return undefined;
-  const found: (Found & { node: SvgText | SvgCData })[] = [];
+  const found: (Found & { element: SvgElement; node: SvgText | SvgCData })[] =
+    [];
   let start = 0;
   for (const node of nodes) {
     const end = start + node.value.length;
     for (const position of positions) {
       const { index } = position;
       if (index >= start && index < end) {
-        found.push({ ...position, index: index - start, node });
+        found.push({ ...position, index: index - start, element, node });
       }
     }
     start = end;
@@ -310,25 +319,40 @@ export function listElements(parent: SvgParent): SvgElement[] {
  * Finds every reference to an id in a document or element, those in one value
  * in the order they are written, whether or not an element has the id.
  *
- * Returns `undefined` when something may refer to ids in a way that cannot be
+ * It is not `complete` when something may refer to ids in a way that cannot be
  * read: a `<script>`, an event handler, a style sheet that is imported or
  * linked, or an attribute selector that matches ids or references.
  */
-export function findIdReferences(parent: SvgParent): IdReference[] | undefined {
+export function scanIdReferences(parent: SvgParent): {
+  references: IdReference[];
+  complete: boolean;
+} {
   const elements = listElements(parent);
-  if (hasUnknownReferences(parent, elements)) return undefined;
-  const found: IdReference[] = [];
+  const references: IdReference[] = [];
+  let complete = !hasUnknownReferences(parent, elements);
   for (const element of elements) {
     for (const [attribute, value] of Object.entries(element.attributes)) {
       for (const position of scanAttribute(element, attribute, value)) {
-        found.push({ ...position, element, attribute });
+        references.push({ ...position, element, attribute });
       }
     }
     if (localName(element) === "style") {
-      const references = scanStyleElement(element, scanStyleText);
-      if (references === undefined) return undefined;
-      found.push(...references);
+      const found = scanStyleElement(element, (text) => {
+        const sheet = scanStyleText(text);
+        complete &&= sheet.complete;
+        return sheet.found;
+      });
+      references.push(...(found ?? []));
     }
   }
-  return found;
+  return { references, complete };
+}
+
+/**
+ * Finds every reference as `scanIdReferences` does, or returns `undefined` when
+ * some may be missing.
+ */
+export function findIdReferences(parent: SvgParent): IdReference[] | undefined {
+  const { references, complete } = scanIdReferences(parent);
+  return complete ? references : undefined;
 }

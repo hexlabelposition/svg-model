@@ -42,6 +42,7 @@ import {
   removeRedundantAttributes,
   removeInvisibleElements,
   removeUnusedIds,
+  findReferences,
   prefixClasses,
   prefixIds,
   removeUnusedNamespaces,
@@ -829,6 +830,43 @@ function checkPrefixed(input: string): string | undefined {
 }
 
 /**
+ * Returns a description of the first failed check of findReferences, or
+ * `undefined` when it lists every attribute that `href` or `url(#…)` finds an
+ * element with, and removeUnusedIds keeps the ids it lists references for.
+ */
+function checkReferences(input: string): string | undefined {
+  try {
+    const document = parse(input);
+    const ids = new Set(
+      findAll(document, isElement).flatMap(({ attributes }) =>
+        attributes.id ? [attributes.id] : [],
+      ),
+    );
+    const kept = clone(document);
+    removeUnusedIds(kept);
+    const keptIds = new Set(
+      findAll(kept, isElement).map(({ attributes }) => attributes.id),
+    );
+    const listed = new Set<string>();
+    for (const id of ids) {
+      const { references, complete } = findReferences(document, id);
+      for (const { attribute } of references) {
+        listed.add(`${attribute ?? "style"}: ${id}`);
+      }
+      if ((references.length > 0 || !complete) && !keptIds.has(id)) {
+        return `removeUnusedIds removed ${id}`;
+      }
+    }
+    for (const reference of resolvedReferences(document)) {
+      if (!listed.has(reference)) return `not listed: ${reference}`;
+    }
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+  return undefined;
+}
+
+/**
  * Returns a description of the first failed check of prefixClasses, or
  * `undefined` when it gives a document that round-trips and is the old one
  * again without the prefix, in which every class that a style sheet selected
@@ -921,6 +959,7 @@ describe("fixtures", () => {
           checkContext(input) ??
           checkPrefixed(input) ??
           checkClasses(input) ??
+          checkReferences(input) ??
           checkLayout(input) ??
           checkApplied(input),
       ).toBe(undefined);
@@ -952,6 +991,7 @@ describe("icon sets", () => {
         checkContext(input) ??
         checkPrefixed(input) ??
         checkClasses(input) ??
+        checkReferences(input) ??
         checkLayout(input) ??
         checkApplied(input);
       if (failure !== undefined) failures.push(`${file}: ${failure}`);

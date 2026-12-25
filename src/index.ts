@@ -149,7 +149,13 @@ export {
   type SvgSmoothQuadraticCurveTo,
   type SvgVerticalLineTo,
 } from "./paths";
-export { prefixClasses, prefixIds } from "./references";
+export {
+  findReferences,
+  prefixClasses,
+  prefixIds,
+  type SvgReference,
+  type SvgReferences,
+} from "./references";
 export { shapeToPath } from "./shapes";
 export {
   getPresentationValue,

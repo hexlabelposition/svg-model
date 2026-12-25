@@ -235,6 +235,18 @@ fitViewBox(document); // true: viewBox="4 6 16 12"
 fitViewBox(document, { padding: 1 }); // true: viewBox="3 5 18 14"
 ```
 
+`findReferences` lists what uses an element, such as the shapes a gradient fills:
+
+```ts
+import { findReferences } from "svg-model";
+
+// <linearGradient id="a"/><path fill="url(#a)"/>
+findReferences(document, "a");
+// { references: [{ element: path, attribute: "fill" }], complete: true }
+```
+
+`complete` is `false` when there may be more, as in a document with a `<script>`.
+
 Several SVGs in one HTML page share their ids. A prefix for each keeps their gradients, masks and symbols apart:
 
 ```ts
