@@ -161,18 +161,25 @@ const files = import.meta.glob(
     "../node_modules/simple-icons/icons/*.svg",
     "../node_modules/bootstrap-icons/icons/*.svg",
     "../node_modules/@tabler/icons/icons/*/*.svg",
+    "../node_modules/payment-icons/svg/*/*.svg",
   ],
   // `exhaustive` reads node_modules too, where the icon sets are.
   { query: "?raw", import: "default", exhaustive: true },
 );
 
 /**
- * The files drawn: every fixture, and every 20th icon of each set, which
- * keeps a run within a minute in each browser.
+ * The files drawn: every fixture and payment icon, which editors exported, and
+ * every 20th icon of the other sets, which keeps a run within a minute in each
+ * browser.
  */
 const sample = Object.keys(files)
   .sort()
-  .filter((name, index) => name.includes("/fixtures/") || index % 20 === 0);
+  .filter(
+    (name, index) =>
+      name.includes("/fixtures/") ||
+      name.includes("/payment-icons/") ||
+      index % 20 === 0,
+  );
 
 /**
  * The largest difference `difference` allows: an eighth of the range. The

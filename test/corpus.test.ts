@@ -107,6 +107,10 @@ const iconCorpora = [
   "bootstrap-icons/icons",
   "@tabler/icons/icons/outline",
   "@tabler/icons/icons/filled",
+  "payment-icons/svg/flat",
+  "payment-icons/svg/mono",
+  "payment-icons/svg/outline",
+  "payment-icons/svg/single",
 ];
 
 /**
@@ -596,6 +600,34 @@ function checkRounded(input: string): string | undefined {
             return `point moved by ${String(moved)}: ${original.slice(0, 40)}`;
           }
         }
+        // An arc may move by more than its ends do. The sides of its bounds
+        // move by no more than its outline.
+        const previous = from[i - 1];
+        const place = to[i - 1];
+        const arc = from[i];
+        if (
+          segment.type !== "A" ||
+          arc?.type !== "A" ||
+          previous === undefined ||
+          previous.type === "Z" ||
+          place === undefined ||
+          place.type === "Z"
+        ) {
+          continue;
+        }
+        const a = getPathBounds([{ ...previous, type: "M" }, arc]);
+        const b = getPathBounds([{ ...place, type: "M" }, segment]);
+        if (a === undefined || b === undefined) continue;
+        const moved = Math.max(
+          Math.abs(a.x - b.x),
+          Math.abs(a.y - b.y),
+          Math.abs(a.x + a.width - b.x - b.width),
+          Math.abs(a.y + a.height - b.y - b.height),
+        );
+        // Between the points roundPaths compares, a little more is possible.
+        if (moved > 1.5 * tolerance) {
+          return `arc moved by ${String(moved)}: ${original.slice(0, 40)}`;
+        }
       }
     }
 
@@ -825,7 +857,7 @@ describe("icon sets", () => {
   test.each(iconCorpora)("%s", { timeout: 240_000 }, (corpus) => {
     const directory = join(modules, corpus);
     const files = svgFiles(directory);
-    expect(files.length).toBeGreaterThan(100);
+    expect(files.length).toBeGreaterThan(10);
 
     const failures: string[] = [];
     for (const file of files) {

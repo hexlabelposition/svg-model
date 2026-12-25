@@ -17,22 +17,30 @@ Fixtures are test data and are not included in the npm package.
 Installed as devDependencies, pinned to exact versions so results change only
 when the code changes ([TOOLING](../../docs/TOOLING.md#dependency-policy)), and not checked in:
 
-| Package                                                      | Icons in                      | License |
-| ------------------------------------------------------------ | ----------------------------- | ------- |
-| [simple-icons](https://github.com/simple-icons/simple-icons) | `icons/`                      | CC0-1.0 |
-| [bootstrap-icons](https://github.com/twbs/icons)             | `icons/`                      | MIT     |
-| [@tabler/icons](https://github.com/tabler/tabler-icons)      | `icons/` (outline and filled) | MIT     |
+| Package                                                          | Icons in                                            | License |
+| ---------------------------------------------------------------- | --------------------------------------------------- | ------- |
+| [simple-icons](https://github.com/simple-icons/simple-icons)     | `icons/`                                            | CC0-1.0 |
+| [bootstrap-icons](https://github.com/twbs/icons)                 | `icons/`                                            | MIT     |
+| [@tabler/icons](https://github.com/tabler/tabler-icons)          | `icons/` (outline and filled)                       | MIT     |
+| [payment-icons](https://github.com/muffinresearch/payment-icons) | `svg/`, exports of Sketch, Illustrator and Inkscape | MPL-2.0 |
 
 ### Inkscape — KDE Oxygen Icons 5.116.0
 
 Source: [original release archive](https://download.kde.org/stable/frameworks/5.116/oxygen-icons-5.116.0.tar.xz).
 The SVGs identify Inkscape in their generator comments. Files are unchanged;
-`go-next-view.svgz` was decompressed to `go-next-view.svg`.
+those named `.svgz`
+there were decompressed.
 
-| Fixture                     | Path inside `oxygen-icons-5.116.0/`              | Coverage                                                      |
-| --------------------------- | ------------------------------------------------ | ------------------------------------------------------------- |
-| `inkscape/go-next-view.svg` | `scalable/actions/small/16x16/go-next-view.svgz` | Gradients, `xlink:href`, path data, attribute order           |
-| `inkscape/emblem-pause.svg` | `scalable/emblems/small/8x8/emblem-pause.svg`    | Inkscape/Sodipodi namespaces, RDF metadata, editor attributes |
+| Fixture                                  | Path inside `oxygen-icons-5.116.0/`                           | Coverage                                                      |
+| ---------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------- |
+| `inkscape/go-next-view.svg`              | `scalable/actions/small/16x16/go-next-view.svgz`              | Gradients, `xlink:href`, path data, attribute order           |
+| `inkscape/emblem-pause.svg`              | `scalable/emblems/small/8x8/emblem-pause.svg`                 | Inkscape/Sodipodi namespaces, RDF metadata, editor attributes |
+| `inkscape/office-chart-line-stacked.svg` | `scalable/actions/office-chart-line-stacked.svgz`             | `style` attributes full of initial values, strokes, filters   |
+| `inkscape/applications-education.svg`    | `scalable/categories/small/22x22/applications-education.svgz` | Initial values, gradients linked to one another               |
+| `inkscape/emblem-mounted.svg`            | `scalable/emblems/small/16x16/emblem-mounted.svgz`            | Initial values, gradients with transforms                     |
+| `inkscape/emblem-link.svg`               | `scalable/emblems/small/22x22/emblem-link.svgz`               | Nested groups, initial values                                 |
+| `inkscape/stroke-join-miter.svg`         | `scalable/actions/small/32x32/stroke-join-miter.svgz`         | Nested groups with transforms, strokes                        |
+| `inkscape/draw-bezier-curves.svg`        | `scalable/actions/small/16x16/draw-bezier-curves.svgz`        | Nested groups, strokes                                        |
 
 License: LGPL v3 or later with Oxygen's artwork clarification; see
 [upstream COPYING](licenses/oxygen-icons-COPYING.txt),

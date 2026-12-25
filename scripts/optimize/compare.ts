@@ -48,6 +48,13 @@ const corpora: [string, string[]][] = [
       "node_modules/@tabler/icons/icons/filled",
     ],
   ],
+  // As exported from the editors, without the minified copies in `min/`.
+  [
+    "Payment Icons",
+    ["flat", "mono", "outline", "single"].map((name) =>
+      join("node_modules/payment-icons/svg", name),
+    ),
+  ],
 ];
 
 /** The passes that draw the same picture. */

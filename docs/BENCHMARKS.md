@@ -120,7 +120,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `minifyPaths`                | 6.4          | 2.6         |
 | `minifyTransforms`           | 5.1          | 2.2         |
 | `getPathPrecision`           | 0.3          | 0.3         |
-| `roundPaths`                 | 16.1         | 6.2         |
+| `roundPaths`                 | 17.4         | 6.8         |
 | `simplifyPaths`              | 18.1         | 7.2         |
 | `applyTransforms`            | 15.7         | 6.2         |
 | `removeMetadata`             | 0.6          | 0.3         |
@@ -136,19 +136,19 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 
 ### Path data
 
-Over the 35,317 `d` attributes of the fixtures and icon sets, 6.88 million characters as written, `stringifyPath` writes 8.57 million and `minifyPath` 6.58 million, 4.4% less than as written, since most icons were already minified by SVGO. After `roundPath` to 3 places they are 6.42 million, and to 2 places 5.48 million, 20% less.
+Over the 35,737 `d` attributes of the fixtures and icon sets, 7.47 million characters as written, `stringifyPath` writes 9.17 million and `minifyPath` 7.02 million, 6.0% less than as written, since most icons were already minified by SVGO. After `roundPath` to 3 places they are 6.74 million, and to 2 places 5.75 million, 23% less.
 
 ### Documents
 
 Sizes are measured against the files as written, in bytes, as `bun run optimize:compare` measures them.
 
-- Parsing and writing back alone makes the fixtures 8.5% shorter and Tabler Icons 4.1%, whose start tags put each attribute on its own line: `stringify` writes whitespace inside tags as single spaces (A6). The numbers below include this.
-- `roundPaths`, which writes each rounded path with `minifyPath`, makes the fixtures 14.1% shorter, Tabler Icons 9.1%, Simple Icons 4.7% and Bootstrap Icons 3.4%. Rounding itself counts only on the fixtures and on Simple Icons, written with 4 places in a 24×24 `viewBox`: after the other safe passes it adds 2.7 and 3.2 percentage points; Bootstrap Icons and Tabler Icons already have the places it keeps.
-- `simplifyPaths`, after `roundPaths` and with the other safe passes, adds 8.7 percentage points on Simple Icons, whose curves were exported as cubic ones, 1.1 on the fixtures, 0.9 on Bootstrap Icons and 0.3 on Tabler Icons, most of which are strokes.
-- `removeInvisibleElements` adds 8.7 percentage points on Tabler Icons, whose files each have an empty square of 24×24, and 0.8 on the fixtures. The other two sets have nothing invisible.
-- The other passes that draw the same, without these and `removeFormattingWhitespace`, make the fixtures 15.2% shorter, Tabler Icons 9.1%, Bootstrap Icons 3.4% and Simple Icons 1.5%, mostly in path data, since the icon sets are already minified.
-- `removeFormattingWhitespace` adds 2.0 percentage points on the fixtures, 2.5 on Tabler Icons and 0.9 on Bootstrap Icons, whose files are indented; Simple Icons are written on one line.
-- The context passes save nothing on the icon sets, which have no metadata, editor data or unused ids. The fixtures are 38.0% shorter after all passes, against 21.8% after the safe ones, mostly from the metadata and editor data of the Inkscape files.
+- Parsing and writing back alone makes the fixtures 13.2% shorter and Tabler Icons 4.1%, whose start tags put each attribute on its own line: `stringify` writes whitespace inside tags as single spaces (A6). The numbers below include this.
+- `roundPaths`, which writes each rounded path with `minifyPath`, makes Payment Icons 47.6% shorter, the fixtures 17.0%, Tabler Icons 9.1%, Simple Icons 4.4% and Bootstrap Icons 3.4%. Payment Icons are drawings some 780 units wide with up to 15 places. Rounding itself counts only there, on the fixtures and on Simple Icons, written with 4 places in a 24×24 `viewBox`; Bootstrap Icons and Tabler Icons already have the places it keeps.
+- `simplifyPaths`, after `roundPaths` and with the other safe passes, adds 8.8 percentage points on Simple Icons, whose curves were exported as cubic ones, 8.1 on Payment Icons, 0.3 on the fixtures, 0.9 on Bootstrap Icons and 0.3 on Tabler Icons, most of which are strokes.
+- `removeInvisibleElements` adds 8.7 percentage points on Tabler Icons, whose files each have an empty square of 24×24, 0.2 on the fixtures and 0.1 on Payment Icons. The other two sets have nothing invisible.
+- The other passes that draw the same, without these and `removeFormattingWhitespace`, make Payment Icons 23.7% shorter, the fixtures 17.8%, Tabler Icons 9.1%, Bootstrap Icons 3.4% and Simple Icons 1.5%, mostly in path data, since the other icon sets are already minified.
+- `removeFormattingWhitespace` adds 2.2 percentage points on the fixtures, 1.6 on Payment Icons, 2.5 on Tabler Icons and 0.9 on Bootstrap Icons, whose files are indented; Simple Icons are written on one line.
+- The context passes save 2.4 percentage points on Payment Icons and nothing on the other icon sets, which have no metadata, editor data or unused ids. The fixtures are 48.3% shorter after all passes, against 22.2% after the safe ones, mostly from the metadata and editor data of the Inkscape files.
 
 ### Compared with SVGO
 
@@ -156,9 +156,10 @@ Sizes are measured against the files as written, in bytes, as `bun run optimize:
 
 | Corpus (files)         | As written | svg-model, safe passes | svg-model, all passes | SVGO 4, default preset |
 | ---------------------- | ---------- | ---------------------- | --------------------- | ---------------------- |
-| Fixtures (11)          | 14.2 kB    | −21.8%                 | −38.0%                | −53.7%                 |
-| Simple Icons (3466)    | 4993 kB    | −13.4%                 | −13.4%                | −10.3%                 |
+| Fixtures (17)          | 59.6 kB    | −22.2%                 | −48.3%                | −59.3%                 |
+| Simple Icons (3466)    | 4993 kB    | −13.2%                 | −13.2%                | −10.3%                 |
 | Bootstrap Icons (2078) | 1245 kB    | −5.2%                  | −5.2%                 | −0.9%                  |
 | Tabler Icons (6238)    | 3649 kB    | −20.6%                 | −20.6%                | −17.6%                 |
+| Payment Icons (66)     | 684 kB     | −58.8%                 | −61.2%                | −53.6%                 |
 
-Gzipped, svg-model saves 15.6%, 11.4%, 2.8% and 11.3%, all passes 31.6% of the fixtures, and SVGO 40.7%, 9.7%, 1.3% and 5.9%. On the icon sets, svg-model is ahead, through path data and, on Tabler Icons, by removing the empty square, which SVGO keeps. On the fixtures, SVGO is ahead mostly through what svg-model defers ([Deferred](OPTIMIZE.md#deferred)): it removes the XML declaration and attributes with their default or inherited value, converts shapes to paths and merges paths. Some of its default passes are context passes that its preset runs anyway: it removes `role="img"` from every Simple Icons file. On Bootstrap Icons, whose numbers already have few places, `minifyPath` writes fewer bytes than SVGO, and the result is now smaller gzipped too.
+Gzipped, svg-model saves 12.3%, 11.2%, 2.8%, 11.3% and 55.8%, all passes 44.5% of the fixtures and 58.2% of Payment Icons, and SVGO 54.2%, 9.7%, 1.3%, 5.9% and 50.3%. On the icon sets, svg-model is ahead, through path data and, on Tabler Icons, by removing the empty square, which SVGO keeps. On the fixtures, SVGO is ahead mostly through what svg-model defers ([Deferred](OPTIMIZE.md#deferred)): it removes the XML declaration and attributes with their default or inherited value, converts shapes to paths and merges paths. Some of its default passes are context passes that its preset runs anyway: it removes `role="img"` from every Simple Icons file. On Bootstrap Icons, whose numbers already have few places, `minifyPath` writes fewer bytes than SVGO, and the result is now smaller gzipped too.

@@ -44,6 +44,7 @@ updates:
       # Corpus data: pinned so test results change only with the code.
       - dependency-name: simple-icons
       - dependency-name: bootstrap-icons
+      - dependency-name: payment-icons
       - dependency-name: "@tabler/icons"
       # Benchmark and optimization competitors: pinned so numbers change only
       # with the code.

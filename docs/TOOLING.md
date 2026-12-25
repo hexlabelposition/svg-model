@@ -18,7 +18,7 @@ How svg-model is built, tested and released, and which dependencies it may use. 
 | Release                           | `bun run release`: bumpp sets the version, commits, signs the tag and pushes                                 |
 | Lint                              | ESLint 10 + typescript-eslint, eslint-config-prettier, `eslint.config.ts` via jiti                           |
 | Format                            | Prettier, including a separate Markdown check                                                                |
-| Icon corpus                       | Simple Icons, Bootstrap Icons, Tabler Icons                                                                  |
+| Icon corpus                       | Simple Icons, Bootstrap Icons, Tabler Icons, Payment Icons                                                   |
 | Editor corpus                     | Checked-in Figma, Illustrator, Inkscape exports and SVGO regression inputs, with their licenses              |
 
 **CI** (GitHub Actions, actions pinned to commit SHAs):
