@@ -1,7 +1,84 @@
 import type { SvgDocument } from "../ast";
-import { minifyPath, roundPath } from "../paths";
+import { arcPoint, toCenterArc } from "../geometry";
+import {
+  minifyPath,
+  normalizePath,
+  roundPath,
+  type SvgPathSegment,
+} from "../paths";
 import { findDrawnPaths } from "./drawn";
-import { getPathPrecision } from "./precision";
+import { getPathPrecision, largestStretch, tolerance } from "./precision";
+
+/** How many more places than those of the drawing are tried for arcs. */
+const morePlaces = 6;
+
+/** Points of every arc of a path, a quarter, a half and three quarters along. */
+function arcPoints(path: readonly SvgPathSegment[]): [number, number][] {
+  const points: [number, number][] = [];
+  let [x, y, startX, startY] = [0, 0, 0, 0];
+  for (const segment of normalizePath(path)) {
+    if (segment.type === "Z") {
+      [x, y] = [startX, startY];
+      continue;
+    }
+    if (segment.type === "A") {
+      const { rx, ry, rotation, largeArc, sweep } = segment;
+      const arc =
+        x === segment.x && y === segment.y
+          ? undefined
+          : toCenterArc(
+              x,
+              y,
+              rx,
+              ry,
+              rotation,
+              largeArc,
+              sweep,
+              segment.x,
+              segment.y,
+            );
+      for (const share of [0.25, 0.5, 0.75]) {
+        points.push(
+          arc === undefined
+            ? [x, y]
+            : arcPoint(arc, arc.start + share * arc.sweep),
+        );
+      }
+    }
+    ({ x, y } = segment);
+    if (segment.type === "M") [startX, startY] = [x, y];
+  }
+  return points;
+}
+
+/**
+ * Rounds a path to the fewest places, from `decimals` on, that keep its arcs
+ * within a distance of where they were, or returns `undefined` when it has to
+ * stay as it is.
+ *
+ * Rounding the ends and the radii of an arc by little may move its middle by
+ * much: with a chord close to the diameter, the center moves by about the
+ * square root of the error, and with ends next to each other, as in a circle
+ * drawn as one arc, the chord turns.
+ */
+function roundArcs(
+  path: readonly SvgPathSegment[],
+  decimals: number,
+  allowed: number,
+): SvgPathSegment[] | undefined {
+  const points = arcPoints(path);
+  for (let more = 0; more <= morePlaces; more++) {
+    const rounded = roundPath(path, decimals + more);
+    if (points.length === 0) return rounded;
+    const moved = arcPoints(rounded);
+    const isClose = points.every(([x, y], index) => {
+      const [toX, toY] = moved[index] ?? [Infinity, Infinity];
+      return Math.hypot(toX - x, toY - y) <= allowed;
+    });
+    if (isClose) return rounded;
+  }
+  return undefined;
+}
 
 /**
  * Rounds the path data of every `<path>` in a document to the places
@@ -12,7 +89,9 @@ import { getPathPrecision } from "./precision";
  * The drawing is the `viewBox` of the root `<svg>`, or its `width` and
  * `height` in pixels; without either, nothing is rounded. The places of a
  * path follow the transforms of its ancestors and its own, so a path inside
- * `scale(10)` keeps one more. The pass is safe in the sense of docs/OPTIMIZE.md
+ * `scale(10)` keeps one more. A path keeps more places, or all, where an arc
+ * needs them, such as a half circle, whose center moves by more than its ends
+ * do. The pass is safe in the sense of docs/OPTIMIZE.md
  * only where that matrix is known, so it leaves alone, rather than guess:
  *
  * - every path when the document has a `<script>`, or a `<style>` that
@@ -44,7 +123,9 @@ export function roundPaths(document: SvgDocument): void {
   )) {
     const decimals = getPathPrecision(drawing, matrix);
     if (decimals === undefined) continue;
-    const rounded = minifyPath(roundPath(path, decimals));
+    const size = Math.max(Math.abs(drawing.width), Math.abs(drawing.height));
+    const allowed = (tolerance * size) / largestStretch(matrix);
+    const rounded = minifyPath(roundArcs(path, decimals, allowed) ?? path);
     if (rounded.length < d.length) element.attributes.d = rounded;
   }
 }

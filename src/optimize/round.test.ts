@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { SvgDocument, SvgElement, SvgNode } from "../ast";
+import { getPathBounds } from "../geometry";
+import { parsePath } from "../paths";
 import { roundPaths } from "./round";
 
 function element(
@@ -42,6 +44,26 @@ describe("roundPaths", () => {
     expect(paths(round(icon(element("path", { d }))))).toEqual([
       "m1.235 2.346L3 4",
     ]);
+  });
+
+  test("keeps the places that arcs need", () => {
+    // With 3 places, the first would be 0.08 off and the second 0.24.
+    for (const arc of [
+      "M3.12344 4.12344 A7.1717 7.1717 0 1 1 17.46584 4.12344",
+      "M9.7412 10.0045 A6 5 0 1 0 9.7202 10.0035 Z",
+    ]) {
+      const [rounded = ""] = paths(round(icon(element("path", { d: arc }))));
+      const from = getPathBounds(parsePath(arc) ?? []);
+      const to = getPathBounds(parsePath(rounded) ?? []);
+      for (const side of ["x", "y", "width", "height"] as const) {
+        const moved = Math.abs((from?.[side] ?? 0) - (to?.[side] ?? 9));
+        expect(moved, `${side} of ${rounded}`).toBeLessThan(0.0048);
+      }
+    }
+    // Most arcs need no more.
+    expect(
+      paths(round(icon(element("path", { d: "M0 0A5.12345 5 0 0 1 4 4" })))),
+    ).toEqual(["m0 0a5.123 5 0 014 4"]);
   });
 
   test("uses width and height without a viewBox", () => {
