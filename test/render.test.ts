@@ -12,6 +12,7 @@ import {
   removeEditorData,
   removeInvisibleElements,
   removeMetadata,
+  removeRedundantAttributes,
   removeUnusedIds,
   prefixIds,
   removeUnusedNamespaces,
@@ -22,6 +23,7 @@ import {
   type SvgDocument,
   type SvgPathSegment,
 } from "../src";
+import { styledContent } from "./documents";
 
 // Pixel check from docs/OPTIMIZE.md: every optimization pass draws the same
 // picture. Corpus files and random documents are drawn as images to a
@@ -142,6 +144,7 @@ function optimize(document: SvgDocument): void {
   removeEditorData(document);
   removeUnusedIds(document);
   removeInvisibleElements(document);
+  removeRedundantAttributes(document);
   removeComments(document);
   minifyColors(document);
   applyTransforms(document);
@@ -375,6 +378,37 @@ describe.skipIf(browser.document === undefined)(
               `<use href="#a" stroke="lime" fill="none" y="20"/></svg>`;
             const document = parse(input);
             removeInvisibleElements(document);
+            const value = difference(
+              await draw(sized(parse(input))),
+              await draw(sized(document)),
+            );
+            expect(value, `${input}\n${stringify(document)}`).toBe(0);
+          }),
+          { numRuns: 300 },
+        );
+      },
+    );
+
+    test(
+      "draws random documents the same without redundant attributes",
+      { timeout: 120_000 },
+      async () => {
+        await fc.assert(
+          fc.asyncProperty(styledContent, async (text) => {
+            const input =
+              `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
+              `<clipPath id="clip"><path clip-rule="evenodd" fill-rule="evenodd"` +
+              ` d="M0 0H90V90H0ZM20 20V50H50V20Z"/></clipPath>` +
+              `<mask id="mask"><path fill="#fff" stroke="none" stroke-width="9"` +
+              ` d="M0 0H99V60H0Z"/></mask>` +
+              `<filter id="filter"><feFlood flood-color="green"` +
+              ` flood-opacity=".5"/></filter>` +
+              `<marker id="marker" markerWidth="3" markerHeight="3">` +
+              `<path stroke="none" stroke-width="2" d="M0 0h9v9"/></marker>` +
+              `<g stroke-width="7" stroke-linecap="square">${text}</g>` +
+              `<use href="#a" stroke="lime" fill="none" y="20"/></svg>`;
+            const document = parse(input);
+            removeRedundantAttributes(document);
             const value = difference(
               await draw(sized(parse(input))),
               await draw(sized(document)),

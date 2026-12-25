@@ -48,6 +48,7 @@ This document records the decisions behind svg-model and the rules that keep the
 | A40 | `fitViewBox(document)` only trims, keeps `width` and `height`, and returns `false` without a change when trimming might spoil the drawing ([Fit the viewBox](MODULES.md#fit-the-viewbox))                                                               | Accepted |
 | A41 | `removeInvisibleElements(document)` removes what draws nothing in the file itself, also with `display="none"`; transparent and referenced elements stay ([Invisible elements](OPTIMIZE.md#invisible-elements))                                          | Accepted |
 | A42 | `simplifyPath(path, tolerance)` replaces curves and arcs one for one within a tolerance; `simplifyPaths(document)` takes 10⁻⁴ of the drawing and leaves strokes and markers alone; `roundPaths` stays as it is ([Simplifying](OPTIMIZE.md#simplifying)) | Accepted |
+| A43 | `removeRedundantAttributes(document)` removes what leaves the computed style as it is, or what a shape does not use; a page may then pass on its own `fill`; groups are not collapsed ([Redundant attributes](OPTIMIZE.md#redundant-attributes))        | Accepted |
 
 ## Data model
 
@@ -211,6 +212,7 @@ svg-model/
 │   │   ├── editor.ts       #   removeEditorData
 │   │   ├── ids.ts          #   removeUnusedIds
 │   │   ├── invisible.ts    #   removeInvisibleElements
+│   │   ├── redundant.ts    #   removeRedundantAttributes
 │   │   ├── namespaces.ts   #   removeUnusedNamespaces
 │   │   ├── whitespace.ts   #   removeFormattingWhitespace
 │   │   ├── apply.ts        #   applyTransforms

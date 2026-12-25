@@ -20,6 +20,7 @@ import {
   removeInvisibleElements,
   removeEditorData,
   removeMetadata,
+  removeRedundantAttributes,
   removeUnusedIds,
   removeUnusedNamespaces,
   roundPaths,
@@ -61,6 +62,7 @@ const corpora: [string, string[]][] = [
 function optimizeSafe(document: SvgDocument): void {
   removeComments(document);
   removeInvisibleElements(document);
+  removeRedundantAttributes(document);
   minifyColors(document);
   applyTransforms(document);
   roundPaths(document);

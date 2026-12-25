@@ -314,7 +314,7 @@ const path = parsePath("M0 0 C2.761 0 5 2.239 5 5")!;
 minifyPath(simplifyPath(path, 0.01)); // "m0 0a5 5 0 015 5"
 ```
 
-`removeInvisibleElements` removes what draws nothing, such as the empty square behind many icons, hidden layers and empty groups.
+`removeInvisibleElements` removes what draws nothing, such as the empty square behind many icons, hidden layers and empty groups. `removeRedundantAttributes` removes attributes and `style` declarations that change nothing, such as `fill-opacity:1` in files from Inkscape.
 
 Passes such as `removeMetadata`, `removeEditorData` and `removeUnusedIds` keep the picture but remove what a page or an editor may read, so they are named for what they remove and never run by themselves. Browser tests compare the drawings before and after every pass in Chromium, Firefox and WebKit.
 

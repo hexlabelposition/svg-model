@@ -53,6 +53,8 @@ Rounding stays explicit (A23): the caller gives the number of decimal places, as
 
 - `removeInvisibleElements`, described under Invisible elements below.
 
+- `removeRedundantAttributes`, described under Redundant attributes below.
+
 - `simplifyPaths`, described under Simplifying below.
 
 **Documents**, context passes: `removeMetadata`, `removeEditorData` and `removeUnusedIds`, described under Context passes below.
@@ -144,6 +146,26 @@ removeInvisibleElements(document);
 - **The document.** For an element passed in, what its ancestors set is not known, so only elements with `display="none"` and empty containers are removed.
 - **Tests.** In browsers, 300 random documents per run, with nested groups, `<use>`, markers, clip paths, masks and filters, draw exactly the same pixels. In the corpus, every reference still finds its element, and the painted bounds stay the same.
 
+## Redundant attributes
+
+`removeRedundantAttributes(document)` removes the attributes and `style` declarations that change nothing, which Inkscape writes by the dozen (A43):
+
+```ts
+// <svg version="1.1"><path style="fill:red;fill-opacity:1;stroke:none;stroke-width:2" d="M0 0h9v9"/></svg>
+removeRedundantAttributes(document);
+// <svg><path style="fill:red" d="M0 0h9v9"/></svg>
+```
+
+- **Initial and inherited values.** A property goes when its computed value stays the same without it: `opacity: 1`, `fill="#000"` where no ancestor sets `fill`, or `fill="none"` in a group with `fill="none"`. It goes from `style` and the presentation attribute alike.
+- **What nothing uses.** On a shape without a stroke, `stroke-width` and the other `stroke-*` properties, unless a marker takes its size from them; on one without a fill, `fill-opacity` and `fill-rule`; and `clip-rule` outside a `<clipPath>`. With `pointer-events`, they stay.
+- **Other attributes.** `x`, `y`, `cx` and the like set to 0, units and `preserveAspectRatio` with their default, `version`, `xml:space` in a document without text, and `enable-background`, `solid-color` and `solid-opacity`, which no browser reads. Gradients and patterns keep theirs, since they may override those of the one an `href` links to.
+- **Only known values.** A value counts only when it is known to be valid, since a browser ignores one that is not and uses another. So named colors other than `black` and `white`, lengths with other units than `px`, `var()` and `!important` stay.
+- **`<use>`.** What a `<use>` may draw inherits from it too, so elements with a reference to them, in `<defs>` or in a `<symbol>` keep inherited properties, unless one between them and the `<use>` sets the same.
+- **Styles, animations and scripts.** A property that a `<style>` mentions or an animation sets is kept everywhere, whatever its value. With an attribute selector, a `<script>`, an event handler or a linked style sheet, nothing is removed.
+- **In a page.** An inline SVG inherits from the elements around it: without its `fill="#000"`, an icon takes the `fill` of the page. The file itself draws the same, so the pass is safe in the sense above.
+- **The document.** For an element passed in, what it inherits is not known, so its inherited properties stay.
+- **Tests.** In browsers, 500 random documents per run keep the computed style of every element, and 300 draw exactly the same pixels, with `<use>`, markers, clip paths and values that are not valid. In the corpus, the painted bounds of every element stay the same.
+
 ## Context passes
 
 Three passes remove data that draws nothing but that someone else may read: a page that styles or scripts the file by id, a link to `file.svg#id`, or an editor that opens the file again. They take a document or an element and mutate it like the other document passes; pass the document, since a reference or namespace declaration outside an element passed in is not seen.
@@ -176,8 +198,7 @@ removeUnusedNamespaces(document);
 
 ## Deferred
 
-- **Default values.** Removing an attribute set to its initial value needs initial values and whether each property is inherited, which the spec data does not have yet ([Spec data](MODULES.md#spec-data)). It is safe only where no ancestor sets the same property, since `fill="black"` on a child overrides a parent's `fill`.
-- **Tree changes.** Collapsing `<g>` elements needs rules for filters, masks and the attributes a group passes on; it is a later pass of its own.
+- **Tree changes.** Collapsing `<g>` elements needs rules for filters, masks and the attributes a group passes on; it would save at most 0.3% of the corpus, and editors show groups as layers.
 - **Shapes and merging.** Writing `<rect>`, `<circle>` and the other shapes as `<path>` and merging paths with the same attributes save bytes too, but change the elements a page may style or script.
 
 ## Module

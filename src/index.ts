@@ -116,6 +116,7 @@ export {
   removeFormattingWhitespace,
   removeInvisibleElements,
   removeMetadata,
+  removeRedundantAttributes,
   removeUnusedIds,
   removeUnusedNamespaces,
   roundPaths,

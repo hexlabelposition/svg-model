@@ -38,6 +38,7 @@ import {
   removeFormattingWhitespace,
   removeEditorData,
   removeMetadata,
+  removeRedundantAttributes,
   removeInvisibleElements,
   removeUnusedIds,
   prefixIds,
@@ -743,6 +744,29 @@ function checkLayout(input: string): string | undefined {
   });
   if (painted.has(root) && !isDeepStrictEqual(visible, painted.get(root))) {
     return "the painted bounds differ without invisible elements";
+  }
+
+  const trimmed = parse(input);
+  removeRedundantAttributes(trimmed);
+  const short = stringify(trimmed);
+  if (stringify(parse(short)) !== short) return "trimmed output not stable";
+  removeRedundantAttributes(trimmed);
+  if (stringify(trimmed) !== short) return "trimming again changes it";
+  // Most icons have nothing redundant, and measuring them again is slow.
+  if (short !== stringify(parse(input))) {
+    const trimmedRoot = getRoot(trimmed);
+    const rest = getElementBoundsMap(trimmedRoot, { painted: true });
+    const originals = [root, ...findAll(root, isElement)];
+    for (const [index, element] of [
+      trimmedRoot,
+      ...findAll(trimmedRoot, isElement),
+    ].entries()) {
+      const original = originals[index];
+      if (original?.name !== element.name) return "trimming removed an element";
+      if (!isDeepStrictEqual(rest.get(element), painted.get(original))) {
+        return `the painted bounds of <${element.name}> differ when trimmed`;
+      }
+    }
   }
   const document = parse(input);
   if (fitViewBox(document)) {

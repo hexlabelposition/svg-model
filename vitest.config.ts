@@ -14,7 +14,11 @@ export default defineConfig({
       {
         test: {
           name: "browser",
-          include: ["src/**/*.test.ts", "test/render.test.ts"],
+          include: [
+            "src/**/*.test.ts",
+            "test/redundant.test.ts",
+            "test/render.test.ts",
+          ],
           browser: {
             enabled: true,
             provider: playwright(),

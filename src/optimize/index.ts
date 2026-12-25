@@ -9,5 +9,6 @@ export { removeEditorData } from "./editor";
 export { removeUnusedIds } from "./ids";
 export { removeInvisibleElements } from "./invisible";
 export { removeMetadata } from "./metadata";
+export { removeRedundantAttributes } from "./redundant";
 export { removeUnusedNamespaces } from "./namespaces";
 export { removeFormattingWhitespace } from "./whitespace";
