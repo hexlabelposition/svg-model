@@ -72,7 +72,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `getLengthList`              | 1.7          | 0.9         |
 | `getAngle`                   | 1.1          | 0.6         |
 | `getKeyword`                 | 0.4          | 0.2         |
-| `getViewBox`                 | 1.1          | 0.6         |
+| `getViewBox`                 | 1.1          | 0.5         |
 | `getPreserveAspectRatio`     | 0.8          | 0.4         |
 | **Spec data**                |              |             |
 | `isSvgElementName`           | 38.1         | 6.0         |
@@ -89,21 +89,21 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | **Paths and geometry**       |              |             |
 | `parsePath`                  | 1.5          | 0.7         |
 | `stringifyPath`              | 1.0          | 0.5         |
-| `normalizePath`              | 1.7          | 0.7         |
-| `roundPath`                  | 2.1          | 1.1         |
-| `minifyPath`                 | 4.4          | 1.8         |
-| `getPathBounds`              | 4.1          | 1.8         |
-| `getPathLength`              | 5.2          | 2.5         |
-| `getPointAtLength`           | 7.0          | 3.3         |
-| `measurePath`                | 7.1          | 3.4         |
-| `simplifyPath`               | 7.7          | 3.3         |
-| `shapeToPath`                | 9.0          | 3.5         |
+| `normalizePath`              | 1.9          | 0.9         |
+| `roundPath`                  | 2.4          | 1.2         |
+| `minifyPath`                 | 4.9          | 2.0         |
+| `getPathBounds`              | 4.3          | 2.0         |
+| `getPathLength`              | 5.5          | 2.6         |
+| `getPointAtLength`           | 7.2          | 3.4         |
+| `measurePath`                | 7.4          | 3.5         |
+| `simplifyPath`               | 8.1          | 3.5         |
+| `shapeToPath`                | 9.2          | 3.6         |
 | **Layout**                   |              |             |
 | `getElementMatrix`           | 10.8         | 4.4         |
 | `getElementMatrices`         | 10.6         | 4.4         |
-| `getElementBounds`           | 30.6         | 11.8        |
-| `getElementBoundsMap`        | 30.3         | 11.7        |
-| `fitViewBox`                 | 33.8         | 13.0        |
+| `getElementBounds`           | 31.4         | 12.1        |
+| `getElementBoundsMap`        | 31.1         | 12.0        |
+| `fitViewBox`                 | 34.6         | 13.3        |
 | **References**               |              |             |
 | `findReferences`             | 3.9          | 1.9         |
 | `prefixClasses`              | 5.2          | 2.4         |
@@ -118,22 +118,22 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `multiplyMatrix`             | 0.2          | 0.2         |
 | `invertMatrix`               | 0.2          | 0.2         |
 | `transformPoint`             | 0.1          | 0.1         |
-| `transformPath`              | 5.6          | 2.5         |
+| `transformPath`              | 5.9          | 2.6         |
 | **Optimization passes**      |              |             |
 | `removeComments`             | 0.6          | 0.3         |
-| `minifyPaths`                | 6.4          | 2.6         |
+| `minifyPaths`                | 6.9          | 2.7         |
 | `minifyTransforms`           | 5.1          | 2.2         |
 | `getPathPrecision`           | 0.3          | 0.3         |
-| `roundPaths`                 | 17.4         | 6.8         |
-| `simplifyPaths`              | 18.1         | 7.2         |
-| `applyTransforms`            | 15.7         | 6.2         |
+| `roundPaths`                 | 17.9         | 7.0         |
+| `simplifyPaths`              | 18.6         | 7.4         |
+| `applyTransforms`            | 16.1         | 6.3         |
 | `removeMetadata`             | 0.6          | 0.3         |
 | `removeEditorData`           | 2.1          | 0.9         |
-| `removeUnusedIds`            | 3.7          | 1.8         |
+| `removeUnusedIds`            | 3.9          | 1.9         |
 | `removeUnusedNamespaces`     | 0.7          | 0.4         |
-| `removeInvisibleElements`    | 28.6         | 11.4        |
-| `removeRedundantAttributes`  | 13.5         | 5.2         |
-| `optimizeDocument`           | 65.5         | 24.0        |
+| `removeInvisibleElements`    | 29.6         | 11.8        |
+| `removeRedundantAttributes`  | 13.7         | 5.3         |
+| `optimizeDocument`           | 66.8         | 24.5        |
 | `removeFormattingWhitespace` | 1.4          | 0.7         |
 
 ## Optimization
