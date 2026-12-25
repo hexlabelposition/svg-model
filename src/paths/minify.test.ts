@@ -37,6 +37,7 @@ describe("minifyPath", () => {
       ["M1.5 -0.0002", "m1.5-2e-4"],
       ["M1.5e-7 0.5", "m1.5e-7 .5"],
       ["m1e21 0", "m1e21 0"],
+      ["m999999966950339200000 0", "m9.999999669503392e20 0"],
     ])("writes %s as %s", (input, output) => {
       expect(minify(input)).toBe(output);
     });

@@ -12,13 +12,20 @@ const pathElements: ReadonlySet<string> = new Set([
   "missing-glyph",
 ]);
 
-function minifyElement(element: SvgElement): void {
+/**
+ * Path data that `minifyPath` wrote, which it cannot make shorter. The passes
+ * that `optimizeDocument` runs in a row share it to skip that work.
+ */
+export type MinifiedPaths = Set<string>;
+
+function minifyElement(element: SvgElement, minified: MinifiedPaths): void {
   const { d } = element.attributes;
   if (d === undefined || !pathElements.has(element.name)) return;
+  if (minified.has(d)) return;
   const path = parsePath(d);
   if (path === undefined) return;
-  const minified = minifyPath(path);
-  if (minified.length < d.length) element.attributes.d = minified;
+  const written = minifyPath(path);
+  if (written.length < d.length) element.attributes.d = written;
 }
 
 /**
@@ -39,9 +46,17 @@ function minifyElement(element: SvgElement): void {
  * ```
  */
 export function minifyPaths(parent: SvgParent): void {
-  if (parent.type === "element") minifyElement(parent);
+  minifyOtherPaths(parent, new Set());
+}
+
+/** Does what `minifyPaths` does, but for the paths that are known to be short. */
+export function minifyOtherPaths(
+  parent: SvgParent,
+  minified: MinifiedPaths,
+): void {
+  if (parent.type === "element") minifyElement(parent, minified);
   walk(parent, (node) => {
-    if (node.type === "element") minifyElement(node);
+    if (node.type === "element") minifyElement(node, minified);
     return undefined;
   });
 }

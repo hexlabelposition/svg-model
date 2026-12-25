@@ -2,6 +2,7 @@ import type { SvgDocument } from "../ast";
 import { simplifyPath } from "../geometry";
 import { minifyPath } from "../paths";
 import { findDrawnPaths } from "./drawn";
+import type { MinifiedPaths } from "./paths";
 import { largestStretch, tolerance } from "./precision";
 import { inheritedValue, isAnimated, isNone } from "./tree";
 
@@ -41,6 +42,14 @@ const directed: readonly string[] = [
  *   element, as in `getRoot`.
  */
 export function simplifyPaths(document: SvgDocument): void {
+  simplifyDrawnPaths(document, new Set());
+}
+
+/** Does what `simplifyPaths` does, and adds the path data it writes to a set. */
+export function simplifyDrawnPaths(
+  document: SvgDocument,
+  minified: MinifiedPaths,
+): void {
   for (const found of findDrawnPaths(document, ["stroke", "marker"])) {
     const { element, chain, d, path, matrix, drawing } = found;
     if (
@@ -53,6 +62,7 @@ export function simplifyPaths(document: SvgDocument): void {
     const allowed = (tolerance * size) / largestStretch(matrix);
     if (!(allowed > 0 && Number.isFinite(allowed))) continue;
     const simplified = minifyPath(simplifyPath(path, allowed));
+    minified.add(simplified);
     if (simplified.length < d.length) element.attributes.d = simplified;
   }
 }

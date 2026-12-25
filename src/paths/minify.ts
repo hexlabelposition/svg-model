@@ -16,21 +16,27 @@ function formatNumber(value: unknown, name: string): Token {
   let plain = String(value);
   if (plain.startsWith("0.")) plain = plain.slice(1);
   else if (plain.startsWith("-0.")) plain = `-${plain.slice(2)}`;
+  // An exponent only saves the zeros at an end of a number, three or more.
+  // Above 1e15 the zeros of the text are not always those of the double.
+  const size = Math.abs(value);
+  if (size === 0 || (size >= 1e-3 && size < 1e15 && value % 1000 !== 0)) {
+    return { text: plain, flag: false, last: lastOf(plain) };
+  }
   // Without an argument, `toExponential` gives as many digits as needed to
   // tell the number apart, as `String` does.
   const exponential = value.toExponential().replace("+", "");
   return exponential.length < plain.length
-    ? { text: plain, exponential, flag: false }
-    : { text: plain, flag: false };
+    ? { text: plain, exponential, flag: false, last: lastOf(plain) }
+    : { text: plain, flag: false, last: lastOf(plain) };
 }
 
-function formatFlag(value: unknown, name: string): string {
+function formatFlag(value: unknown, name: string): Token {
   if (typeof value !== "boolean") {
     throw new TypeError(
       `A path arc flag must be a boolean, got ${name} = ${String(value)}`,
     );
   }
-  return value ? "1" : "0";
+  return { text: value ? "1" : "0", flag: true, last: "flag" };
 }
 
 /**
@@ -49,6 +55,8 @@ interface Token {
   text: string;
   exponential?: string;
   flag: boolean;
+  /** What the text ends with, for the token after it. */
+  last: Last;
 }
 
 /** One way to write a segment: its letter and its arguments. */
@@ -63,17 +71,16 @@ interface Form {
  * anything may follow it, but a flag cannot follow a number, which would
  * take it as a digit.
  */
-function joins(last: Last, token: Token): boolean {
+function joins(last: Last, token: Pick<Token, "text" | "flag">): boolean {
   if (last === "letter") return true;
   if (token.flag) return last === "flag";
   if (last === "flag" || token.text.startsWith("-")) return true;
   return last === "point" && token.text.startsWith(".");
 }
 
-const kindOf = (text: string, flag: boolean): Last => {
-  if (flag) return "flag";
-  return text.includes(".") && !text.includes("e") ? "point" : "number";
-};
+/** What a number written without an exponent ends with. */
+const lastOf = (text: string): Last =>
+  text.includes(".") && !text.includes("e") ? "point" : "number";
 
 /** The letter a segment may leave out after one written with `letter`. */
 const implicitAfter = (letter: string): string =>
@@ -93,7 +100,7 @@ function render(
   let end: Last = omit ? last : "letter";
   for (const token of tokens) {
     let written = joins(end, token) ? token.text : ` ${token.text}`;
-    let chosen = token.text;
+    let next = token.last;
     if (token.exponential !== undefined) {
       // The plain form may join where the exponent needs a space, as in
       // `1.5.0002` and `1.5 2e-4`.
@@ -103,11 +110,11 @@ function render(
         : ` ${exponential}`;
       if (other.length < written.length) {
         written = other;
-        chosen = exponential;
+        next = "number";
       }
     }
     text += written;
-    end = kindOf(chosen, token.flag);
+    end = next;
   }
   return { text, last: end };
 }
@@ -208,8 +215,8 @@ function formsOf(path: readonly SvgNormalizedPathSegment[]): Form[][] {
             formatNumber(segment.rx, "rx"),
             formatNumber(segment.ry, "ry"),
             formatNumber(segment.rotation, "rotation"),
-            { text: formatFlag(segment.largeArc, "largeArc"), flag: true },
-            { text: formatFlag(segment.sweep, "sweep"), flag: true },
+            formatFlag(segment.largeArc, "largeArc"),
+            formatFlag(segment.sweep, "sweep"),
           ],
         );
         break;
@@ -235,12 +242,18 @@ function formsOf(path: readonly SvgNormalizedPathSegment[]): Form[][] {
   return result;
 }
 
-/** The shortest text so far that ends in a given state. */
+/**
+ * The shortest text so far that ends in a given state: the letter the next
+ * segment may leave out, and what the text ends with.
+ */
 interface Step {
+  implicit: string;
+  last: Last;
   length: number;
+  /** What the last segment adds to the text. */
   text: string;
-  /** The key of the state this one follows, or `undefined` for the first. */
-  from: string | undefined;
+  /** The step before it, or `undefined` for the start. */
+  from: Step | undefined;
 }
 
 /**
@@ -273,49 +286,50 @@ interface Step {
 export function minifyPath(path: readonly SvgPathSegment[]): string {
   // The choice of one segment changes the next one only through the letter
   // it may leave out and what it ends with, so the shortest text for each
-  // pair of those, segment by segment, gives the shortest path.
-  const steps: Map<string, Step>[] = [];
-  let states = new Map<string, Step>([
-    ["|letter", { length: 0, text: "", from: undefined }],
-  ]);
+  // pair of those, segment by segment, gives the shortest path. There are only
+  // a few pairs at a time, so they are looked up one by one.
+  let states: Step[] = [
+    { implicit: "", last: "letter", length: 0, text: "", from: undefined },
+  ];
 
   for (const candidates of formsOf(normalizePath(path))) {
-    const next = new Map<string, Step>();
-    for (const [key, step] of states) {
-      const separator = key.indexOf("|");
-      const implicit = key.slice(0, separator);
-      const last = key.slice(separator + 1) as Last;
+    const next: Step[] = [];
+    // A form that starts with its letter is the same after any state.
+    const full = candidates.map((form) => render(form, "", "letter"));
+    for (const step of states) {
       // On a tie, the first form wins: the relative one, whose repeated
       // numbers compress better with gzip.
-      for (const form of candidates) {
-        const written = render(form, implicit, last);
-        const nextKey = `${implicitAfter(form.letter)}|${written.last}`;
-        const length = step.length + written.text.length;
-        const best = next.get(nextKey);
-        if (best === undefined || length < best.length) {
-          next.set(nextKey, { length, text: written.text, from: key });
+      for (const [index, form] of candidates.entries()) {
+        const { text, last } =
+          form.letter === step.implicit || full[index] === undefined
+            ? render(form, step.implicit, step.last)
+            : full[index];
+        const implicit = implicitAfter(form.letter);
+        const length = step.length + text.length;
+        const same = next.findIndex(
+          (other) => other.last === last && other.implicit === implicit,
+        );
+        const best = next[same];
+        if (best === undefined) {
+          next.push({ implicit, last, length, text, from: step });
+        } else if (length < best.length) {
+          next[same] = { implicit, last, length, text, from: step };
         }
       }
     }
-    steps.push(next);
     states = next;
   }
 
   // Follow the shortest final state back to the first segment.
-  let key: string | undefined;
-  let shortest = Infinity;
-  for (const [stateKey, step] of states) {
-    if (step.length < shortest) {
-      shortest = step.length;
-      key = stateKey;
+  let shortest: Step | undefined;
+  for (const step of states) {
+    if (shortest === undefined || step.length < shortest.length) {
+      shortest = step;
     }
   }
   const parts: string[] = [];
-  for (let index = steps.length - 1; index >= 0 && key !== undefined; index--) {
-    const step = steps[index]?.get(key);
-    if (step === undefined) break;
+  for (let step = shortest; step !== undefined; step = step.from) {
     parts.push(step.text);
-    key = step.from;
   }
   return parts.reverse().join("");
 }

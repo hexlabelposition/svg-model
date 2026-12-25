@@ -4,12 +4,39 @@
 const maxFixedPlaces = 100;
 
 /**
+ * Powers of ten a number is scaled with instead of being written as text,
+ * which is about ten times slower. They are exact, and so is any integer below
+ * `maxScaled`, so dividing one by the other gives the double closest to the
+ * decimal, as reading its text does.
+ */
+const powers = [1, 10, 100, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8] as const;
+
+/**
+ * Two different decimals of up to 15 digits are never the same double, so
+ * below this the places found by scaling are those of the shortest form.
+ */
+const maxScaled = 1e15;
+
+/**
+ * Below this, in units of the last place, the noise of two numbers and their
+ * sum is under a thousandth of a unit, so rounding the scaled sum cannot give
+ * another result than `toFixed`, which rounds the exact value of the double.
+ */
+const maxSummed = 1e12;
+
+/**
  * Returns the number of decimal places in the shortest form of a number, the
  * one `String(value)` writes: 2 for `0.25`, 7 for `1e-7` and 0 for an integer
  * or `1e+21`.
  */
 export function decimalPlaces(value: number): number {
   if (Number.isInteger(value)) return 0;
+  for (let places = 1; places < powers.length; places++) {
+    const power = powers[places] ?? 1;
+    const scaled = Math.round(value * power);
+    if (Math.abs(scaled) >= maxScaled) break;
+    if (scaled / power === value) return places;
+  }
   const text = String(value);
   const exponent = text.indexOf("e");
   const mantissa = exponent === -1 ? text : text.slice(0, exponent);
@@ -30,7 +57,14 @@ export function decimalPlaces(value: number): number {
 function roundToOperands(result: number, a: number, b: number): number {
   const places = Math.max(decimalPlaces(a), decimalPlaces(b));
   if (places === 0 || places > maxFixedPlaces) return result;
-  // `+ 0` turns `-0`, which `toFixed` gives for a tiny negative noise, into 0.
+  const power = powers[places];
+  if (
+    power !== undefined &&
+    Math.max(Math.abs(a), Math.abs(b)) * power < maxSummed
+  ) {
+    return Math.round(result * power) / power + 0;
+  }
+  // `+ 0` turns `-0`, which rounding gives for a tiny negative noise, into 0.
   return Number(result.toFixed(places)) + 0;
 }
 

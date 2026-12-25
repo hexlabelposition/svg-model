@@ -89,3 +89,53 @@ describe("against integer arithmetic", () => {
     );
   });
 });
+
+describe("scaling instead of text", () => {
+  /** The places as the text of the number has them. */
+  const placesOf = (value: number): number => {
+    const [mantissa = "", exponent = "0"] = String(value).split("e");
+    const fraction = mantissa.split(".")[1]?.length ?? 0;
+    return Math.max(0, fraction - Number(exponent));
+  };
+  const number = fc.oneof(
+    // Decimals, noise next to them, and any double.
+    fc
+      .tuple(fc.maxSafeInteger(), fc.integer({ min: 0, max: 25 }))
+      .map(([digits, places]) =>
+        Number(`${String(digits)}e-${String(places)}`),
+      ),
+    fc
+      .tuple(
+        fc.integer({ min: -1e6, max: 1e6 }),
+        fc.integer({ min: 0, max: 9 }),
+        fc.integer({ min: -3, max: 3 }),
+      )
+      .map(([digits, places, ulps]) => {
+        const value = Number(`${String(digits)}e-${String(places)}`);
+        return value + ulps * Number.EPSILON * Math.abs(value);
+      }),
+    fc.double({ noNaN: true, noDefaultInfinity: true }),
+  );
+
+  test("finds the places of the text", () => {
+    fc.assert(
+      fc.property(number, (value) => {
+        expect(decimalPlaces(value)).toBe(placesOf(value));
+      }),
+      { numRuns: 2000 },
+    );
+  });
+
+  test("adds as toFixed rounds", () => {
+    fc.assert(
+      fc.property(number, number, (a, b) => {
+        const places = Math.max(placesOf(a), placesOf(b));
+        const sum = a + b;
+        const expected =
+          places === 0 || places > 100 ? sum : Number(sum.toFixed(places)) + 0;
+        expect(addExact(a, b)).toBe(expected);
+      }),
+      { numRuns: 2000 },
+    );
+  });
+});

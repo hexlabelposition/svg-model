@@ -275,14 +275,15 @@ export function simplifyPath(
             : previous.type === "Z"
               ? [{ type: "M", x: current[0], y: current[1] }, previous]
               : [{ type: "M", x: before[0], y: before[1] }, previous];
-        let shortest = Number.POSITIVE_INFINITY;
-        for (const candidate of [
+        const candidates = [
           segment,
           toSmooth(current, segment, previous, tolerance),
           toQuadratic(current, segment, tolerance),
           toArc(current, segment, tolerance),
-        ]) {
-          if (candidate === undefined) continue;
+        ].filter((candidate) => candidate !== undefined);
+        let shortest = Number.POSITIVE_INFINITY;
+        // Alone, the segment stays as it is.
+        for (const candidate of candidates.length > 1 ? candidates : []) {
           const { length } = minifyPath([...lead, candidate]);
           if (length < shortest) {
             shortest = length;

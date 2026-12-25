@@ -7,6 +7,7 @@ import {
   type SvgPathSegment,
 } from "../paths";
 import { findDrawnPaths } from "./drawn";
+import type { MinifiedPaths } from "./paths";
 import { getPathPrecision, largestStretch, tolerance } from "./precision";
 
 /** How many more places than those of the drawing are tried for arcs. */
@@ -118,6 +119,14 @@ function roundArcs(
  *   element, as in `getRoot`.
  */
 export function roundPaths(document: SvgDocument): void {
+  roundDrawnPaths(document, new Set());
+}
+
+/** Does what `roundPaths` does, and adds the path data it writes to a set. */
+export function roundDrawnPaths(
+  document: SvgDocument,
+  minified: MinifiedPaths,
+): void {
   for (const { element, d, path, matrix, drawing } of findDrawnPaths(
     document,
   )) {
@@ -126,6 +135,7 @@ export function roundPaths(document: SvgDocument): void {
     const size = Math.max(Math.abs(drawing.width), Math.abs(drawing.height));
     const allowed = (tolerance * size) / largestStretch(matrix);
     const rounded = minifyPath(roundArcs(path, decimals, allowed) ?? path);
+    minified.add(rounded);
     if (rounded.length < d.length) element.attributes.d = rounded;
   }
 }

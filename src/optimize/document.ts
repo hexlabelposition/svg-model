@@ -5,10 +5,10 @@ import { applyTransforms } from "./apply";
 import { removeComments } from "./comments";
 import { removeInvisibleElements } from "./invisible";
 import { removeUnusedNamespaces } from "./namespaces";
-import { minifyPaths } from "./paths";
+import { minifyOtherPaths, type MinifiedPaths } from "./paths";
 import { removeRedundantAttributes } from "./redundant";
-import { roundPaths } from "./round";
-import { simplifyPaths } from "./simplify";
+import { roundDrawnPaths } from "./round";
+import { simplifyDrawnPaths } from "./simplify";
 import { minifyTransforms } from "./transforms";
 import { removeFormattingWhitespace } from "./whitespace";
 
@@ -55,10 +55,11 @@ export function optimizeDocument(document: SvgDocument): void {
   minifyColors(document);
   // Before rounding, which follows the transforms that are left.
   applyTransforms(document);
-  roundPaths(document);
-  simplifyPaths(document);
-  // The paths that could not be rounded.
-  minifyPaths(document);
+  // What these write is as short as it gets, so `minifyPaths` skips it.
+  const minified: MinifiedPaths = new Set();
+  roundDrawnPaths(document, minified);
+  simplifyDrawnPaths(document, minified);
+  minifyOtherPaths(document, minified);
   minifyTransforms(document);
   removeUnusedNamespaces(document);
   removeFormattingWhitespace(document);
