@@ -61,6 +61,7 @@ This document records the decisions behind svg-model and the rules that keep the
 | A53 | A text has bounds only when the page measures it: `measureText` gives its `getBBox()`; not for a text in a `<use>`, nor in `fitViewBox` ([Text measured by the page](MODULES.md#text-measured-by-the-page))                                             | Accepted |
 | A54 | Matrices and bounds read the CSS `transform`, `translate`, `rotate` and `scale` of a `style` attribute with absolute units; relative and 3D values and a `<style>` still give `undefined` ([CSS transforms](MODULES.md#css-transforms))                 | Accepted |
 | A55 | `transform-box: fill-box` in `style` is read, with the origin and percentages relative to the geometry of the element, at the price of larger matrix functions ([Fill boxes](MODULES.md#fill-boxes))                                                    | Accepted |
+| A56 | `parseLenient` reports its repairs to `onRepair`, with stable codes and positions, exactly for input that `parse` rejects ([Parsing and serialization](#parsing-and-serialization))                                                                     | Accepted |
 
 ## Data model
 
@@ -143,6 +144,7 @@ svg-model/
 │   ├── parse/              # parser: string → AST
 │   │   ├── parse.ts        #   parse
 │   │   ├── lenient.ts      #   parseLenient
+│   │   ├── repairs.ts      #   what parseLenient repaired
 │   │   ├── errors.ts       #   SvgParseError, SvgParseErrorCode
 │   │   ├── scanner.ts      #   cursor and low-level reading shared by the files below
 │   │   ├── markup.ts, entities.ts, doctype.ts, declaration.ts, namespaces.ts, limits.ts
@@ -349,7 +351,7 @@ So named exports stay the only API. Adding `s` later is a new export, not a brea
 - **Ranges.** `start` is the first character of the node and `end` the character after it, so `input.slice(start.offset, end.offset)` is the node as written. An element covers its start tag, content and end tag; text covers the text as written, before references are decoded. Siblings cover the input between them without gaps; the XML declaration is a field, not a node, and has no position.
 - **Off by default.** Without the option the tree has no `position` fields, and parsing is as fast as before: points are computed only when asked for, scanning the input once.
 - **Only the parsed source.** `stringify()` ignores positions, and no function updates them when the tree changes. `clone()` copies them.
-- **`parseLenient` takes no options.** Repaired markup has no source range of its own, such as an element closed by a later end tag. Positions there can come when a use needs them.
+- **`parseLenient` does not take it.** Repaired markup has no source range of its own, such as an element closed by a later end tag. Positions there can come when a use needs them.
 
 ### Lenient parsing (`parseLenient`)
 
@@ -366,7 +368,13 @@ So named exports stay the only API. Adding `s` later is a new export, not a brea
   - The root is the first element. Text other than whitespace, CDATA and elements outside it are dropped; comments, processing instructions and whitespace are kept. The XML declaration is read after leading whitespace; a malformed or later one is dropped. A doctype is read in any case; a malformed one, or one after the root, is dropped with its entities.
   - Characters not allowed in XML, lone surrogates included, become U+FFFD before parsing, so offsets in errors still point into the input. In a name, U+FFFD is a valid name character and stays in it.
 - **Not relaxed.** External entities are never loaded and all resource limits apply (A11). Declared entities are expanded as `parse` expands them, so an entity that contains markup or a malformed reference still throws. Input without any element throws `MISSING_ROOT`.
-- **Deferred.** A list of what was repaired, and extracting SVG from an HTML page. Both can be added later without breaking changes.
+- **Report of repairs** (A56). The option `onRepair` is called with an `SvgRepair` for each repair: a stable `code`, the `name` of the element, attribute, prefix or entity if there is one, and `line`, `column` and `offset` in the input, as in `SvgParseError`.
+  - Input that `parse` accepts has no repairs, and input that it rejects has at least one. Property tests check both on random markup and damaged files, and the corpus test the first.
+  - The calls come after parsing, in the order of the input, and not at all when `parseLenient` throws. So the result is complete, and lines are counted in one pass.
+  - One problem may have more than one repair: a tag cut off at the end is unterminated and its element unclosed. What is in a dropped element is not reported, only the element. An undeclared prefix is reported once, where it is used first.
+  - There is no message: a program shows its own, in the language of its user.
+  - The codes are listed at `SvgRepairCode`.
+- **Deferred.** Extracting SVG from an HTML page. It can be added later without breaking changes.
 
 ### Serialization (`stringify` module)
 

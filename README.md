@@ -114,6 +114,17 @@ stringify(parseLenient('<svg width=24><use xlink:href="#icon"></svg>'));
 // <svg width="24" xmlns:xlink="http://www.w3.org/1999/xlink"><use xlink:href="#icon"/></svg>
 ```
 
+`onRepair` reports what was changed, for example to show it on import:
+
+```ts
+import { parseLenient, type SvgRepair } from "svg-model";
+
+const repairs: SvgRepair[] = [];
+parseLenient("<svg><g></svg>", { onRepair: (repair) => repairs.push(repair) });
+repairs;
+// [{ code: "UNCLOSED_ELEMENT", name: "g", line: 1, column: 6, offset: 5 }]
+```
+
 Element and attribute names can be checked against SVG 1.1 and SVG 2, as types and at run time:
 
 ```ts

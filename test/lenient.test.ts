@@ -9,6 +9,7 @@ import {
   stringify,
   SvgParseError,
   type SvgParseErrorCode,
+  type SvgRepair,
 } from "../src";
 
 // The deepest nesting parse() allows
@@ -29,6 +30,39 @@ function expectError(input: string, code: SvgParseErrorCode): void {
   }
   expect(error).toBeInstanceOf(SvgParseError);
   expect((error as SvgParseError).code).toBe(code);
+}
+
+/** Returns what parseLenient() repairs. */
+function repairsOf(input: string): SvgRepair[] {
+  const repairs: SvgRepair[] = [];
+  parseLenient(input, { onRepair: (repair) => repairs.push(repair) });
+  return repairs;
+}
+
+/**
+ * Checks that repairs are reported exactly for what parse() rejects, in order.
+ */
+function expectReported(input: string): void {
+  let isWellFormed = true;
+  try {
+    parse(input);
+  } catch {
+    isWellFormed = false;
+  }
+  const repairs = repairsOf(input);
+  expect(repairs.length === 0, JSON.stringify(repairs)).toBe(isWellFormed);
+  const offsets = repairs.map(({ offset }) => offset);
+  expect(offsets).toEqual([...offsets].sort((a, b) => a - b));
+  for (const { line, column, offset } of repairs) {
+    const before = input.slice(0, offset).split(/\r\n|\r|\n/);
+    expect(offset).toBeLessThan(input.length);
+    // An offset between "\r" and "\n" belongs to the line before the break.
+    if (input[offset] === "\n" && input[offset - 1] === "\r") continue;
+    expect([line, column]).toEqual([
+      before.length,
+      (before.at(-1)?.length ?? 0) + 1,
+    ]);
+  }
 }
 
 /**
@@ -52,6 +86,7 @@ function expectRepaired(input: string): void {
     return;
   }
   const output = stringify(document);
+  expectReported(input);
   expect(parse(output)).toEqual(document);
   // Repairing the output changes nothing.
   expect(parseLenient(output)).toEqual(document);
@@ -227,6 +262,108 @@ describe("parseLenient", () => {
   });
 });
 
+describe("onRepair", () => {
+  const xlink = 'xmlns:x="urn:x"';
+
+  // Each repair as its code, offset and name.
+  test.each<[string, string[]]>([
+    ["<svg><g></svg>", ["UNCLOSED_ELEMENT 5 g"]],
+    [
+      "<a><b><c>",
+      ["UNCLOSED_ELEMENT 0 a", "UNCLOSED_ELEMENT 3 b", "UNCLOSED_ELEMENT 6 c"],
+    ],
+    ["<a></b></ ></a>", ["UNMATCHED_END_TAG 3 b", "UNMATCHED_END_TAG 7"]],
+    ['<a><b x:c="" x:d=""/><x:e/></a>', ["UNDECLARED_PREFIX 6 x"]],
+    ["<x:a/>", ["UNDECLARED_PREFIX 1 x"]],
+    ["<a>&nbsp;</a>", ["UNDEFINED_ENTITY 3 nbsp"]],
+    ['<a b="&nbsp;"/>', ["UNDEFINED_ENTITY 6 nbsp"]],
+    [
+      "<a>a & b &copy &#0; &#x;</a>",
+      [5, 9, 15, 20].map((at) => `INVALID_REFERENCE ${String(at)}`),
+    ],
+    ["<a>\u0000\uD800</a>", ["INVALID_CHARACTER 3", "INVALID_CHARACTER 4"]],
+    [
+      '<a b=1 c d="<" e="1"f="2"/>',
+      [
+        "INVALID_ATTRIBUTE 3 b",
+        "INVALID_ATTRIBUTE 7 c",
+        "INVALID_ATTRIBUTE 9 d",
+        "INVALID_ATTRIBUTE 20 f",
+      ],
+    ],
+    ['<a b="1><c/></a>', ["INVALID_ATTRIBUTE 3 b"]],
+    ['<a "" b="1" / />', ["INVALID_ATTRIBUTE 3", "INVALID_ATTRIBUTE 12"]],
+    [
+      '<a b="1" b="2" :c="3" xmlns:d=""/>',
+      [
+        "DROPPED_ATTRIBUTE 9 b",
+        "DROPPED_ATTRIBUTE 15 :c",
+        "DROPPED_ATTRIBUTE 22 xmlns:d",
+      ],
+    ],
+    [
+      `<a ${xlink} xmlns:y="urn:x" x:b="" y:b=""/>`,
+      ["DROPPED_ATTRIBUTE 42 y:b"],
+    ],
+    ["<a/><!-- b", ["UNTERMINATED_MARKUP 4"]],
+    ["<a/><?b c", ["UNTERMINATED_MARKUP 4"]],
+    ["<a><![CDATA[b", ["UNCLOSED_ELEMENT 0 a", "UNTERMINATED_MARKUP 3"]],
+    [
+      "<a><b c='1'",
+      [
+        "UNCLOSED_ELEMENT 0 a",
+        "UNTERMINATED_MARKUP 3 b",
+        "UNCLOSED_ELEMENT 3 b",
+      ],
+    ],
+    ["<a></a", ["UNTERMINATED_MARKUP 3 a"]],
+    [
+      "<a><!-- b -- c --><!--> --></a>",
+      ["INVALID_COMMENT 3", "INVALID_COMMENT 18"],
+    ],
+    ["<a>1 < 2 ]]> 3</a>", ["INVALID_TEXT 5", "INVALID_TEXT 9"]],
+    ["<!doctype a><a/>", ["INVALID_MARKUP 0"]],
+    [' <?xml version="1.0"?><a/>', ["INVALID_MARKUP 1"]],
+    ["<a><?b'c'?></a d>", ["INVALID_MARKUP 3", "INVALID_MARKUP 11 a"]],
+    [
+      "<!DOCTYPE><a><?b:c?><!d></a>",
+      ["DROPPED_MARKUP 0", "DROPPED_MARKUP 13", "DROPPED_MARKUP 20"],
+    ],
+    ['<?xml version="2"?><a/>', ["DROPPED_MARKUP 0"]],
+    ["b<a/><![CDATA[c]]>", ["DROPPED_CONTENT 0", "DROPPED_CONTENT 5"]],
+    // Nothing more about what is in a dropped element.
+    [
+      "<a/><b c=1 x:d><e>&f;</g></b><h/>",
+      ["DROPPED_CONTENT 4 b", "DROPPED_CONTENT 29 h"],
+    ],
+  ])("reports the repairs of %j", (input, expected) => {
+    expect(
+      repairsOf(input).map(({ code, offset, name }) =>
+        [code, offset, ...(name === undefined ? [] : [name])].join(" "),
+      ),
+    ).toEqual(expected);
+    expectReported(input);
+  });
+
+  test("gives lines and columns as SvgParseError", () => {
+    const input = "\uFEFF<svg>\r\n  <g>\n</svg>";
+    expect(repairsOf(input)).toEqual([
+      { code: "UNCLOSED_ELEMENT", name: "g", line: 2, column: 3, offset: 10 },
+    ]);
+  });
+
+  test("is not called when parsing throws", () => {
+    const input = '<!DOCTYPE s [<!ENTITY e SYSTEM "x">]><s><g>&f;&e;</s>';
+    expect(() =>
+      parseLenient(input, {
+        onRepair: () => {
+          throw new Error("called");
+        },
+      }),
+    ).toThrow(SvgParseError);
+  });
+});
+
 describe("parseLenient on any input", () => {
   // Markup pieces, so random strings form tags, references and comments often.
   const piece = fc.constantFrom(
@@ -325,6 +462,7 @@ test("repairs damaged editor files", async () => {
         return;
       }
       expect(parse(stringify(document))).toEqual(document);
+      expectReported(input);
     }),
     { numRuns: 300 },
   );

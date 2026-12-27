@@ -134,8 +134,11 @@ export {
   parse,
   parseLenient,
   SvgParseError,
+  type ParseLenientOptions,
   type ParseOptions,
   type SvgParseErrorCode,
+  type SvgRepair,
+  type SvgRepairCode,
 } from "./parse";
 export {
   minifyPath,

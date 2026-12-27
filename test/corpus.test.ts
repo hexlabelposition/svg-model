@@ -63,6 +63,7 @@ import {
   type SvgDocument,
   type SvgMatrix,
   type SvgPathSegment,
+  type SvgRepair,
 } from "../src";
 import { deviation } from "./deviation";
 import { checkPositions } from "./positions";
@@ -143,8 +144,14 @@ function check(input: string): string | undefined {
     const reparsed = parse(output);
     expect(reparsed).toEqual(document);
     if (stringify(reparsed) !== output) return "output is not stable";
-    // Well-formed input gives parseLenient() the same tree as parse().
-    expect(parseLenient(input)).toEqual(document);
+    // Well-formed input gives parseLenient() the same tree as parse()
+    // and has nothing to repair.
+    const repairs: SvgRepair[] = [];
+    const lenient = parseLenient(input, {
+      onRepair: (repair) => repairs.push(repair),
+    });
+    expect(lenient).toEqual(document);
+    if (repairs.length > 0) return "repairs are reported";
     // Positions cover the input as written (docs/ARCHITECTURE.md#parsing-and-serialization),
     // and stringify() ignores them.
     const positioned = parse(input, { positions: true });
