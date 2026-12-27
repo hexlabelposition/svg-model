@@ -127,20 +127,21 @@ The colors module finds, normalizes and replaces colors (v0.3). It works with co
 
 ### Where colors are read
 
-| Source                    | Example                       | Read and replaced                                       |
-| ------------------------- | ----------------------------- | ------------------------------------------------------- |
-| Presentation attribute    | `fill="#f00"`                 | Yes                                                     |
-| `style` attribute         | `style="fill: #f00"`          | Yes, every declaration, including overridden duplicates |
-| `<style>` element         | `.st0 { fill: #f00; }`        | Yes, in declaration values only, never in selectors     |
-| Paint server reference    | `fill="url(#g)"`              | The reference is reported, not followed                 |
-| Fallback after `url(…)`   | `fill="url(#g) #f00"`         | Yes, the fallback color                                 |
-| Gradient stops            | `<stop stop-color="#f00"/>`   | Yes, as an attribute of the `stop` element              |
-| Animation values          | `<animate to="#f00"/>`        | No, deferred                                            |
-| Other attributes and text | `<text>#f00</text>`, `data-*` | No                                                      |
+| Source                    | Example                                     | Read and replaced                                       |
+| ------------------------- | ------------------------------------------- | ------------------------------------------------------- |
+| Presentation attribute    | `fill="#f00"`                               | Yes                                                     |
+| `style` attribute         | `style="fill: #f00"`                        | Yes, every declaration, including overridden duplicates |
+| `<style>` element         | `.st0 { fill: #f00; }`                      | Yes, in declaration values only, never in selectors     |
+| Paint server reference    | `fill="url(#g)"`                            | The reference is reported, not followed                 |
+| Fallback after `url(…)`   | `fill="url(#g) #f00"`                       | Yes, the fallback color                                 |
+| Gradient stops            | `<stop stop-color="#f00"/>`                 | Yes, as an attribute of the `stop` element              |
+| Animation values          | `<animate attributeName="fill" to="#f00"/>` | Yes, in `from`, `to` and `values`                       |
+| Other attributes and text | `<text>#f00</text>`, `data-*`               | No                                                      |
 
 - **Color properties are a fixed list:** `color`, `fill`, `stroke`, `stop-color`, `flood-color` and `lighting-color`, the presentation attributes with the `color` or `paint` value type ([Spec data](#spec-data)) in both versions. A test checks the list against the spec data, so `colors` depends on `attributes` only and pulls no spec data into a bundle ([Module structure](ARCHITECTURE.md#module-structure), rule 2).
 - **By syntax (A21).** A color property is read on any element, and a value that does not parse as a color or paint is skipped, not reported as an error: `fill="freeze"` on `<animate>` is an animation attribute, not a paint, and is left alone.
 - **`style` attributes** are scanned with the same tokenizer as `parseStyle` ([Attributes module](ARCHITECTURE.md#attributes-module)). Replacing a color rewrites only the value of that declaration; `!important`, other declarations, comments and spacing stay as they are.
+- **Animations (A52).** On `<animate>`, `<animateColor>` and `<set>` whose `attributeName` is a color property, `from`, `to` and each of the `values` are read, so a replaced color does not come back when the animation runs. A use has the source `"animation"`, the animation as its element and the animated property. `by`, and every value with `additive="sum"`, is left alone: it is added to another color and is not one that shows.
 - **`<style>` elements** are common in editor exports: Illustrator writes `.st0{fill:#D1DAE5;}` and applies it with `class`. Their text is split into rules with the same tokenizer, and colors are read and replaced in declaration values only, inside at-rules such as `@media` too. A selector like `#fff` is an ID, not a color, and is never touched. CDATA sections and text nodes are rewritten in place, so a round trip keeps them (A6). A `<style>` element whose `type` is set and is not `text/css` is skipped.
 
 ### What is not resolved
@@ -168,10 +169,10 @@ extractColors(document);
 replaceColor(document, "red", "#00f"); // 2
 ```
 
-- **Uses, not distinct colors.** `extractColors` returns one `SvgColorUse` per place, in document order: `element`, `property`, `source` (`"attribute"`, `"style"` or `"stylesheet"`), `value` as written without `!important`, and `color` and `url` when the value has them. Distinct colors are `normalizeColor` and `stringifyColor` over the result; a helper for that would only wrap one line.
+- **Uses, not distinct colors.** `extractColors` returns one `SvgColorUse` per place, in document order: `element`, `property`, `source` (`"attribute"`, `"style"`, `"stylesheet"` or `"animation"`), `value` as written without `!important`, and `color` and `url` when the value has them. Distinct colors are `normalizeColor` and `stringifyColor` over the result; a helper for that would only wrap one line.
 - **Paints without a color are reported.** `none`, `context-fill`, `context-stroke` and `url(…)` without a fallback color are uses without `color`, so the result also tells which shapes are unpainted or use a paint server. `color`, `stop-color`, `flood-color` and `lighting-color` take a color only, so `none` there is skipped as invalid.
 - **Matching is by normalized color.** `replaceColor` compares `stringifyColor(normalizeColor(…))`, so `#f00`, `red`, `rgb(100% 0% 0%)` and `hsl(0 100% 50%)` match each other, but not `#f008`, which has another alpha. `from` and `to` are `SvgColor` values or strings; a string that does not parse as a color throws a `TypeError`, so `none` or a value with `;` can never be written. A string `to` is written as given, trimmed, an `SvgColor` with `stringifyColor`.
-- **Only the color is rewritten.** In an attribute, the whitespace around it stays; in a declaration, `!important`, other declarations, comments and spacing stay; after `url(…)`, only the fallback changes. A declaration value with a comment inside, such as `fill: red /* x */`, is not a color and is left alone.
+- **Only the color is rewritten.** In an attribute, the whitespace around it stays; in a declaration, `!important`, other declarations, comments and spacing stay; after `url(…)`, only the fallback changes; in the `values` of an animation, the other values and the spacing stay. A declaration value with a comment inside, such as `fill: red /* x */`, is not a color and is left alone.
 - **The count is returned.** `replaceColor` returns how many colors it replaced, which the caller cannot see otherwise (A17).
 - **`<style>` elements** are recognized by the unprefixed name `style`, as `getPresentationValue` ignores prefixed elements; color attributes are read on any element (A21). The text is split into rules by `scanStylesheet` in `shared`: at-rules that hold rules (`@media`, `@supports`, `@container`, `@layer`, `@scope`, `@starting-style`, `@document`, `@keyframes`, with or without a vendor prefix) are read recursively, the block of any other at-rule is read as declarations, and nested CSS rules inside a declaration block are skipped. Each text and CDATA child is read on its own, so a rule split by an XML comment is not read.
 - **Corpus.** For every fixture and icon, replacing each color the document has with one it does not have changes exactly the uses `extractColors` reports for it, nothing else moves, and the result still round-trips ([Tools](TOOLING.md#tools)).

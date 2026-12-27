@@ -155,6 +155,62 @@ describe("extractColors", () => {
     ]);
   });
 
+  test("reports the values of animations", () => {
+    const animate = element("animate", {
+      attributeName: "fill",
+      from: " red ",
+      to: "url(#g) #00F",
+      values: "red; #0F0 ;none;inherit;",
+    });
+    expect(summary(element("svg", {}, [animate]))).toEqual([
+      "animate animation fill: red",
+      "animate animation fill: url(#g) #00F",
+      "animate animation fill: red",
+      "animate animation fill: #0F0",
+      "animate animation fill: none",
+    ]);
+    expect(extractColors(animate)[0]).toEqual({
+      element: animate,
+      property: "fill",
+      source: "animation",
+      value: "red",
+      color: red,
+    });
+    expect(
+      summary(
+        element("svg", {}, [
+          element("set", { attributeName: " stop-color ", to: "red" }),
+          element("animateColor", { attributeName: "color", to: "red" }),
+        ]),
+      ),
+    ).toEqual([
+      "set animation stop-color: red",
+      "animateColor animation color: red",
+    ]);
+  });
+
+  test("skips animation values that are not a color that shows", () => {
+    const values = { from: "red", to: "red", values: "red;red" };
+    expect(
+      summary(
+        element("svg", {}, [
+          element("animate", { attributeName: "fill", by: "#100" }),
+          element("animate", {
+            attributeName: "fill",
+            additive: "sum",
+            ...values,
+          }),
+          element("animate", { attributeName: "id", ...values }),
+          element("animate", values),
+          element("animateTransform", { attributeName: "fill", ...values }),
+          element("path", { attributeName: "fill", ...values }),
+          // `none` is a paint, not a color.
+          element("set", { attributeName: "stop-color", to: "none" }),
+        ]),
+      ),
+    ).toEqual([]);
+  });
+
   test("skips values that are not a color or a paint", () => {
     expect(
       summary(

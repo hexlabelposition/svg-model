@@ -51,6 +51,26 @@ describe("replaceColor", () => {
     ]);
   });
 
+  test("replaces colors in the values of animations", () => {
+    const animate = element("animate", {
+      attributeName: "fill",
+      from: " red",
+      to: "url(#g) #F00",
+      by: "red",
+      values: "#f00; blue ;\n red;;url(#red) rgb(255 0 0)",
+      fill: "freeze",
+    });
+    expect(replaceColor(animate, "red", "black")).toBe(5);
+    expect(animate.attributes).toEqual({
+      attributeName: "fill",
+      from: " black",
+      to: "url(#g) black",
+      by: "red",
+      values: "black; blue ;\n black;;url(#red) black",
+      fill: "freeze",
+    });
+  });
+
   test("matches currentColor only to itself", () => {
     const path = element("path", { fill: "currentColor", stroke: "black" });
     expect(replaceColor(path, "black", "red")).toBe(1);

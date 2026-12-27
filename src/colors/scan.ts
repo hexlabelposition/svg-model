@@ -49,18 +49,23 @@ export const colorProperties: ReadonlyMap<string, boolean> = new Map([
 export interface SvgColorUse {
   /**
    * The element it is written on: the element with the attribute or the
-   * `style` attribute, or the `<style>` element whose rule sets it.
+   * `style` attribute, the `<style>` element whose rule sets it, or the
+   * animation element, such as `<animate>`.
    */
   element: SvgElement;
-  /** The property it is the value of. */
+  /** The property it is the value of, or that the animation changes. */
   property: SvgColorProperty;
   /**
    * `"attribute"` for a presentation attribute such as `fill="red"`,
    * `"style"` for a declaration in the `style` attribute, `"stylesheet"` for
-   * a declaration in a `<style>` element.
+   * a declaration in a `<style>` element, `"animation"` for `from`, `to` or
+   * one of the `values` of an animation element.
    */
-  source: "attribute" | "style" | "stylesheet";
-  /** The value as written, trimmed, without `!important`. */
+  source: "attribute" | "style" | "stylesheet" | "animation";
+  /**
+   * The value as written, trimmed, without `!important`; for the `values` of
+   * an animation, one of them.
+   */
   value: string;
   /**
    * The color: the value itself, or the fallback color after `url(…)`. Not
@@ -104,6 +109,7 @@ export function scanColors(parent: SvgParent, replace: Replace): void {
 
 function scanElement(element: SvgElement, replace: Replace): void {
   const { attributes } = element;
+  const animated = animatedProperty(element);
   for (const [name, text] of Object.entries(attributes)) {
     if (name === "style") {
       attributes.style = scanDeclarations(
@@ -113,23 +119,29 @@ function scanElement(element: SvgElement, replace: Replace): void {
         "style",
         replace,
       );
-      continue;
-    }
-    const paint = colorProperties.get(name);
-    if (paint === undefined) continue;
-    const found = readPaint(text, paint);
-    if (found === undefined) continue;
-    const { value, color, url, start, end } = found;
-    const replacement = replace({
-      element,
-      property: name as SvgColorProperty,
-      source: "attribute",
-      value,
-      ...(color !== undefined && { color }),
-      ...(url !== undefined && { url }),
-    });
-    if (replacement !== undefined && color !== undefined) {
-      attributes[name] = applyEdits(text, [{ start, end, text: replacement }]);
+    } else if (colorProperties.has(name)) {
+      const property = name as SvgColorProperty;
+      const edit = scanValue(text, 0, element, property, "attribute", replace);
+      if (edit !== undefined) attributes[name] = applyEdits(text, [edit]);
+    } else if (
+      animated !== undefined &&
+      (name === "from" || name === "to" || name === "values")
+    ) {
+      const edits: Edit[] = [];
+      let start = 0;
+      for (const value of name === "values" ? text.split(";") : [text]) {
+        const edit = scanValue(
+          value,
+          start,
+          element,
+          animated,
+          "animation",
+          replace,
+        );
+        if (edit !== undefined) edits.push(edit);
+        start += value.length + 1;
+      }
+      if (edits.length > 0) attributes[name] = applyEdits(text, edits);
     }
   }
 
@@ -147,6 +159,57 @@ function scanElement(element: SvgElement, replace: Replace): void {
   }
 }
 
+/** The elements that animate a color. */
+const colorAnimations: ReadonlySet<string> = new Set([
+  "animate",
+  "animateColor",
+  "set",
+]);
+
+/**
+ * Returns the color property an animation element sets, or `undefined` for
+ * another element or property. With `additive="sum"`, the values are added to
+ * the color below, so they are not the colors that show.
+ */
+function animatedProperty({
+  name,
+  attributes,
+}: SvgElement): SvgColorProperty | undefined {
+  if (!colorAnimations.has(name)) return undefined;
+  if (trim(attributes.additive ?? "") === "sum") return undefined;
+  const property = trim(attributes.attributeName ?? "");
+  return colorProperties.has(property)
+    ? (property as SvgColorProperty)
+    : undefined;
+}
+
+/**
+ * Visits the color or paint a text is, if it is one, and returns the edit that
+ * writes its replacement. `offset` is where the text starts in the whole one.
+ */
+function scanValue(
+  text: string,
+  offset: number,
+  element: SvgElement,
+  property: SvgColorProperty,
+  source: SvgColorUse["source"],
+  replace: Replace,
+): Edit | undefined {
+  const found = readPaint(text, colorProperties.get(property) === true);
+  if (found === undefined) return undefined;
+  const { value, color, url, start, end } = found;
+  const replacement = replace({
+    element,
+    property,
+    source,
+    value,
+    ...(color !== undefined && { color }),
+    ...(url !== undefined && { url }),
+  });
+  if (replacement === undefined || color === undefined) return undefined;
+  return { start: offset + start, end: offset + end, text: replacement };
+}
+
 /**
  * Visits the colors in the given declarations of a `style` attribute or a
  * style sheet and returns the text with the replacements written.
@@ -159,28 +222,18 @@ function scanDeclarations(
   replace: Replace,
 ): string {
   const edits: Edit[] = [];
-  for (const declaration of declarations) {
-    const paint = colorProperties.get(declaration.name);
-    if (paint === undefined) continue;
-    // Without `!important`, the value still starts at `valueStart`.
-    const found = readPaint(splitImportant(declaration.value).value, paint);
-    if (found === undefined) continue;
-    const { value, color, url, start, end } = found;
-    const replacement = replace({
+  for (const { name, value, valueStart } of declarations) {
+    if (!colorProperties.has(name)) continue;
+    const edit = scanValue(
+      // Without `!important`, the value still starts at `valueStart`.
+      splitImportant(value).value,
+      valueStart,
       element,
-      property: declaration.name as SvgColorProperty,
+      name as SvgColorProperty,
       source,
-      value,
-      ...(color !== undefined && { color }),
-      ...(url !== undefined && { url }),
-    });
-    if (replacement !== undefined && color !== undefined) {
-      edits.push({
-        start: declaration.valueStart + start,
-        end: declaration.valueStart + end,
-        text: replacement,
-      });
-    }
+      replace,
+    );
+    if (edit !== undefined) edits.push(edit);
   }
   return applyEdits(text, edits);
 }

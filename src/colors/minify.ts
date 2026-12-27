@@ -80,7 +80,8 @@ const colorText = (value: string, url: string | undefined): string =>
  *
  * Colors are rewritten where `extractColors` finds them
  * (docs/MODULES.md#colors): presentation attributes, `style` attributes and the
- * declarations of `<style>` elements, and the fallback color after `url(…)`.
+ * declarations of `<style>` elements, the values of animations, and the
+ * fallback color after `url(…)`.
  * Only the color changes; `!important`, other declarations, comments and
  * spacing stay as they are. Every color draws as it did, so the pass is safe in
  * the sense of docs/OPTIMIZE.md.

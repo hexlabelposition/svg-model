@@ -9,7 +9,9 @@ import { scanColors, type SvgColorUse } from "./scan";
  * attributes (`fill`, `stroke`, `stop-color`, `flood-color`,
  * `lighting-color`, `color`) of any element, in the same properties in
  * `style` attributes, overridden duplicates included, and in the declarations
- * of `<style>` elements, inside at-rules such as `@media` too. Selectors are
+ * of `<style>` elements, inside at-rules such as `@media` too, and in the
+ * `from`, `to` and `values` of `<animate>`, `<animateColor>` and `<set>` on
+ * one of these properties, unless they are added to another color. Selectors are
  * not matched, so a color in a `<style>` rule is reported once, at the
  * `<style>` element; inheritance is not resolved, and `url(#…)` is reported
  * but not followed. A `<style>` element is read only if its `type` is

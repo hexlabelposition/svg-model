@@ -82,10 +82,10 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `parseColor`                 | 6.9          | 3.0         |
 | `stringifyColor`             | 4.4          | 2.0         |
 | `normalizeColor`             | 5.6          | 2.6         |
-| `extractColors`              | 12.5         | 4.8         |
-| `replaceColor`               | 16.8         | 6.5         |
+| `extractColors`              | 12.7         | 5.0         |
+| `replaceColor`               | 17.0         | 6.7         |
 | `minifyColor`                | 7.5          | 3.3         |
-| `minifyColors`               | 17.0         | 6.6         |
+| `minifyColors`               | 17.3         | 6.7         |
 | **Paths and geometry**       |              |             |
 | `parsePath`                  | 1.5          | 0.7         |
 | `stringifyPath`              | 1.0          | 0.5         |
@@ -136,7 +136,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `removeUnusedNamespaces`     | 0.7          | 0.4         |
 | `removeInvisibleElements`    | 29.6         | 11.8        |
 | `removeRedundantAttributes`  | 13.7         | 5.3         |
-| `optimizeDocument`           | 69.7         | 25.6        |
+| `optimizeDocument`           | 70.0         | 25.8        |
 | `removeFormattingWhitespace` | 1.4          | 0.7         |
 
 ## Optimization

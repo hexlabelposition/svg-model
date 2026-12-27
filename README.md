@@ -125,7 +125,7 @@ isSvgAttributeName("rect", "enable-background", "2"); // false: SVG 1.1 only
 const name: SvgAttributeName<"rect", "2"> = "paint-order";
 ```
 
-Colors are found and replaced where they are written: in attributes, `style` attributes and `<style>` sheets. Colors that look the same match, whatever notation they are written in:
+Colors are found and replaced where they are written: in attributes, `style` attributes, `<style>` sheets and animations. Colors that look the same match, whatever notation they are written in:
 
 ```ts
 import {

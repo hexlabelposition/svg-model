@@ -46,7 +46,8 @@ function formatGiven(color: string): string {
  *
  * The new color is written as given, trimmed, or with `stringifyColor` if it is
  * an `SvgColor`. A rule in a `<style>` element is changed in place, so every
- * element it applies to is recolored, and so is every shape that uses a
+ * element it applies to is recolored, the values of an animation change too,
+ * and so is every shape that uses a
  * gradient whose stop colors are replaced.
  *
  * @example

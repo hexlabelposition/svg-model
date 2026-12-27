@@ -101,6 +101,20 @@ describe("minifyColors", () => {
     );
   });
 
+  test("rewrites the values of animations", () => {
+    const animate = element("animate", {
+      attributeName: "fill",
+      values: "#FF0000; url(#g) #000000 ;#123;none",
+      to: "#FFFFFF",
+    });
+    minifyColors(animate);
+    expect(animate.attributes).toEqual({
+      attributeName: "fill",
+      values: "red; url(#g) #000 ;#123;none",
+      to: "#fff",
+    });
+  });
+
   test("leaves colors that are already as short", () => {
     const path = element("path", {
       fill: "red",
