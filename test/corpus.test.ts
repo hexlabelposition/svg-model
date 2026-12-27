@@ -34,6 +34,7 @@ import {
   parse,
   parseLenient,
   parsePath,
+  pathToCubics,
   reversePath,
   parseTransform,
   removeComments,
@@ -78,7 +79,7 @@ import { checkPositions } from "./positions";
 // segment, and its length lies between the polyline through the end points and
 // the control polygons; the point halfway along it is inside the bounds,
 // and measurePath gives the same length and point. Reversed, it has the same
-// length and bounds. Drawn through a matrix that rotates, skews and scales
+// length and bounds, and as cubic curves, the same to within 0.1%. Drawn through a matrix that rotates, skews and scales
 // (docs/MODULES.md#transforms), it has finite numbers and the mapped end
 // points, the bounds check holds for it, and the inverse matrix gives the end
 // points back. Its minified form (docs/OPTIMIZE.md) reads back as the same
@@ -309,21 +310,45 @@ function checkLength(path: SvgPathSegment[]): string | undefined {
  * same length and bounds as the path.
  */
 function checkReversed(path: SvgPathSegment[]): string | undefined {
-  const reversed = reversePath(path);
-  const length = getPathLength(path);
-  const slack = 1e-9 * Math.max(1, length);
-  if (Math.abs(getPathLength(reversed) - length) > slack) {
-    return "reversed path has another length";
+  const failure = compareSize(path, reversePath(path), 1e-9);
+  return failure && `reversed path has ${failure}`;
+}
+
+/**
+ * Returns what is wrong with the path as cubic curves, or `undefined` if it
+ * has only `M`, `C` and `Z`, and the length and bounds of the path to within
+ * 0.1%.
+ */
+function checkCubics(path: SvgPathSegment[]): string | undefined {
+  const cubics = pathToCubics(path);
+  if (!cubics.every(({ type }) => ["M", "C", "Z"].includes(type))) {
+    return "path as curves has other commands";
   }
+  const failure = compareSize(path, cubics, 1e-3);
+  return failure && `path as curves has ${failure}`;
+}
+
+/**
+ * Returns what differs between the length and bounds of two paths by more
+ * than a share of the length, or `undefined`.
+ */
+function compareSize(
+  path: SvgPathSegment[],
+  other: SvgPathSegment[],
+  share: number,
+): string | undefined {
+  const length = getPathLength(path);
+  const slack = share * length + 1e-9;
+  if (Math.abs(getPathLength(other) - length) > slack) return "another length";
   const from = getPathBounds(path);
-  const to = getPathBounds(reversed);
+  const to = getPathBounds(other);
   if (from === undefined || to === undefined) {
-    return from === to ? undefined : "reversed path has other bounds";
+    return from === to ? undefined : "other bounds";
   }
   const same = (["x", "y", "width", "height"] as const).every(
     (key) => Math.abs(from[key] - to[key]) <= slack,
   );
-  return same ? undefined : "reversed path has other bounds";
+  return same ? undefined : "other bounds";
 }
 
 /**
@@ -424,6 +449,7 @@ function checkPaths(input: string): string | undefined {
         checkBounds(path) ??
         checkLength(path) ??
         checkReversed(path) ??
+        checkCubics(path) ??
         checkTransformed(path);
       if (failure !== undefined) return `${failure}: ${d.slice(0, 40)}`;
       const normalized = stringifyPath(normalizePath(path));

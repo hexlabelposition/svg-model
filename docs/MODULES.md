@@ -341,6 +341,23 @@ getPointAtLength(15); // { x: 10, y: 5, angle: 90 }
 - **A snapshot.** The measure keeps its own copy of the segments and does not follow later changes of the path; measure a changed path again. There is no hidden cache by path object, which would go stale when the path is changed in place.
 - **An empty path** has the length 0, and its points are `undefined`.
 
+### Converting to cubic curves
+
+`pathToCubics(path)` returns `SvgCubicPathSegment[]`, only absolute `M` and `C`, and `Z` (A50), for morphing one path into another, or for a canvas or a font:
+
+```ts
+stringifyPath(pathToCubics(parsePath("M0 0 h3 q3 0 3 3 z")!));
+// "M0 0 C1 0 2 0 3 0 C5 0 6 1 6 3 Z"
+```
+
+- **Lines** become curves with control points at thirds, so the curve moves along the line at a constant speed.
+- **Quadratic curves** are raised to cubic ones, which draw the same points at the same parameters, up to the rounding of doubles.
+- **Arcs are approximated.** A cubic curve cannot draw an ellipse. An arc is divided into equal parts of a quarter turn or less, and the curve of each touches it at both ends and in the middle. The largest distance is 0.027% of the radius, for a full quarter: 0.003 units for a radius of 10. There is no option for it (A15). An arc with a zero radius is a line, and one that ends where it starts is left out, as SVG does not draw it.
+- **`Z` stays.** The path stays closed, with a join there, and the line that `Z` draws has no curve of its own.
+- **Morphing** also needs the same number of curves in both paths and matching starting points. `pathToCubics` does not add curves for that.
+- **Numbers** are not rounded (A23); call `roundPath` on the result. The end points of the segments stay as `normalizePath` gives them.
+- **Tests.** Property tests compare quadratic curves at the same parameter, and check on random arcs that every curve stays within 0.03% of the radius and has its middle on the arc. In the corpus, the length and bounds of every converted path are within 0.1% of its own.
+
 ## Transforms
 
 The transforms module reads, writes and composes the values of `transform`, `gradientTransform` and `patternTransform` (v0.6). Like the paths module, it works on strings and plain objects, not on elements ([Module structure](ARCHITECTURE.md#module-structure), rule 3): `parseTransform(el.attributes.transform)`. This section records the matrix model and the grammar (A26), and how path data, arcs included, is transformed (A27).

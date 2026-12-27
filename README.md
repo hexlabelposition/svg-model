@@ -208,6 +208,15 @@ measure.length; // 20
 measure.getPointAtLength(5); // { x: 5, y: 0, angle: 0 }
 ```
 
+`pathToCubics` draws a path with cubic curves only, for morphing, a canvas or a font. Arcs are approximated to within 0.03% of the radius:
+
+```ts
+import { parsePath, pathToCubics, stringifyPath } from "svg-model";
+
+stringifyPath(pathToCubics(parsePath("M0 0 h3 q3 0 3 3 z")!));
+// "M0 0 C1 0 2 0 3 0 C5 0 6 1 6 3 Z"
+```
+
 Shapes convert to the path that draws them, so they can be measured and transformed too:
 
 ```ts

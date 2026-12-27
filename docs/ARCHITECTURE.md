@@ -55,6 +55,7 @@ This document records the decisions behind svg-model and the rules that keep the
 | A47 | `createSprite(icons)` makes a new document with a `<symbol>` for each icon, with its names prefixed, and throws for an icon that would change others ([Sprites](MODULES.md#sprites))                                                                    | Accepted |
 | A48 | `splitPath(path)` gives each subpath as a normalized path with its own `M`, also after a `Z` that no moveto follows, and leaves nothing out ([Splitting into subpaths](MODULES.md#splitting-into-subpaths))                                             | Accepted |
 | A49 | `reversePath(path)` draws the whole path from its end to its start, subpaths in the opposite order; a closed subpath stays closed and keeps its start ([Reversing](MODULES.md#reversing))                                                               | Accepted |
+| A50 | `pathToCubics(path)` gives only `M`, `C` and `Z`, lines as curves too; an arc becomes a curve for each quarter turn, at most 0.03% of the radius off, without an option ([Converting to cubic curves](MODULES.md#converting-to-cubic-curves))           | Accepted |
 
 ## Data model
 
@@ -188,6 +189,7 @@ svg-model/
 │   │   ├── point.ts        #   getPointAtLength, SvgPathPoint
 │   │   ├── measure.ts      #   measurePath, SvgPathMeasure
 │   │   ├── transform.ts    #   transformPath
+│   │   ├── cubics.ts       #   pathToCubics, SvgCubicPathSegment
 │   │   ├── simplify.ts     #   simplifyPath
 │   │   ├── stroke.ts       #   the edges of a stroke
 │   │   ├── arc.ts          #   arcs in center parameterization

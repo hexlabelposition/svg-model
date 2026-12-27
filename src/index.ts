@@ -91,9 +91,11 @@ export {
   getPathLength,
   getPointAtLength,
   measurePath,
+  pathToCubics,
   simplifyPath,
   transformPath,
   type SvgBounds,
+  type SvgCubicPathSegment,
   type SvgPathMeasure,
   type SvgPathPoint,
 } from "./geometry";

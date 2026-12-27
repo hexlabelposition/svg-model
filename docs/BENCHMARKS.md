@@ -20,7 +20,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 
 - **Spec data** is the largest part: `isSvgElementName`, `isSvgAttributeName` and `getPresentationValue` carry the generated element and attribute objects, with the value types that the typed reads need ([Spec data](MODULES.md#spec-data)). Splitting names from value types is possible later without an API change.
 - **Colors** are mostly the named color table, which `parseColor` reads and `stringifyColor` checks names against.
-- **Path functions** that measure or rewrite path data, `getPathBounds`, `getPathLength`, `getPointAtLength`, `measurePath`, `minifyPath`, `reversePath`, `splitPath` and `transformPath`, include `normalizePath`, and `transformPath` also `getTransformMatrix`. `roundPaths` adds the path and transform functions, `parseStyle` and the reads of `viewBox` and lengths it uses, and `applyTransforms` mostly `transformPath` and `minifyPath`.
+- **Path functions** that measure or rewrite path data, `getPathBounds`, `getPathLength`, `getPointAtLength`, `measurePath`, `minifyPath`, `pathToCubics`, `reversePath`, `splitPath` and `transformPath`, include `normalizePath`, and `transformPath` also `getTransformMatrix`. `roundPaths` adds the path and transform functions, `parseStyle` and the reads of `viewBox` and lengths it uses, and `applyTransforms` mostly `transformPath` and `minifyPath`.
 
 | Export                       | Minified, kB | Gzipped, kB |
 | ---------------------------- | ------------ | ----------- |
@@ -98,6 +98,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `getPathLength`              | 5.5          | 2.6         |
 | `getPointAtLength`           | 7.2          | 3.4         |
 | `measurePath`                | 7.4          | 3.5         |
+| `pathToCubics`               | 3.6          | 1.6         |
 | `simplifyPath`               | 8.1          | 3.5         |
 | `shapeToPath`                | 9.2          | 3.6         |
 | **Layout**                   |              |             |
