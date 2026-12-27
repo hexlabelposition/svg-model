@@ -134,6 +134,7 @@ export {
   minifyPath,
   normalizePath,
   parsePath,
+  reversePath,
   roundPath,
   splitPath,
   stringifyPath,

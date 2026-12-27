@@ -1,6 +1,7 @@
 export { minifyPath } from "./minify";
 export { normalizePath } from "./normalize";
 export { parsePath } from "./parse";
+export { reversePath } from "./reverse";
 export { roundPath } from "./round";
 export { splitPath } from "./split";
 export { stringifyPath } from "./stringify";

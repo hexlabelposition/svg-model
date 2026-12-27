@@ -34,6 +34,7 @@ import {
   parse,
   parseLenient,
   parsePath,
+  reversePath,
   parseTransform,
   removeComments,
   removeFormattingWhitespace,
@@ -76,7 +77,8 @@ import { checkPositions } from "./positions";
 // (docs/MODULES.md#geometry) are finite and contain the end point of every
 // segment, and its length lies between the polyline through the end points and
 // the control polygons; the point halfway along it is inside the bounds,
-// and measurePath gives the same length and point. Drawn through a matrix that rotates, skews and scales
+// and measurePath gives the same length and point. Reversed, it has the same
+// length and bounds. Drawn through a matrix that rotates, skews and scales
 // (docs/MODULES.md#transforms), it has finite numbers and the mapped end
 // points, the bounds check holds for it, and the inverse matrix gives the end
 // points back. Its minified form (docs/OPTIMIZE.md) reads back as the same
@@ -303,6 +305,28 @@ function checkLength(path: SvgPathSegment[]): string | undefined {
 }
 
 /**
+ * Returns what is wrong with the reversed path, or `undefined` if it has the
+ * same length and bounds as the path.
+ */
+function checkReversed(path: SvgPathSegment[]): string | undefined {
+  const reversed = reversePath(path);
+  const length = getPathLength(path);
+  const slack = 1e-9 * Math.max(1, length);
+  if (Math.abs(getPathLength(reversed) - length) > slack) {
+    return "reversed path has another length";
+  }
+  const from = getPathBounds(path);
+  const to = getPathBounds(reversed);
+  if (from === undefined || to === undefined) {
+    return from === to ? undefined : "reversed path has other bounds";
+  }
+  const same = (["x", "y", "width", "height"] as const).every(
+    (key) => Math.abs(from[key] - to[key]) <= slack,
+  );
+  return same ? undefined : "reversed path has other bounds";
+}
+
+/**
  * A matrix that is not a similarity, so arcs go through the general case.
  */
 const skew: SvgMatrix = { a: 1.5, b: 0.5, c: -0.25, d: 1, e: 3, f: -7 };
@@ -378,7 +402,7 @@ function checkMinified(path: SvgPathSegment[]): string | undefined {
  * Returns a description of the first failed paths check, or `undefined` when
  * every `d` attribute parses, round-trips through stringifyPath and is
  * written the same way again, and so does its normalized form, its bounds
- * contain every end point, and it is drawn through a matrix as
+ * contain every end point, reversing it keeps its length and bounds, and it is drawn through a matrix as
  * checkTransformed expects.
  */
 function checkPaths(input: string): string | undefined {
@@ -397,7 +421,10 @@ function checkPaths(input: string): string | undefined {
       // Numbers are written without loss, so comparing the text is
       // comparing the segments, and much faster.
       const failure =
-        checkBounds(path) ?? checkLength(path) ?? checkTransformed(path);
+        checkBounds(path) ??
+        checkLength(path) ??
+        checkReversed(path) ??
+        checkTransformed(path);
       if (failure !== undefined) return `${failure}: ${d.slice(0, 40)}`;
       const normalized = stringifyPath(normalizePath(path));
       const again = normalizePath(parsePath(normalized) ?? []);

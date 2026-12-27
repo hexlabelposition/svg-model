@@ -39,6 +39,7 @@ const path = svg.shapeToPath(rect);
 same(svg.stringifyPath(path), "M0 0 L10 0 L10 6 L0 6 Z");
 same(svg.getPathBounds(path), { x: 0, y: 0, width: 10, height: 6 });
 same(svg.getPathLength(path), 32);
+same(svg.stringifyPath(svg.reversePath(path)), "M0 0 L0 6 L10 6 L10 0 Z");
 same(svg.splitPath([...path, ...path]).length, 2);
 same(svg.measurePath(path).getPointAtLength(13), { x: 10, y: 3, angle: 90 });
 const matrix = svg.getTransformMatrix(svg.parseTransform("translate(1 2)"));

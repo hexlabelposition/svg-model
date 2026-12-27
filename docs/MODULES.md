@@ -254,6 +254,22 @@ splitPath(parsePath("M0 0 h4 v4 z m1 1 h2")!).map(stringifyPath);
 - **Holes.** Fill rules apply to a whole path: in an element of its own, a subpath that was a hole is filled in. `splitPath` does not group outlines with their holes.
 - **Tests.** Property tests check on random paths that each subpath has one `M`, first, and at most one `Z`, last, and that joined they are the normalized path with only the movetos after `Z` added.
 
+### Reversing
+
+`reversePath(path)` returns a normalized path that draws the same line from its end to its start (A49), for the direction of a dash animation, of text on a path or of a hole:
+
+```ts
+stringifyPath(reversePath(parsePath("M0 0 h4 q2 0 2 2")!)); // "M6 2 Q6 0 4 0 L0 0"
+stringifyPath(reversePath(parsePath("M0 0 h4 v4 z")!)); // "M0 0 L4 4 L4 0 Z"
+```
+
+- **The whole path.** Subpaths come in the opposite order, so the point at a distance from the start is the one that was at that distance from the end. `splitPath(path).flatMap(reversePath)` reverses each subpath and keeps their order.
+- **Closed subpaths** keep `Z` and the point they start at. The line that `Z` drew comes first, and the new `Z` draws the first line. When the first segment is a curve, it is written before a `Z` that draws nothing. A line to the start written before `Z` stays one.
+- **Exact.** Points are swapped, not computed. An arc keeps its radii, rotation and `largeArc`, and changes `sweep`.
+- **Fill.** Reversing a whole path does not change its fill. Reversing some of its subpaths can under `fill-rule="nonzero"`, where the direction of a subpath decides whether it is a hole.
+- **Markers.** `marker-start` and `marker-end` change places on an open path, and markers with `orient="auto"` turn around.
+- **Tests.** Property tests check on random paths that a path reversed twice is the path again, with the movetos of `splitPath`, and that points at the same distance from opposite ends are the same. In the corpus, every reversed path has the same length and bounds.
+
 ## Geometry
 
 The geometry module measures path data (v0.5). It works on path segments, not on elements ([Module structure](ARCHITECTURE.md#module-structure), rule 3): `getPathBounds(parsePath(d)!)`. This section records how bounds are measured (A24) and how length is measured (A25).
