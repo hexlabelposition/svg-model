@@ -13,8 +13,8 @@ import { minifyTransforms } from "./transforms";
 import { removeFormattingWhitespace } from "./whitespace";
 
 /**
- * Makes a document smaller with every pass that draws the same picture, in
- * this order: `removeComments`, `removeInvisibleElements`,
+ * The safe preset: makes a document smaller with every pass that draws the
+ * same picture, in this order: `removeComments`, `removeInvisibleElements`,
  * `removeRedundantAttributes`, `minifyColors`, `applyTransforms`,
  * `roundPaths`, `simplifyPaths`, `minifyPaths`, `minifyTransforms`,
  * `removeUnusedNamespaces` and `removeFormattingWhitespace`.
