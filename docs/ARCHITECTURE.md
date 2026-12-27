@@ -53,6 +53,7 @@ This document records the decisions behind svg-model and the rules that keep the
 | A45 | `prefixClasses(parent, prefix)` renames the classes that a `<style>` selects and `@keyframes` in place, under the same all or nothing rule as `prefixIds`; classes no `<style>` selects stay for the page ([References](MODULES.md#references))         | Accepted |
 | A46 | `findReferences(parent, id)` lists the elements and attributes that refer to an id, and `complete: false` when some may be missing, instead of no result ([References](MODULES.md#references))                                                          | Accepted |
 | A47 | `createSprite(icons)` makes a new document with a `<symbol>` for each icon, with its names prefixed, and throws for an icon that would change others ([Sprites](MODULES.md#sprites))                                                                    | Accepted |
+| A48 | `splitPath(path)` gives each subpath as a normalized path with its own `M`, also after a `Z` that no moveto follows, and leaves nothing out ([Splitting into subpaths](MODULES.md#splitting-into-subpaths))                                             | Accepted |
 
 ## Data model
 
@@ -167,6 +168,7 @@ svg-model/
 │   │   ├── parse.ts        #   parsePath
 │   │   ├── stringify.ts    #   stringifyPath
 │   │   ├── normalize.ts    #   normalizePath
+│   │   ├── split.ts        #   splitPath
 │   │   ├── round.ts        #   roundPath
 │   │   ├── minify.ts       #   minifyPath
 │   │   └── index.ts

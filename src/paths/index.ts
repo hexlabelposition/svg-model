@@ -2,6 +2,7 @@ export { minifyPath } from "./minify";
 export { normalizePath } from "./normalize";
 export { parsePath } from "./parse";
 export { roundPath } from "./round";
+export { splitPath } from "./split";
 export { stringifyPath } from "./stringify";
 export type {
   SvgArcTo,

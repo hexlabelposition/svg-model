@@ -171,6 +171,15 @@ stringifyPath(normalizePath(parsePath("M0.1 0 l0.2 0 h0.4")!)); // "M0.1 0 L0.3 
 parsePath("M10 20 L"); // undefined: invalid path data
 ```
 
+`splitPath` gives each subpath as a path of its own:
+
+```ts
+import { parsePath, splitPath, stringifyPath } from "svg-model";
+
+splitPath(parsePath("M0 0 h4 v4 z m1 1 h2")!).map(stringifyPath);
+// ["M0 0 L4 0 L4 4 Z", "M1 1 L3 1"]
+```
+
 Paths are measured exactly, curves and arcs included, as `getBBox()` and `getTotalLength()` measure them in browsers:
 
 ```ts

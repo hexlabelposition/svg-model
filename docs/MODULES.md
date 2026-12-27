@@ -239,6 +239,21 @@ stringifyPath(normalizePath(parsePath("M10 20 h5 v5 s5 5 10 0 t10 0 z")!));
 - **Idempotent and new.** A normalized path normalizes to itself, and the result is a new array of new segments. The first segment must be `M` or `m` and every type known, or a `TypeError` is thrown, as in `stringifyPath`. Every path in the corpus normalizes, and the result reads back from `stringifyPath` unchanged.
 - **Values only, for now.** `normalizePath` works on segments ([Module structure](ARCHITECTURE.md#module-structure), rule 3). Normalizing every `d` in a document is `parsePath`, `normalizePath` and `stringifyPath` over the elements; a helper for that can come with the optimization passes.
 
+### Splitting into subpaths
+
+`splitPath(path)` returns the subpaths of a path (A48), each a normalized path of its own, so an editor can select, move or animate them one by one:
+
+```ts
+splitPath(parsePath("M0 0 h4 v4 z m1 1 h2")!).map(stringifyPath);
+// ["M0 0 L4 0 L4 4 Z", "M1 1 L3 1"]
+```
+
+- **Independent.** Each subpath starts with an absolute `M`, and shorthand commands are written in full, so it means the same without the ones before it.
+- **After `Z`.** A command other than a moveto after `Z` starts a new subpath where the closed one started, so it gets an `M` there: `M1 2 h4 v4 z h-3` gives `M1 2 L5 2 L5 6 Z` and `M1 2 L-2 2`.
+- **Nothing is left out.** A moveto that draws nothing is a subpath of its own, so `splitPath(path).flat()` draws the same as the path. To drop these, keep the subpaths with more than one segment. An empty path gives `[]`.
+- **Holes.** Fill rules apply to a whole path: in an element of its own, a subpath that was a hole is filled in. `splitPath` does not group outlines with their holes.
+- **Tests.** Property tests check on random paths that each subpath has one `M`, first, and at most one `Z`, last, and that joined they are the normalized path with only the movetos after `Z` added.
+
 ## Geometry
 
 The geometry module measures path data (v0.5). It works on path segments, not on elements ([Module structure](ARCHITECTURE.md#module-structure), rule 3): `getPathBounds(parsePath(d)!)`. This section records how bounds are measured (A24) and how length is measured (A25).

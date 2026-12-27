@@ -135,6 +135,7 @@ export {
   normalizePath,
   parsePath,
   roundPath,
+  splitPath,
   stringifyPath,
   type SvgArcTo,
   type SvgClosePath,

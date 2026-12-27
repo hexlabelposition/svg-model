@@ -20,7 +20,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 
 - **Spec data** is the largest part: `isSvgElementName`, `isSvgAttributeName` and `getPresentationValue` carry the generated element and attribute objects, with the value types that the typed reads need ([Spec data](MODULES.md#spec-data)). Splitting names from value types is possible later without an API change.
 - **Colors** are mostly the named color table, which `parseColor` reads and `stringifyColor` checks names against.
-- **Path functions** that measure or rewrite path data, `getPathBounds`, `getPathLength`, `getPointAtLength`, `measurePath`, `minifyPath` and `transformPath`, include `normalizePath`, and `transformPath` also `getTransformMatrix`. `roundPaths` adds the path and transform functions, `parseStyle` and the reads of `viewBox` and lengths it uses, and `applyTransforms` mostly `transformPath` and `minifyPath`.
+- **Path functions** that measure or rewrite path data, `getPathBounds`, `getPathLength`, `getPointAtLength`, `measurePath`, `minifyPath`, `splitPath` and `transformPath`, include `normalizePath`, and `transformPath` also `getTransformMatrix`. `roundPaths` adds the path and transform functions, `parseStyle` and the reads of `viewBox` and lengths it uses, and `applyTransforms` mostly `transformPath` and `minifyPath`.
 
 | Export                       | Minified, kB | Gzipped, kB |
 | ---------------------------- | ------------ | ----------- |
@@ -90,6 +90,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `parsePath`                  | 1.5          | 0.7         |
 | `stringifyPath`              | 1.0          | 0.5         |
 | `normalizePath`              | 1.9          | 0.9         |
+| `splitPath`                  | 2.1          | 0.9         |
 | `roundPath`                  | 2.4          | 1.2         |
 | `minifyPath`                 | 4.9          | 2.0         |
 | `getPathBounds`              | 4.3          | 2.0         |
