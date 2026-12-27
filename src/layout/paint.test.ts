@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import type { SvgElement, SvgNode } from "../ast";
+import type { SvgBounds } from "../geometry";
 import { getElementBounds, getElementBoundsMap } from "./bounds";
 
 const element = (
@@ -327,6 +328,32 @@ const drawing = fc
     ),
   );
 
+/**
+ * Returns a drawing with other miter limits. A corner within a hair of the
+ * limit may be a miter in one browser and a bevel in another.
+ */
+const scaleLimit = (node: SvgElement, factor: number): SvgElement => {
+  const attributes = { ...node.attributes };
+  const limit = attributes["stroke-miterlimit"];
+  if (limit !== undefined) {
+    attributes["stroke-miterlimit"] = String(Number(limit) * factor);
+  }
+  const children = node.children.map((child) =>
+    child.type === "element" ? scaleLimit(child, factor) : child,
+  );
+  return { ...node, attributes, children };
+};
+
+/** A corner of 3.007 at a limit of 3, which Firefox may draw as a miter. */
+const nearLimit: [SvgElement] = [
+  svg(
+    path("M0 -13C-15 11 -3 -11 0 0Q0 0 3 12Z", {
+      "stroke-miterlimit": "3",
+      "stroke-dasharray": "3 2",
+    }),
+  ),
+];
+
 /** Short lines and curves that end or turn back within half the stroke. */
 const turningBack = [
   ["M0 0L-1 -2Q0 0 -1 -2", {}],
@@ -392,29 +419,35 @@ describe("painted bounds in browsers", () => {
               bottom = Math.max(bottom, y + 1);
             }
           }
-          const bounds = getElementBounds(root, root, { painted: true });
-          if (bounds === undefined) {
+          const measure = (factor: number) => {
+            const drawn = scaleLimit(root, factor);
+            return getElementBounds(drawn, drawn, { painted: true });
+          };
+          const [most, least] = [measure(1.01), measure(0.99)];
+          if (most === undefined || least === undefined) {
             expect(right, content).toBe(0);
             return;
           }
           const clamp = (value: number) =>
             Math.min(side, Math.max(0, (value + half) * scale));
-          const outside = [
+          const beyond = (bounds: SvgBounds) => [
             clamp(bounds.x) - left,
             clamp(bounds.y) - top,
             right - clamp(bounds.x + bounds.width),
             bottom - clamp(bounds.y + bounds.height),
           ];
-          const message = `${content} ${JSON.stringify({ outside, bounds })}`;
+          const outside = beyond(most);
+          const inside = beyond(least);
+          const message = `${content} ${JSON.stringify({ outside, inside, most })}`;
           // Nothing is painted outside, and something is near each edge: the
           // tip of a sharp corner is too thin to see. Of 45,000 strokes, the
           // browsers drew the worst 1.7 pixels outside.
           expect(Math.max(...outside), message).toBeLessThan(2);
           if (!content.includes("dasharray")) {
-            expect(Math.min(...outside), message).toBeGreaterThan(-5);
+            expect(Math.min(...inside), message).toBeGreaterThan(-5);
           }
         }),
-        { numRuns: 300, examples: turningBack },
+        { numRuns: 300, examples: [...turningBack, nearLimit] },
       );
     },
   );
