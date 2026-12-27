@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import type { SvgDocument, SvgElement, SvgNode } from "../ast";
 import { prefixIds } from "./prefix";
@@ -162,10 +162,10 @@ const { document, CSS } = globalThis as {
 };
 
 describe.skipIf(document === undefined)("prefixIds in a browser", () => {
-  test("gives selectors that match the new ids", () => {
+  test("gives selectors that match the new ids", async () => {
     if (document === undefined || CSS === undefined) return;
     const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.string({ unit: "grapheme", minLength: 1, maxLength: 6 }),
         (id) => {

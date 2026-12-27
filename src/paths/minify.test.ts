@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { minifyPath } from "./minify";
 import { normalizePath } from "./normalize";
@@ -199,8 +199,8 @@ describe("properties", () => {
   test.each([
     ["decimals", decimal],
     ["doubles", double],
-  ])("reads back as the same path with %s", (_, number) => {
-    fc.assert(
+  ])("reads back as the same path with %s", async (_, number) => {
+    await fc.assert(
       fc.property(pathOf(number), (path) => {
         expect(normalize(parsePath(minifyPath(path)) ?? [])).toBe(
           normalize(path),
@@ -209,8 +209,8 @@ describe("properties", () => {
     );
   });
 
-  test("is no longer than the normalized path", () => {
-    fc.assert(
+  test("is no longer than the normalized path", async () => {
+    await fc.assert(
       fc.property(pathOf(decimal), (path) => {
         expect(minifyPath(path).length).toBeLessThanOrEqual(
           normalize(path).length,
@@ -219,8 +219,8 @@ describe("properties", () => {
     );
   });
 
-  test("minifies a minified path to itself", () => {
-    fc.assert(
+  test("minifies a minified path to itself", async () => {
+    await fc.assert(
       fc.property(pathOf(decimal), (path) => {
         const minified = minifyPath(path);
         expect(minifyPath(parsePath(minified) ?? [])).toBe(minified);

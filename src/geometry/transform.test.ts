@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
   normalizePath,
@@ -353,8 +353,8 @@ const extent = (points: readonly [number, number][]): number =>
   Math.max(1, ...points.flat().map(Math.abs));
 
 describe("transformPath on random paths", () => {
-  test("draws the image of each point", () => {
-    fc.assert(
+  test("draws the image of each point", async () => {
+    await fc.assert(
       fc.property(path, matrix, (segments, m) => {
         const before = sampleSegments(normalizePath(segments), 32);
         const transformed = transformPath(segments, m);
@@ -416,8 +416,8 @@ describe("transformPath on random paths", () => {
     );
   });
 
-  test("has the bounds of the mapped points", () => {
-    fc.assert(
+  test("has the bounds of the mapped points", async () => {
+    await fc.assert(
       fc.property(path, matrix, (segments, m) => {
         const points = drawnPoints(normalizePath(segments), 2000).map((p) =>
           apply(m, p),
@@ -442,7 +442,7 @@ describe("transformPath on random paths", () => {
     );
   });
 
-  test("scales the length by the scale of a similarity", () => {
+  test("scales the length by the scale of a similarity", async () => {
     const similarity = fc
       .record({
         angle: fc.integer({ min: -360, max: 360 }),
@@ -457,7 +457,7 @@ describe("transformPath on random paths", () => {
           `translate(${String(e)} ${String(f)}) rotate(${String(angle)}) scale(${String(scale)} ${String(mirror ? -scale : scale)})`,
         ),
       }));
-    fc.assert(
+    await fc.assert(
       fc.property(path, similarity, (segments, { scale, matrix: m }) => {
         const length = getPathLength(segments);
         expect(getPathLength(transformPath(segments, m))).toBeCloseTo(
@@ -469,8 +469,8 @@ describe("transformPath on random paths", () => {
     );
   });
 
-  test("is undone by the inverse matrix", () => {
-    fc.assert(
+  test("is undone by the inverse matrix", async () => {
+    await fc.assert(
       fc.property(path, matrix, (segments, m) => {
         const inverse = invertMatrix(m);
         if (inverse === undefined) throw new Error("Not invertible");
@@ -509,7 +509,7 @@ const { document } = globalThis as {
 };
 
 describe.skipIf(document === undefined)("transformPath in a browser", () => {
-  test("draws the transformed path through the mapped points", () => {
+  test("draws the transformed path through the mapped points", async () => {
     if (document === undefined) return;
     const namespace = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(namespace, "svg");
@@ -522,7 +522,7 @@ describe.skipIf(document === undefined)("transformPath in a browser", () => {
     element.setAttribute("stroke-linecap", "round");
     element.setAttribute("stroke-linejoin", "round");
     try {
-      fc.assert(
+      await fc.assert(
         fc.property(path, matrix, (segments, m) => {
           const points = drawnPoints(normalizePath(segments), 16).map((p) =>
             apply(m, p),

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { parseColor, stringifyColor, type SvgColor } from "./color";
 import { namedColors, type SvgColorName } from "./named";
@@ -121,9 +121,9 @@ describe("normalizeColor", () => {
     }
   });
 
-  test("is idempotent", () => {
+  test("is idempotent", async () => {
     const finite = fc.double({ noNaN: true, noDefaultInfinity: true });
-    fc.assert(
+    await fc.assert(
       fc.property(finite, finite, finite, finite, (a, b, c, alpha) => {
         for (const color of [
           { type: "rgb", red: a, green: b, blue: c, alpha },

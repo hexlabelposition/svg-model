@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import type { SvgElement, SvgNode } from "../ast";
 import { getElementBounds, getElementBoundsMap } from "./bounds";
@@ -370,7 +370,7 @@ describe("painted bounds in browsers", () => {
       if (context === null) throw new Error("No canvas");
       const half = side / scale / 2;
       await fc.assert(
-        fc.asyncProperty(drawing, async (root) => {
+        fc.property(drawing, async (root) => {
           const content = root.children
             .map((c) => (c.type === "element" ? write(c) : ""))
             .join("");

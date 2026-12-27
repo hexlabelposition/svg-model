@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
   find,
@@ -493,54 +493,60 @@ const drawing = fc
   );
 
 describe("getElementBounds on random documents", () => {
-  test("agrees with the map", () => {
-    fc.assert(fc.property(drawing, agree), { numRuns: 300 });
+  test("agrees with the map", async () => {
+    await fc.assert(fc.property(drawing, agree), { numRuns: 300 });
   });
 
-  test.skipIf(document === undefined)("gives the box of getBBox()", () => {
-    if (document === undefined) return;
-    const create = ({ name, attributes, children }: SvgElement): Dom => {
-      const node = document.createElementNS("http://www.w3.org/2000/svg", name);
-      for (const [key, value] of Object.entries(attributes)) {
-        node.setAttribute(key, value);
-      }
-      for (const child of children) {
-        if (child.type === "element") node.append(create(child));
-      }
-      return node;
-    };
-    fc.assert(
-      fc.property(drawing, (root) => {
-        const node = create(root);
-        document.body.append(node);
-        try {
-          const { x, y, width, height } = node.getBBox();
-          const actual = getElementBounds(root, root);
-          const {
-            x: left,
-            y: top,
-            ...rest
-          } = actual ?? {
-            x: 0,
-            y: 0,
-            width: 0,
-            height: 0,
-          };
-          const differences = [
-            left - x,
-            top - y,
-            rest.width - width,
-            rest.height - height,
-          ].map(Math.abs);
-          expect(
-            Math.max(...differences),
-            JSON.stringify([actual, { x, y, width, height }]),
-          ).toBeLessThan(1e-3 * Math.max(100, width, height));
-        } finally {
-          node.remove();
+  test.skipIf(document === undefined)(
+    "gives the box of getBBox()",
+    async () => {
+      if (document === undefined) return;
+      const create = ({ name, attributes, children }: SvgElement): Dom => {
+        const node = document.createElementNS(
+          "http://www.w3.org/2000/svg",
+          name,
+        );
+        for (const [key, value] of Object.entries(attributes)) {
+          node.setAttribute(key, value);
         }
-      }),
-      { numRuns: 500 },
-    );
-  });
+        for (const child of children) {
+          if (child.type === "element") node.append(create(child));
+        }
+        return node;
+      };
+      await fc.assert(
+        fc.property(drawing, (root) => {
+          const node = create(root);
+          document.body.append(node);
+          try {
+            const { x, y, width, height } = node.getBBox();
+            const actual = getElementBounds(root, root);
+            const {
+              x: left,
+              y: top,
+              ...rest
+            } = actual ?? {
+              x: 0,
+              y: 0,
+              width: 0,
+              height: 0,
+            };
+            const differences = [
+              left - x,
+              top - y,
+              rest.width - width,
+              rest.height - height,
+            ].map(Math.abs);
+            expect(
+              Math.max(...differences),
+              JSON.stringify([actual, { x, y, width, height }]),
+            ).toBeLessThan(1e-3 * Math.max(100, width, height));
+          } finally {
+            node.remove();
+          }
+        }),
+        { numRuns: 500 },
+      );
+    },
+  );
 });

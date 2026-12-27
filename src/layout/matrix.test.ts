@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
   find,
@@ -299,7 +299,7 @@ const viewport = fc.record({
 });
 
 describe.skipIf(document === undefined)("getElementMatrix in a browser", () => {
-  test("gives the matrix of getScreenCTM() from the root", () => {
+  test("gives the matrix of getScreenCTM() from the root", async () => {
     if (document === undefined) return;
     const create = (name: string, attributes: Record<string, string>) => {
       const node = document.createElementNS("http://www.w3.org/2000/svg", name);
@@ -308,7 +308,7 @@ describe.skipIf(document === undefined)("getElementMatrix in a browser", () => {
       }
       return node;
     };
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(fc.oneof(group, viewport), { minLength: 1, maxLength: 4 }),
         (levels) => {

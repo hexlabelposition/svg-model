@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
   getPathBounds,
@@ -167,9 +167,9 @@ describe("simplifyPath", () => {
       ],
     );
 
-  test("stays within the tolerance of random curves and arcs", () => {
+  test("stays within the tolerance of random curves and arcs", async () => {
     const types = new Set<string>();
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.oneof(curve, arc),
         fc.constantFrom(0.001, 0.01, 0.1),

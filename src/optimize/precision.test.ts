@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
   getTransformMatrix,
@@ -47,9 +47,9 @@ describe("getPathPrecision", () => {
     expect(getPathPrecision(box(0), matrixOf(""))).toBe(undefined);
   });
 
-  test("keeps the error within 10⁻⁴ of the drawing", () => {
+  test("keeps the error within 10⁻⁴ of the drawing", async () => {
     const value = fc.double({ min: -100, max: 100, noNaN: true });
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.double({ min: 1e-3, max: 1e6, noNaN: true }),
         value,

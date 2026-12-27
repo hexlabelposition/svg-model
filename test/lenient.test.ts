@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
   parse,
@@ -273,12 +273,12 @@ describe("parseLenient on any input", () => {
     .array(piece, { maxLength: 40 })
     .map((pieces) => pieces.join(""));
 
-  test("repairs random markup", () => {
-    fc.assert(fc.property(markup, expectRepaired), { numRuns: 2000 });
+  test("repairs random markup", async () => {
+    await fc.assert(fc.property(markup, expectRepaired), { numRuns: 2000 });
   });
 
-  test("repairs random strings", () => {
-    fc.assert(fc.property(fc.string({ unit: "binary" }), expectRepaired));
+  test("repairs random strings", async () => {
+    await fc.assert(fc.property(fc.string({ unit: "binary" }), expectRepaired));
   });
 });
 
@@ -310,9 +310,9 @@ const damaged = fc
     return text;
   });
 
-test("repairs damaged editor files", () => {
+test("repairs damaged editor files", async () => {
   expect(files.length).toBeGreaterThan(0);
-  fc.assert(
+  await fc.assert(
     fc.property(damaged, (input) => {
       let document;
       try {

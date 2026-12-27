@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import type { SvgElement, SvgNode } from "../ast";
 import { parseColor, stringifyColor, type SvgColor } from "./color";
@@ -58,9 +58,9 @@ describe("minifyColor", () => {
     expect(() => minifyColor(color)).toThrow(TypeError);
   });
 
-  test("gives the same color, no longer than its hex form", () => {
+  test("gives the same color, no longer than its hex form", async () => {
     const byte = fc.integer({ min: 0, max: 255 });
-    fc.assert(
+    await fc.assert(
       fc.property(byte, byte, byte, (red, green, blue) => {
         const color: SvgColor = { type: "hex", red, green, blue, alpha: 1 };
         const hex = stringifyColor(color);

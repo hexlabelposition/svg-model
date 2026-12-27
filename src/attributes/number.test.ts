@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
   parseInteger,
@@ -48,8 +48,8 @@ describe("parseNumber", () => {
     }
   });
 
-  test("reads back any finite number written by JavaScript", () => {
-    fc.assert(
+  test("reads back any finite number written by JavaScript", async () => {
+    await fc.assert(
       fc.property(fc.double({ noNaN: true, noDefaultInfinity: true }), (n) => {
         expect(parseNumber(String(n))).toBe(n === 0 ? 0 : n);
       }),

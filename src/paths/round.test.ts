@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { normalizePath } from "./normalize";
 import { parsePath } from "./parse";
@@ -184,8 +184,8 @@ const decimalPlaces = (value: number): number =>
   String(value).split(".")[1]?.length ?? 0;
 
 describe("properties", () => {
-  test("moves every point by at most one and a half units", () => {
-    fc.assert(
+  test("moves every point by at most one and a half units", async () => {
+    await fc.assert(
       fc.property(pathOf(decimal), places, (path, decimals) => {
         const before = normalizePath(path);
         const after = normalizePath(roundPath(path, decimals));
@@ -208,8 +208,8 @@ describe("properties", () => {
     );
   });
 
-  test("writes coordinates with at most the given places", () => {
-    fc.assert(
+  test("writes coordinates with at most the given places", async () => {
+    await fc.assert(
       fc.property(pathOf(decimal), places, (path, decimals) => {
         for (const segment of roundPath(path, decimals)) {
           for (const [key, value] of Object.entries(segment)) {
@@ -223,8 +223,8 @@ describe("properties", () => {
     );
   });
 
-  test("rounds a rounded path to itself", () => {
-    fc.assert(
+  test("rounds a rounded path to itself", async () => {
+    await fc.assert(
       fc.property(pathOf(decimal), places, (path, decimals) => {
         const rounded = roundPath(path, decimals);
         expect(roundPath(rounded, decimals)).toEqual(rounded);
@@ -232,8 +232,8 @@ describe("properties", () => {
     );
   });
 
-  test("changes nothing with as many places as the path has", () => {
-    fc.assert(
+  test("changes nothing with as many places as the path has", async () => {
+    await fc.assert(
       fc.property(pathOf(decimal), (path) => {
         expect(stringifyPath(roundPath(path, 4))).toBe(stringifyPath(path));
       }),

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { normalizePath } from "./normalize";
 import { parsePath } from "./parse";
@@ -191,8 +191,8 @@ const decimal = fc
   .map((value) => Number(value.toFixed(3)) + 0);
 
 describe("properties", () => {
-  test("gives only absolute full commands", () => {
-    fc.assert(
+  test("gives only absolute full commands", async () => {
+    await fc.assert(
       fc.property(pathOf(decimal), (path) => {
         for (const { type } of normalizePath(path)) {
           expect(["M", "L", "C", "Q", "A", "Z"]).toContain(type);
@@ -201,8 +201,8 @@ describe("properties", () => {
     );
   });
 
-  test("normalizes a normalized path to itself", () => {
-    fc.assert(
+  test("normalizes a normalized path to itself", async () => {
+    await fc.assert(
       fc.property(pathOf(decimal), (path) => {
         const normalized = normalizePath(path);
         expect(normalizePath(normalized)).toEqual(normalized);
@@ -210,8 +210,8 @@ describe("properties", () => {
     );
   });
 
-  test("reads back from stringifyPath", () => {
-    fc.assert(
+  test("reads back from stringifyPath", async () => {
+    await fc.assert(
       fc.property(pathOf(decimal), (path) => {
         const normalized = normalizePath(path);
         expect(parsePath(stringifyPath(normalized))).toEqual(normalized);
@@ -219,11 +219,11 @@ describe("properties", () => {
     );
   });
 
-  test("sums decimals as integers", () => {
+  test("sums decimals as integers", async () => {
     // Integers are summed exactly in doubles, so a path of integers divided
     // by 10^places normalizes to its normalized form divided the same way.
     const integer = fc.integer({ min: -1e8, max: 1e8 });
-    fc.assert(
+    await fc.assert(
       fc.property(
         pathOf(integer),
         fc.integer({ min: 0, max: 6 }),

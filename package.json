@@ -79,7 +79,7 @@
     "eslint": "^10.13.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-boundaries": "^7.3.0",
-    "fast-check": "^4.10.2",
+    "fast-check": "^5.0.1",
     "jiti": "^2.7.0",
     "payment-icons": "1.2.1",
     "playwright": "1.64.1",

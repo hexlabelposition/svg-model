@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
   clone,
@@ -427,24 +427,19 @@ describe.skipIf(browser.document === undefined)(
       { timeout: 120_000 },
       async () => {
         await fc.assert(
-          fc.asyncProperty(
-            shape,
-            transform,
-            transform,
-            async (path, outer, own) => {
-              const input =
-                `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
-                `<g transform="${outer}"><path fill="#000" fill-rule="evenodd"` +
-                ` transform="${own}" d="${stringifyPath(path)}"/></g></svg>`;
-              const document = parse(input);
-              optimize(document);
-              const value = difference(
-                await draw(sized(parse(input))),
-                await draw(sized(document)),
-              );
-              expect(value, stringify(document)).toBeLessThanOrEqual(tolerance);
-            },
-          ),
+          fc.property(shape, transform, transform, async (path, outer, own) => {
+            const input =
+              `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
+              `<g transform="${outer}"><path fill="#000" fill-rule="evenodd"` +
+              ` transform="${own}" d="${stringifyPath(path)}"/></g></svg>`;
+            const document = parse(input);
+            optimize(document);
+            const value = difference(
+              await draw(sized(parse(input))),
+              await draw(sized(document)),
+            );
+            expect(value, stringify(document)).toBeLessThanOrEqual(tolerance);
+          }),
           { numRuns: 100 },
         );
       },
@@ -455,7 +450,7 @@ describe.skipIf(browser.document === undefined)(
       { timeout: 120_000 },
       async () => {
         await fc.assert(
-          fc.asyncProperty(content, async (text) => {
+          fc.property(content, async (text) => {
             // The clip path and the mask are sized by what they apply to.
             const input =
               `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
@@ -486,7 +481,7 @@ describe.skipIf(browser.document === undefined)(
       { timeout: 120_000 },
       async () => {
         await fc.assert(
-          fc.asyncProperty(styledContent, async (text) => {
+          fc.property(styledContent, async (text) => {
             const input =
               `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
               `<clipPath id="clip"><path clip-rule="evenodd" fill-rule="evenodd"` +

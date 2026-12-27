@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 /** Values of every property the pass reads, valid and not. */
 export const properties: Record<string, string[]> = {

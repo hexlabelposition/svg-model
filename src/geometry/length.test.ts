@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
   normalizePath,
@@ -245,8 +245,8 @@ function polylineLength(segments: SvgPathSegment[], count: number): number {
 }
 
 describe("against polylines", () => {
-  test("gives the length of a fine polyline", () => {
-    fc.assert(
+  test("gives the length of a fine polyline", async () => {
+    await fc.assert(
       fc.property(path, (segments) => {
         const actual = getPathLength(segments);
         const expected = polylineLength(segments, 20_000);
@@ -344,7 +344,7 @@ function hasCurveNearALine(segments: SvgPathSegment[]): boolean {
 }
 
 describe.skipIf(document === undefined)("getPathLength in a browser", () => {
-  test("gives the length of getTotalLength()", () => {
+  test("gives the length of getTotalLength()", async () => {
     if (document === undefined) return;
     const namespace = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(namespace, "svg");
@@ -352,7 +352,7 @@ describe.skipIf(document === undefined)("getPathLength in a browser", () => {
     document.body.append(svg);
     svg.append(element);
     try {
-      fc.assert(
+      await fc.assert(
         fc.property(path, (segments) => {
           fc.pre(!hasCurveNearALine(segments));
           const d = stringifyPath(segments);

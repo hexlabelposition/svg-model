@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
   getTransformMatrix,
@@ -247,9 +247,9 @@ function absoluteProduct(functions: SvgTransformFunction[]): SvgMatrix {
 }
 
 describe("getTransformMatrix with random lists", () => {
-  test("maps a point as the functions do one by one", () => {
+  test("maps a point as the functions do one by one", async () => {
     const point = { x: 3.25, y: -7.5 };
-    fc.assert(
+    await fc.assert(
       fc.property(list, (functions) => {
         let expected = point;
         for (const fn of [...functions].reverse()) {
@@ -264,8 +264,8 @@ describe("getTransformMatrix with random lists", () => {
     );
   });
 
-  test("has an inverse that undoes it", () => {
-    fc.assert(
+  test("has an inverse that undoes it", async () => {
+    await fc.assert(
       fc.property(list, (functions) => {
         const matrix = getTransformMatrix(functions);
         const inverse = invertMatrix(matrix);
@@ -300,7 +300,7 @@ const { document } = globalThis as {
 describe.skipIf(document === undefined)(
   "getTransformMatrix in a browser",
   () => {
-    test("gives the matrix of getCTM()", () => {
+    test("gives the matrix of getCTM()", async () => {
       if (document === undefined) return;
       const namespace = "http://www.w3.org/2000/svg";
       const svg = document.createElementNS(namespace, "svg");
@@ -310,7 +310,7 @@ describe.skipIf(document === undefined)(
         element,
       );
       try {
-        fc.assert(
+        await fc.assert(
           fc.property(list, (functions) => {
             const actual = getTransformMatrix(functions);
             // Firefox gives the identity for a matrix without an inverse,

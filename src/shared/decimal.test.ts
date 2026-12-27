@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { addExact, decimalPlaces, reflectExact } from "./decimal";
 
@@ -69,8 +69,8 @@ const integer = fc.integer({ min: -1e9, max: 1e9 });
 const places = fc.integer({ min: 0, max: 6 });
 
 describe("against integer arithmetic", () => {
-  test("addExact gives the exact decimal sum", () => {
-    fc.assert(
+  test("addExact gives the exact decimal sum", async () => {
+    await fc.assert(
       fc.property(integer, integer, places, (a, b, k) => {
         const scale = 10 ** k;
         expect(addExact(a / scale, b / scale)).toBe((a + b) / scale + 0);
@@ -78,8 +78,8 @@ describe("against integer arithmetic", () => {
     );
   });
 
-  test("reflectExact gives the exact decimal reflection", () => {
-    fc.assert(
+  test("reflectExact gives the exact decimal reflection", async () => {
+    await fc.assert(
       fc.property(integer, integer, places, (current, control, k) => {
         const scale = 10 ** k;
         expect(reflectExact(current / scale, control / scale)).toBe(
@@ -117,8 +117,8 @@ describe("scaling instead of text", () => {
     fc.double({ noNaN: true, noDefaultInfinity: true }),
   );
 
-  test("finds the places of the text", () => {
-    fc.assert(
+  test("finds the places of the text", async () => {
+    await fc.assert(
       fc.property(number, (value) => {
         expect(decimalPlaces(value)).toBe(placesOf(value));
       }),
@@ -126,8 +126,8 @@ describe("scaling instead of text", () => {
     );
   });
 
-  test("adds as toFixed rounds", () => {
-    fc.assert(
+  test("adds as toFixed rounds", async () => {
+    await fc.assert(
       fc.property(number, number, (a, b) => {
         const places = Math.max(placesOf(a), placesOf(b));
         const sum = a + b;

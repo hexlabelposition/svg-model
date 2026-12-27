@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { getTransformMatrix } from "./matrix";
 import { minifyTransform } from "./minify";
@@ -76,8 +76,8 @@ const list: fc.Arbitrary<SvgTransformFunction[]> = (() => {
 })();
 
 describe("properties", () => {
-  test("gives exactly the same matrix", () => {
-    fc.assert(
+  test("gives exactly the same matrix", async () => {
+    await fc.assert(
       fc.property(list, (functions) => {
         const minified = parseTransform(minifyTransform(functions));
         expect(minified).not.toBe(undefined);
@@ -88,8 +88,8 @@ describe("properties", () => {
     );
   });
 
-  test("is no longer than the list without spaces", () => {
-    fc.assert(
+  test("is no longer than the list without spaces", async () => {
+    await fc.assert(
       fc.property(list, (functions) => {
         const minified = minifyTransform(functions);
         const again = minifyTransform(parseTransform(minified) ?? []);

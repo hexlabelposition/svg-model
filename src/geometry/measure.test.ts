@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { parsePath, type SvgPathSegment } from "../paths";
 import { getPathLength } from "./length";
@@ -51,7 +51,7 @@ describe("measurePath", () => {
 
   // Small coordinates, so that segments of zero length, cusps and curves
   // along a line are common.
-  test("agrees exactly with the functions that measure each time", () => {
+  test("agrees exactly with the functions that measure each time", async () => {
     const coordinate = fc.integer({ min: -4, max: 4 });
     const point = { x: coordinate, y: coordinate };
     const control = { x1: coordinate, y1: coordinate };
@@ -79,7 +79,7 @@ describe("measurePath", () => {
       }),
       fc.record({ type: fc.constant("Z" as const) }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(segment, { maxLength: 8 }),
         fc.array(fc.double({ min: -0.1, max: 1.1, noNaN: true })),

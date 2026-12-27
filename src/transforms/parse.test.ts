@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { parseTransform } from "./parse";
 import { stringifyTransform } from "./stringify";
@@ -238,9 +238,9 @@ const anySpelling = (
 };
 
 describe("parseTransform with random lists", () => {
-  test("reads any valid spelling of a list as that list", () => {
+  test("reads any valid spelling of a list as that list", async () => {
     const list = fc.array(transformFunction, { minLength: 1, maxLength: 5 });
-    fc.assert(
+    await fc.assert(
       fc.property(
         list.chain((functions) =>
           anySpelling(functions).map((text) => [functions, text] as const),
@@ -279,7 +279,7 @@ const { document } = globalThis as {
 };
 
 describe.skipIf(document === undefined)("parseTransform in a browser", () => {
-  test("accepts what browsers apply and rejects what they ignore", () => {
+  test("accepts what browsers apply and rejects what they ignore", async () => {
     if (document === undefined) return;
     const namespace = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(namespace, "svg");
@@ -299,7 +299,7 @@ describe.skipIf(document === undefined)("parseTransform in a browser", () => {
         if (/\)\s*,\s*,/.test(text)) continue;
         expect(items(text), text).toBe(0);
       }
-      fc.assert(
+      await fc.assert(
         fc.property(
           fc
             .array(browserFunction, { minLength: 1, maxLength: 5 })

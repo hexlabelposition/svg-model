@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { parsePath, stringifyPath, type SvgPathSegment } from "../paths";
 import { getPathLength } from "./length";
@@ -147,8 +147,8 @@ const part = fc.double({ min: 0.001, max: 0.999, noNaN: true });
 describe("getPointAtLength on random paths", () => {
   // The first part of a curve, cut at the parameter t by de Casteljau, has
   // a length of its own; the point at that length is where it was cut.
-  test("finds the point where a curve is cut", () => {
-    fc.assert(
+  test("finds the point where a curve is cut", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.tuple(coordinate, coordinate), {
           minLength: 3,
@@ -183,8 +183,8 @@ describe("getPointAtLength on random paths", () => {
     );
   });
 
-  test("gives the angle of the step to the next point", () => {
-    fc.assert(
+  test("gives the angle of the step to the next point", async () => {
+    await fc.assert(
       fc.property(path, part, (segments, where) => {
         const length = getPathLength(segments);
         fc.pre(length > 1);
@@ -223,7 +223,7 @@ const { document } = globalThis as {
 };
 
 describe.skipIf(document === undefined)("getPointAtLength in a browser", () => {
-  test("gives the point of getPointAtLength()", () => {
+  test("gives the point of getPointAtLength()", async () => {
     if (document === undefined) return;
     const namespace = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(namespace, "svg");
@@ -231,7 +231,7 @@ describe.skipIf(document === undefined)("getPointAtLength in a browser", () => {
     document.body.append(svg);
     svg.append(element);
     try {
-      fc.assert(
+      await fc.assert(
         fc.property(path, part, (segments, where) => {
           const d = stringifyPath(segments);
           element.setAttribute("d", d);

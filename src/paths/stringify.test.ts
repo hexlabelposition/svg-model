@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { parsePath } from "./parse";
 import { stringifyPath } from "./stringify";
@@ -184,8 +184,8 @@ const isFlagName = (name: string | undefined): boolean =>
   name === "largeArc" || name === "sweep";
 
 describe("round trips", () => {
-  test("parsePath reads stringifyPath back unchanged", () => {
-    fc.assert(
+  test("parsePath reads stringifyPath back unchanged", async () => {
+    await fc.assert(
       fc.property(path, (segments) => {
         const text = stringifyPath(segments);
         expect(parsePath(text)).toEqual(segments);
@@ -194,8 +194,8 @@ describe("round trips", () => {
     );
   });
 
-  test("parsePath reads any spelling of a path", () => {
-    fc.assert(
+  test("parsePath reads any spelling of a path", async () => {
+    await fc.assert(
       fc.property(path, fc.gen(), (segments, generate) => {
         const pick: Pick = (items) =>
           items[generate(fc.nat, items.length - 1)] as (typeof items)[number];

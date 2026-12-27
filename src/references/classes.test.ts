@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import type { SvgDocument, SvgElement, SvgNode } from "../ast";
 import { prefixClasses } from "./classes";
@@ -184,12 +184,12 @@ const { document, CSS, getComputedStyle } = globalThis as {
 };
 
 describe.skipIf(document === undefined)("prefixClasses in a browser", () => {
-  test("keeps the styles and animations of an element", () => {
+  test("keeps the styles and animations of an element", async () => {
     if (!document || !CSS || !getComputedStyle) return;
     const { body } = document;
     const create = (name: string) =>
       document.createElementNS("http://www.w3.org/2000/svg", name);
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.string({ unit: "grapheme", minLength: 1, maxLength: 6 }),
         (name) => {

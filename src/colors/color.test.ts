@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { parseColor, stringifyColor, type SvgColor } from "./color";
 import { namedColors, type SvgColorName } from "./named";
@@ -223,8 +223,8 @@ describe("parseColor and stringifyColor", () => {
   const byte = fc.integer({ min: 0, max: 255 });
   const finite = fc.double({ noNaN: true, noDefaultInfinity: true });
 
-  test("hex colors read back with their bytes", () => {
-    fc.assert(
+  test("hex colors read back with their bytes", async () => {
+    await fc.assert(
       fc.property(byte, byte, byte, byte, (red, green, blue, alpha) => {
         const color: SvgColor = {
           type: "hex",
@@ -238,8 +238,8 @@ describe("parseColor and stringifyColor", () => {
     );
   });
 
-  test("rgb() and hsl() colors read back exactly", () => {
-    fc.assert(
+  test("rgb() and hsl() colors read back exactly", async () => {
+    await fc.assert(
       fc.property(finite, finite, finite, finite, (a, b, c, alpha) => {
         // -0 is written as 0, so it reads back as 0.
         const [x, y, z, w] = [a, b, c, alpha].map((n) => n + 0) as [

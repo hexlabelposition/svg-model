@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { arcPoint, insideArc, toCenterArc } from "./arc";
 
@@ -37,10 +37,10 @@ describe("toCenterArc", () => {
     expect(toCenterArc(0, 0, 5, 0, 0, false, true, 10, 0)).toBeUndefined();
   });
 
-  test("starts and ends at the end points", () => {
+  test("starts and ends at the end points", async () => {
     const coordinate = fc.integer({ min: -1000, max: 1000 });
     const radius = fc.double({ min: 0.1, max: 1000, noNaN: true });
-    fc.assert(
+    await fc.assert(
       fc.property(
         coordinate,
         coordinate,

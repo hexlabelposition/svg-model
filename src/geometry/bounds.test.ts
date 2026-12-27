@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
   normalizePath,
@@ -251,7 +251,7 @@ const { document } = globalThis as {
 };
 
 describe.skipIf(document === undefined)("getPathBounds in a browser", () => {
-  test("gives the bounds of getBBox()", () => {
+  test("gives the bounds of getBBox()", async () => {
     if (document === undefined) return;
     const namespace = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(namespace, "svg");
@@ -260,7 +260,7 @@ describe.skipIf(document === undefined)("getPathBounds in a browser", () => {
     // `append` on the svg element is not in the minimal type above.
     (svg as unknown as { append(node: PathElement): void }).append(element);
     try {
-      fc.assert(
+      await fc.assert(
         fc.property(path, (segments) => {
           fc.pre(!hasZeroLength(segments) && !endsWithMoveto(segments));
           const d = stringifyPath(segments);

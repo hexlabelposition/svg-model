@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
   findAll,
@@ -245,9 +245,9 @@ describe.skipIf(browser.document === undefined)(
     test(
       "keeps the computed style of random documents",
       { timeout: 60_000 },
-      () => {
+      async () => {
         let removed = 0;
-        fc.assert(
+        await fc.assert(
           fc.property(styledContent, (text) => {
             const input =
               `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +

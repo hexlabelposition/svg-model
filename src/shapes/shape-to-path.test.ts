@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import type { SvgElement } from "../ast";
 import { stringifyPath } from "../paths";
@@ -244,7 +244,7 @@ const shapes = fc.oneof(
 );
 
 describe.skipIf(document === undefined)("shapeToPath in a browser", () => {
-  test("draws the same outline from the same start", () => {
+  test("draws the same outline from the same start", async () => {
     if (document === undefined) return;
     const namespace = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(namespace, "svg");
@@ -258,7 +258,7 @@ describe.skipIf(document === undefined)("shapeToPath in a browser", () => {
       return node;
     };
     try {
-      fc.assert(
+      await fc.assert(
         fc.property(shapes, (element) => {
           const d = path(element.name, element.attributes) ?? "";
           const original = draw(element.name, element.attributes);

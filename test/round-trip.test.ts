@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
   clone,
@@ -321,8 +321,8 @@ function writeVariant(input: SvgDocument, seed: number): string {
 }
 
 describe("property-based", () => {
-  test("parse(stringify(document)) equals the document", () => {
-    fc.assert(
+  test("parse(stringify(document)) equals the document", async () => {
+    await fc.assert(
       fc.property(document, (input) => {
         const output = stringify(input);
         const parsed = parse(output);
@@ -333,8 +333,8 @@ describe("property-based", () => {
     );
   });
 
-  test("lexical variants parse to the same document", () => {
-    fc.assert(
+  test("lexical variants parse to the same document", async () => {
+    await fc.assert(
       fc.property(document, fc.integer(), (input, seed) => {
         expect(parse(writeVariant(input, seed))).toEqual(input);
       }),
@@ -342,8 +342,8 @@ describe("property-based", () => {
     );
   });
 
-  test("pretty output is stable and removeFormattingWhitespace undoes it", () => {
-    fc.assert(
+  test("pretty output is stable and removeFormattingWhitespace undoes it", async () => {
+    await fc.assert(
       fc.property(document, fc.integer({ min: 0, max: 4 }), (input, indent) => {
         // The pass leaves documents that a script may read alone, and keeps
         // the only whitespace of an element that `:empty` may select.
@@ -369,8 +369,8 @@ describe("property-based", () => {
     );
   });
 
-  test("positions cover lexical variants as written", () => {
-    fc.assert(
+  test("positions cover lexical variants as written", async () => {
+    await fc.assert(
       fc.property(document, fc.integer(), (input, seed) => {
         const source = writeVariant(input, seed);
         const parsed = parse(source, { positions: true });
