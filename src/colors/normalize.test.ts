@@ -16,7 +16,16 @@ const normalize = (text: string): string =>
   stringifyColor(normalizeColor(colorOf(text)));
 
 interface Canvas {
-  getContext(id: "2d"): { fillStyle: string } | null;
+  getContext(id: "2d"): {
+    fillStyle: string;
+    fillRect(x: number, y: number, width: number, height: number): void;
+    getImageData(
+      x: number,
+      y: number,
+      width: number,
+      height: number,
+    ): { data: Uint8ClampedArray };
+  } | null;
 }
 
 // The browser tests compare with what the browser makes of a color. The
@@ -31,6 +40,20 @@ function normalizeInBrowser(text: string): SvgColor {
   if (context === undefined || context === null) throw new Error("No canvas");
   context.fillStyle = text;
   return normalizeColor(colorOf(context.fillStyle));
+}
+
+/** Draws colors on an sRGB canvas, one pixel each, and reads their bytes. */
+function drawInBrowser(texts: readonly string[]): number[][] {
+  const context = document?.createElement("canvas").getContext("2d");
+  if (context === undefined || context === null) throw new Error("No canvas");
+  return texts.map((text) => {
+    // A color the browser does not read would leave the one before.
+    context.fillStyle = "#010203";
+    context.fillStyle = text;
+    expect(context.fillStyle, text).not.toBe("#010203");
+    context.fillRect(0, 0, 1, 1);
+    return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+  });
 }
 
 describe("normalizeColor", () => {
@@ -48,6 +71,9 @@ describe("normalizeColor", () => {
       "hsl(0, 100%, 50%)",
       "hsl(360 100 50)",
       "hsl(-1turn 100% 50%)",
+      "hwb(0 0% 0%)",
+      "lab(54.29 80.81 69.89)",
+      "oklch(0.628 0.2577 29.23)",
     ]) {
       expect(normalize(text), text).toBe("#f00");
     }
@@ -72,6 +98,30 @@ describe("normalizeColor", () => {
     expect(normalize("rgb(0 0 0 / -1)")).toBe("#0000");
     expect(normalize("hsl(0, 200%, 150%)")).toBe("#fff");
     expect(normalize("hsl(0, -50%, 50%)")).toBe("#808080");
+  });
+
+  test("converts hwb()", () => {
+    expect(normalize("hwb(120 0% 50%)")).toBe("#008000");
+    expect(normalize("hwb(120 50% 0% / 0.5)")).toBe("#80ff8080");
+    expect(normalize("hwb(120 50% 50%)")).toBe("#808080");
+    // A gray when white and black add up to more than 100%.
+    expect(normalize("hwb(120 100% 300%)")).toBe("#808080");
+    expect(normalize("hwb(120 60% 20%)")).toBe("#9c9");
+  });
+
+  test("converts lab() and oklch() grays, black and white", () => {
+    expect(normalize("lab(0 0 0)")).toBe("#000");
+    expect(normalize("lab(50 0 0)")).toBe("#777");
+    expect(normalize("lab(100 0 0)")).toBe("#fff");
+    expect(normalize("oklch(0 0 0)")).toBe("#000");
+    expect(normalize("oklch(1 0 0 / 0.5)")).toBe("#ffffff80");
+  });
+
+  test("clamps the channels of colors outside of sRGB", () => {
+    expect(normalize("oklch(0.7 0.4 150)")).toMatch(/^#00[0-9a-f]{4}$/);
+    expect(normalize("lab(60 120 110)")).toBe("#f00");
+    expect(normalize("oklch(1.5 -1 0)")).toBe("#fff");
+    expect(normalize("lab(150 0 0)")).toBe("#fff");
   });
 
   test("rounds channels and alpha", () => {
@@ -113,6 +163,9 @@ describe("normalizeColor", () => {
         lightness: 0,
         alpha: 1,
       },
+      { type: "hwb", hue: Number.NaN, whiteness: 0, blackness: 0, alpha: 1 },
+      { type: "lab", lightness: 0, a: 0, b: Number.NaN, alpha: 1 },
+      { type: "oklch", lightness: 0, chroma: Number.NaN, hue: 0, alpha: 1 },
       { type: "named", name: "constructor" as SvgColorName },
     ] satisfies SvgColor[]) {
       expect(() => normalizeColor(color), JSON.stringify(color)).toThrow(
@@ -128,6 +181,9 @@ describe("normalizeColor", () => {
         for (const color of [
           { type: "rgb", red: a, green: b, blue: c, alpha },
           { type: "hsl", hue: a, saturation: b, lightness: c, alpha },
+          { type: "hwb", hue: a, whiteness: b, blackness: c, alpha },
+          { type: "lab", lightness: a, a: b, b: c, alpha },
+          { type: "oklch", lightness: a, chroma: b, hue: c, alpha },
         ] satisfies SvgColor[]) {
           const once = normalizeColor(color);
           expect(normalizeColor(once)).toEqual(once);
@@ -167,5 +223,34 @@ describe.skipIf(document === undefined)("normalizeColor in a browser", () => {
         }
       }
     }
+  });
+
+  // Colors outside of sRGB are among them: browsers clamp their channels too.
+  test("hwb(), lab() and oklch() convert as in the browser", () => {
+    const texts: string[] = [];
+    for (let hue = -30; hue <= 390; hue += 30) {
+      for (const first of [5, 30, 55, 80, 95]) {
+        for (const second of [0, 10, 40, 90]) {
+          const angle = (hue * Math.PI) / 180;
+          const a = (second * Math.cos(angle)).toFixed(3);
+          const b = (second * Math.sin(angle)).toFixed(3);
+          texts.push(
+            `hwb(${String(hue)} ${String(first)}% ${String(second)}%)`,
+            `lab(${String(first)}% ${a} ${b})`,
+            `oklch(${String(first / 100)} ${String(second / 300)} ${String(hue)})`,
+          );
+        }
+      }
+    }
+    const drawn = drawInBrowser(texts);
+    const wrong = texts.filter((text, index) => {
+      const color = normalizeColor(colorOf(text));
+      if (color.type !== "hex") return true;
+      return [color.red, color.green, color.blue].some(
+        (channel, position) =>
+          Math.abs(channel - (drawn[index]?.[position] ?? Number.NaN)) > 1,
+      );
+    });
+    expect(wrong).toEqual([]);
   });
 });

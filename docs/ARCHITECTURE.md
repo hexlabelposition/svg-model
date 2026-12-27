@@ -56,6 +56,7 @@ This document records the decisions behind svg-model and the rules that keep the
 | A48 | `splitPath(path)` gives each subpath as a normalized path with its own `M`, also after a `Z` that no moveto follows, and leaves nothing out ([Splitting into subpaths](MODULES.md#splitting-into-subpaths))                                             | Accepted |
 | A49 | `reversePath(path)` draws the whole path from its end to its start, subpaths in the opposite order; a closed subpath stays closed and keeps its start ([Reversing](MODULES.md#reversing))                                                               | Accepted |
 | A50 | `pathToCubics(path)` gives only `M`, `C` and `Z`, lines as curves too; an arc becomes a curve for each quarter turn, at most 0.03% of the radius off, without an option ([Converting to cubic curves](MODULES.md#converting-to-cubic-curves))           | Accepted |
+| A51 | `lab()` and `oklch()` colors outside of sRGB normalize to hex with each channel clamped, as browsers draw them on an sRGB canvas; `minifyColor` leaves both notations as written ([Normalization](MODULES.md#normalization))                            | Accepted |
 
 ## Data model
 

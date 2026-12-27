@@ -5,7 +5,10 @@ export {
   type SvgCurrentColor,
   type SvgHexColor,
   type SvgHslColor,
+  type SvgHwbColor,
+  type SvgLabColor,
   type SvgNamedColor,
+  type SvgOklchColor,
   type SvgRgbColor,
 } from "./color";
 export type { SvgColorName } from "./named";

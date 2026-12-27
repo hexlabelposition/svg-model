@@ -59,7 +59,7 @@ describe("readPaint", () => {
     " ",
     "inherit",
     "freeze",
-    "hwb(0 0% 0%)",
+    "lch(50% 0 0)",
     "#f00 icc-color(x, 1)",
     "url(#g",
     "url(#a b)",

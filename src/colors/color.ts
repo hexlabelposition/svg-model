@@ -94,6 +94,102 @@ export interface SvgHslColor {
 }
 
 /**
+ * A color written as `hwb()`: a hue mixed with white and black.
+ *
+ * The hue is converted to degrees, and values outside the usual ranges are
+ * kept as written.
+ *
+ * @example
+ * ```ts
+ * // fill="hwb(120 20% 0%)"
+ * const color: SvgHwbColor = {
+ *   type: "hwb",
+ *   hue: 120,
+ *   whiteness: 20,
+ *   blackness: 0,
+ *   alpha: 1,
+ * };
+ * ```
+ */
+export interface SvgHwbColor {
+  /** The notation the color is written in. */
+  type: "hwb";
+  /** The hue in degrees. */
+  hue: number;
+  /** The share of white in percent, from 0 to 100. */
+  whiteness: number;
+  /** The share of black in percent, from 0 to 100. */
+  blackness: number;
+  /** The opacity from 0 to 1; `1` when none is written. */
+  alpha: number;
+}
+
+/**
+ * A color written as `lab()`, in the CIE Lab color space. It can be a color
+ * outside of sRGB, which only some screens show.
+ *
+ * Percentages of `a` and `b` are converted to numbers, where `100%` is `125`,
+ * and values outside the usual ranges are kept as written.
+ *
+ * @example
+ * ```ts
+ * // fill="lab(50% 40 -20)"
+ * const color: SvgLabColor = {
+ *   type: "lab",
+ *   lightness: 50,
+ *   a: 40,
+ *   b: -20,
+ *   alpha: 1,
+ * };
+ * ```
+ */
+export interface SvgLabColor {
+  /** The notation the color is written in. */
+  type: "lab";
+  /** The lightness, from 0 to 100. */
+  lightness: number;
+  /** The green to red axis, usually from -125 to 125. */
+  a: number;
+  /** The blue to yellow axis, usually from -125 to 125. */
+  b: number;
+  /** The opacity from 0 to 1; `1` when none is written. */
+  alpha: number;
+}
+
+/**
+ * A color written as `oklch()`: lightness, chroma and hue in the Oklab color
+ * space. It can be a color outside of sRGB, which only some screens show.
+ *
+ * The hue is converted to degrees and percentages to numbers, where `100%`
+ * is a lightness of `1` and a chroma of `0.4`. Values outside the usual
+ * ranges are kept as written.
+ *
+ * @example
+ * ```ts
+ * // fill="oklch(70% 0.1 150)"
+ * const color: SvgOklchColor = {
+ *   type: "oklch",
+ *   lightness: 0.7,
+ *   chroma: 0.1,
+ *   hue: 150,
+ *   alpha: 1,
+ * };
+ * ```
+ */
+export interface SvgOklchColor {
+  /** The notation the color is written in. */
+  type: "oklch";
+  /** The lightness, from 0 to 1. */
+  lightness: number;
+  /** The chroma, from 0 for a gray, usually to 0.4. */
+  chroma: number;
+  /** The hue in degrees. */
+  hue: number;
+  /** The opacity from 0 to 1; `1` when none is written. */
+  alpha: number;
+}
+
+/**
  * A CSS named color, such as `red` or `transparent`.
  */
 export interface SvgNamedColor {
@@ -114,14 +210,21 @@ export interface SvgCurrentColor {
 
 /**
  * A color as written in an attribute or a CSS declaration, in one of the
- * notations svg-model reads: hex, `rgb()`, `hsl()`, a named color or
- * `currentColor`.
+ * notations svg-model reads: hex, `rgb()`, `hsl()`, `hwb()`, `lab()`,
+ * `oklch()`, a named color or `currentColor`.
  *
  * The notation is kept, so a color can be written back the way it was
  * written. Converting between notations is a separate step.
  */
 export type SvgColor =
-  SvgHexColor | SvgRgbColor | SvgHslColor | SvgNamedColor | SvgCurrentColor;
+  | SvgHexColor
+  | SvgRgbColor
+  | SvgHslColor
+  | SvgHwbColor
+  | SvgLabColor
+  | SvgOklchColor
+  | SvgNamedColor
+  | SvgCurrentColor;
 
 /** The arguments of a color function, before they are parsed. */
 interface ColorArguments {
@@ -285,22 +388,109 @@ function parseHsl({
   };
 }
 
+function parseHwb({
+  legacy,
+  channels,
+  alpha,
+}: ColorArguments): SvgHwbColor | undefined {
+  const hue = parseAngle(channels[0]);
+  const whiteness = parseNumberOrPercentage(channels[1]);
+  const blackness = parseNumberOrPercentage(channels[2]);
+  const opacity = parseAlpha(alpha);
+  if (
+    legacy ||
+    hue === undefined ||
+    whiteness === undefined ||
+    blackness === undefined ||
+    opacity === undefined
+  ) {
+    return undefined;
+  }
+  return {
+    type: "hwb",
+    hue: toDegrees(hue),
+    whiteness: whiteness.value,
+    blackness: blackness.value,
+    alpha: opacity,
+  };
+}
+
+/** The number a channel means, where `100%` is `full`. */
+const toNumber = (
+  { value, unit }: SvgNumberOrPercentage,
+  full: number,
+): number => (unit === "%" ? (value * full) / 100 : value);
+
+function parseLab({
+  legacy,
+  channels,
+  alpha,
+}: ColorArguments): SvgLabColor | undefined {
+  const [lightness, a, b] = channels.map(parseNumberOrPercentage);
+  const opacity = parseAlpha(alpha);
+  if (
+    legacy ||
+    lightness === undefined ||
+    a === undefined ||
+    b === undefined ||
+    opacity === undefined
+  ) {
+    return undefined;
+  }
+  return {
+    type: "lab",
+    lightness: lightness.value,
+    a: toNumber(a, 125),
+    b: toNumber(b, 125),
+    alpha: opacity,
+  };
+}
+
+function parseOklch({
+  legacy,
+  channels,
+  alpha,
+}: ColorArguments): SvgOklchColor | undefined {
+  const lightness = parseNumberOrPercentage(channels[0]);
+  const chroma = parseNumberOrPercentage(channels[1]);
+  const hue = parseAngle(channels[2]);
+  const opacity = parseAlpha(alpha);
+  if (
+    legacy ||
+    lightness === undefined ||
+    chroma === undefined ||
+    hue === undefined ||
+    opacity === undefined
+  ) {
+    return undefined;
+  }
+  return {
+    type: "oklch",
+    lightness: toNumber(lightness, 1),
+    chroma: toNumber(chroma, 0.4),
+    hue: toDegrees(hue),
+    alpha: opacity,
+  };
+}
+
 /**
  * Parses a color, such as the value of `stop-color` or a `fill` that is a
  * plain color, or returns `undefined` if the text is not one.
  *
- * The notations are the ones CSS Color 4 defines for sRGB:
+ * The notations are from CSS Color 4:
  *
  * - hex: `#f00`, `#f008`, `#ff0000`, `#ff000080`;
  * - `rgb()` and `rgba()` with numbers or percentages, comma-separated
  *   (`rgb(255, 0, 0)`) or space-separated with an optional `/` alpha
  *   (`rgb(255 0 0 / 50%)`);
  * - `hsl()` and `hsla()`, with the hue as a number or an angle;
+ * - `hwb()`, `lab()` and `oklch()`, space-separated with an optional `/`
+ *   alpha;
  * - the named colors, `transparent` included, and `currentColor`.
  *
  * Keywords and function names are ASCII case-insensitive, and SVG whitespace
- * around the color is ignored. Other color functions such as `hwb()`,
- * `lab()` or `color()`, system colors, `none` channels, `calc()` and paint
+ * around the color is ignored. Other color functions such as `lch()`,
+ * `oklab()` or `color()`, system colors, `none` channels, `calc()` and paint
  * values such as `url(#g)` or `none` are not colors here.
  *
  * @example
@@ -323,13 +513,24 @@ export function parseColor(text: string): SvgColor | undefined {
 
   const open = lower.indexOf("(");
   if (open === -1 || !lower.endsWith(")")) return undefined;
-  const name = lower.slice(0, open);
-  if (name !== "rgb" && name !== "rgba" && name !== "hsl" && name !== "hsla") {
-    return undefined;
-  }
   const args = splitArguments(value.slice(open + 1, -1));
   if (args === undefined) return undefined;
-  return name === "rgb" || name === "rgba" ? parseRgb(args) : parseHsl(args);
+  switch (lower.slice(0, open)) {
+    case "rgb":
+    case "rgba":
+      return parseRgb(args);
+    case "hsl":
+    case "hsla":
+      return parseHsl(args);
+    case "hwb":
+      return parseHwb(args);
+    case "lab":
+      return parseLab(args);
+    case "oklch":
+      return parseOklch(args);
+    default:
+      return undefined;
+  }
 }
 
 /**
@@ -374,6 +575,16 @@ function formatHex({ red, green, blue, alpha }: SvgHexColor): string {
   return `#${digits.join("")}`;
 }
 
+/** Writes a color function in the space-separated syntax. */
+const formatFunction = (
+  name: string,
+  channels: string,
+  alpha: number,
+): string =>
+  alpha === 1
+    ? `${name}(${channels})`
+    : `${name}(${channels} / ${formatNumber(alpha)})`;
+
 /**
  * Writes a color as CSS and SVG read it, in the notation it has, or throws a
  * `TypeError` if it would not read back with `parseColor`.
@@ -383,7 +594,8 @@ function formatHex({ red, green, blue, alpha }: SvgHexColor): string {
  * of a hex color is rounded to the nearest of its 256 steps. `rgb()` and
  * `hsl()` colors are written in the comma-separated syntax, which SVG 1.1
  * renderers read too, as `rgba()` and `hsla()` when the alpha is not `1`.
- * Named colors are written lowercase.
+ * `hwb()`, `lab()` and `oklch()` have only the space-separated syntax. Named
+ * colors are written lowercase.
  *
  * @example
  * ```ts
@@ -413,6 +625,25 @@ export function stringifyColor(color: SvgColor): string {
         ? `hsl(${channels})`
         : `hsla(${channels}, ${formatNumber(color.alpha)})`;
     }
+    case "hwb":
+      return formatFunction(
+        "hwb",
+        `${formatNumber(color.hue)} ${formatNumber(color.whiteness)}% ${formatNumber(color.blackness)}%`,
+        color.alpha,
+      );
+    case "lab":
+      // The first browsers with `lab()` read the lightness only with `%`.
+      return formatFunction(
+        "lab",
+        `${formatNumber(color.lightness)}% ${formatNumber(color.a)} ${formatNumber(color.b)}`,
+        color.alpha,
+      );
+    case "oklch":
+      return formatFunction(
+        "oklch",
+        [color.lightness, color.chroma, color.hue].map(formatNumber).join(" "),
+        color.alpha,
+      );
     case "named":
       if (!Object.hasOwn(namedColors, color.name)) {
         throw new TypeError(`Not a named color: ${color.name}`);

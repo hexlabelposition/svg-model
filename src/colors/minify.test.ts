@@ -32,6 +32,7 @@ describe("minifyColor", () => {
     ["rgb(300, 0, 0)", "red"],
     ["#123456", "#123456"],
     ["aliceblue", "#f0f8ff"],
+    ["hwb(0 0% 0%)", "red"],
   ])("writes %s as %s", (input, output) => {
     expect(minify(input)).toBe(output);
   });
@@ -40,12 +41,16 @@ describe("minifyColor", () => {
     expect(minify("rebeccapurple")).toBe("#639");
   });
 
-  test.each(["rgba(0, 0, 0, 0.5)", "#f008", "transparent", "currentColor"])(
-    "has no spelling for %s",
-    (input) => {
-      expect(minify(input)).toBe(undefined);
-    },
-  );
+  test.each([
+    "rgba(0, 0, 0, 0.5)",
+    "#f008",
+    "transparent",
+    "currentColor",
+    "lab(50% 0 0)",
+    "oklch(0.5 0 0)",
+  ])("has no spelling for %s", (input) => {
+    expect(minify(input)).toBe(undefined);
+  });
 
   test("throws a TypeError for a value that is not finite", () => {
     const color: SvgColor = {

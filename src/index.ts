@@ -83,7 +83,10 @@ export {
   type SvgCurrentColor,
   type SvgHexColor,
   type SvgHslColor,
+  type SvgHwbColor,
+  type SvgLabColor,
   type SvgNamedColor,
+  type SvgOklchColor,
   type SvgRgbColor,
 } from "./colors";
 export {

@@ -158,7 +158,7 @@ describe("extractColors", () => {
   test("skips values that are not a color or a paint", () => {
     expect(
       summary(
-        element("svg", { fill: "inherit", stroke: "hwb(0 0% 0%)" }, [
+        element("svg", { fill: "inherit", stroke: "lch(50% 0 0)" }, [
           element("animate", { fill: "freeze" }),
           element("stop", { "stop-color": "none", style: "color: initial" }),
           element("text", {}, [{ type: "text", value: "#f00" }]),

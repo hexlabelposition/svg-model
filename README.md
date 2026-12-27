@@ -151,6 +151,8 @@ new Set(colors); // Set { "#f00", "#00f" }
 replaceColor(icon, "red", "currentColor"); // 2
 ```
 
+Colors are read as hex, `rgb()`, `hsl()`, `hwb()`, `lab()`, `oklch()`, names and `currentColor`. `normalizeColor` converts them to sRGB, and clamps a color outside of it as browsers do on an sRGB screen.
+
 Path data is read into one plain object per command, written back in one readable form, and normalized to absolute full commands. Numbers are kept exactly; relative coordinates are summed as decimals, so `0.1 + 0.2` stays `0.3`:
 
 ```ts
