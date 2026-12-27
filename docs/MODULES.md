@@ -529,7 +529,7 @@ getElementBounds(rect, rect); // { x: 5, y: 0, width: 10, height: 10 }
 - **`<use>`** draws the element it links to, with the `viewBox` of a `<symbol>` or `<svg>` and its own `width` and `height` for them. A missing element and one that contains the `<use>` draw nothing. One call measures up to 500,000 elements in `<use>` elements and 1,500 one inside another; beyond that the result is `undefined`. When the root is not an `<svg>`, a missing element may be elsewhere in the document, and the result is `undefined`; a nested `<svg>` as the root is taken for the whole document.
 - **`undefined` when the bounds cannot be told**, also for a group with such an element:
   - its matrix is unknown ([Element matrices](#element-matrices));
-  - a `<text>` that is not empty: its size depends on the font, and browsers differ by up to 20% for the same text;
+  - a `<text>` that is not empty, without [`measureText`](#text-measured-by-the-page): its size depends on the font, and browsers differ by up to 20% for the same text;
   - a relative or invalid size, or an `<image>` without one;
   - a `<style>` under the root that sets `display` or a geometry property such as `width` or `d`, whatever it selects;
   - a `<use>` of another file, or of a `<symbol>` with a position, `refX`, `refY` or `transform`, which browsers support differently;
@@ -552,6 +552,25 @@ getElementBounds(root, line, { painted: true }); // { x: 2, y: 4, width: 6, heig
 - **`undefined`** also when a stroked shape has a relative width, `vector-effect="non-scaling-stroke"`, `var()` or an invalid value, and when a `<style>` sets `visibility` or the stroke. A `<style>` that sets `fill` may fill any shape, so all count as filled: the bounds may be too large, never too small.
 - **Not included:** markers and filters, and what clip paths and masks hide still counts.
 - **Tests.** In browsers, 300 random strokes per run, with curves, arcs, every join and cap, and transforms, are compared with the pixels: nothing is painted outside of the bounds, and something is near each edge. Two differences come from how browsers draw: they simplify a bend much tighter than the stroke, so the bounds may be larger there, and for a few cubic curves that lie on a line and turn back, such as `M2 -3L2 1C2 -1 2 -3 2 -2`, a rounding error rounds the corner before the curve, which the bounds leave out.
+
+### Text measured by the page
+
+The size of a text depends on the fonts of the page, so the library cannot tell it, but a page can. The option `measureText` of both functions gives the box of a `<text>` (A53):
+
+```ts
+// `nodes` is a Map from the elements to their nodes on the page.
+getElementBounds(root, group, {
+  measureText: (text) => nodes.get(text)?.getBBox(),
+});
+```
+
+- **In the coordinates of the text**, as `getBBox()` gives them, without its own `transform`. The library applies the matrices.
+- **Called** for each `<text>` that is not empty and may be drawn. With `painted`, not for one that paints nothing.
+- **Not tight.** The letters are not known, only their box, so the bounds of a rotated text are those of the rotated box. The box itself is that of the lines, with room above and below the letters, and a letter of some fonts reaches out of it.
+- **With `painted`**, half the width of the widest stroke in the text is added on each side, for the whole box. This is an estimate, not exact as for shapes: a sharp corner of a stroke may reach farther. A text with nothing painted, by `fill`, `stroke` or `visibility`, also of each `<tspan>`, does not count.
+- **Still `undefined`** when the function returns `undefined`, a size that is not positive, as `getBBox()` does for a node that is not rendered, or a number that is not finite; and for a text drawn by a `<use>`, which may inherit another font there than where it was measured.
+- **`fitViewBox` does not take it** and leaves a document with a text alone: it promises to cut nothing, and letters may reach out of their box.
+- **Tests.** In browsers, a group with transformed texts and a shape has the box of `getBBox()`.
 
 ### Fit the viewBox
 

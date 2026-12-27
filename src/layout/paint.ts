@@ -1,4 +1,4 @@
-import type { SvgElement } from "../ast";
+import { isElement, type SvgElement } from "../ast";
 import { parseNumber } from "../attributes";
 import {
   getPathBounds,
@@ -11,7 +11,7 @@ import type { SvgNormalizedPathSegment } from "../paths";
 import { addExact } from "../shared";
 import { shapeToPath, toUserUnits } from "../shapes";
 import type { SvgMatrix } from "../transforms";
-import { readProperty, type Sheets } from "./matrix";
+import { isHidden, readProperty, type Sheets } from "./matrix";
 
 /**
  * The properties that decide what of a shape is painted. All are inherited. A
@@ -120,6 +120,62 @@ function removeLines(
   return result;
 }
 
+/** Whether the width of a stroke may depend on the size of the page. */
+const keepsStrokeWidth = (element: SvgElement): boolean =>
+  /non-scaling-stroke|var\(/i.test(
+    readProperty(element, "vector-effect")?.text ?? "none",
+  );
+
+/** Whether an element has characters of its own, not only in its children. */
+export const hasOwnText = ({ children }: SvgElement): boolean =>
+  children.some(
+    (node) =>
+      (node.type === "text" || node.type === "cdata") &&
+      node.value.trim() !== "",
+  );
+
+/**
+ * Returns how far the widest stroke in a text reaches out of its letters, half
+ * its width: `null` when no letter is painted, `undefined` when that cannot be
+ * told. Each `<tspan>` may have a paint of its own.
+ */
+export function measureTextStroke(
+  text: SvgElement,
+  paint: Paint,
+  sheets: Sheets,
+): number | null | undefined {
+  if (sheets.stroke) return undefined;
+  let result: number | null = null;
+  const stack: [SvgElement, Paint, boolean][] = [
+    [text, paint, keepsStrokeWidth(text)],
+  ];
+  for (let next = stack.pop(); next !== undefined; next = stack.pop()) {
+    const [element, own, keepsWidth] = next;
+    for (const child of element.children) {
+      if (isElement(child) && !isHidden(child)) {
+        stack.push([
+          child,
+          readPaint(child, own),
+          keepsWidth || keepsStrokeWidth(child),
+        ]);
+      }
+    }
+    if (!hasOwnText(element) || own.visible === false) continue;
+    const fill = sheets.fill || own.fill;
+    const { visible, stroke, width } = own;
+    if (visible === undefined || fill === undefined || stroke === undefined) {
+      return undefined;
+    }
+    if (stroke && width !== 0) {
+      if (width === undefined || keepsWidth) return undefined;
+      result = Math.max(result ?? 0, width / 2);
+    } else if (fill) {
+      result ??= 0;
+    }
+  }
+  return result;
+}
+
 /**
  * Returns the edges of what a shape paints, its fill and its stroke, through
  * the matrix from it to the root: `null` when it paints nothing, `undefined`
@@ -156,15 +212,13 @@ export function measurePaint(
     }
   }
   if (paint.stroke && width !== 0) {
-    const effect = readProperty(element, "vector-effect")?.text ?? "none";
     if (
       width === undefined ||
       linecap === undefined ||
       linejoin === undefined ||
       miterlimit === undefined ||
       dashed === undefined ||
-      // Its width depends on the size of the drawing on the page.
-      /non-scaling-stroke|var\(/i.test(effect)
+      keepsStrokeWidth(element)
     ) {
       return undefined;
     }

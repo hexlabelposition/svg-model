@@ -104,9 +104,9 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | **Layout**                   |              |             |
 | `getElementMatrix`           | 10.8         | 4.4         |
 | `getElementMatrices`         | 10.6         | 4.4         |
-| `getElementBounds`           | 31.4         | 12.1        |
-| `getElementBoundsMap`        | 31.1         | 12.0        |
-| `fitViewBox`                 | 34.6         | 13.3        |
+| `getElementBounds`           | 32.3         | 12.5        |
+| `getElementBoundsMap`        | 32.0         | 12.4        |
+| `fitViewBox`                 | 35.5         | 13.6        |
 | **References**               |              |             |
 | `findReferences`             | 3.9          | 1.9         |
 | `prefixClasses`              | 5.2          | 2.4         |

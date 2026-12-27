@@ -247,6 +247,15 @@ getElementMatrix(getRoot(document), rect); // { a: 2, b: 0, c: 0, d: 2, e: 5, f:
 getElementBounds(getRoot(document), group); // { x: 10, y: 0, width: 20, height: 20 }
 ```
 
+The size of a text depends on the font, so a group with a text has no bounds, unless the page measures the text:
+
+```ts
+// `nodes` is a Map from the elements to their nodes on the page:
+getElementBounds(getRoot(document), group, {
+  measureText: (text) => nodes.get(text)?.getBBox(),
+});
+```
+
 `fitViewBox` removes the empty space around a drawing, with its strokes counted:
 
 ```ts

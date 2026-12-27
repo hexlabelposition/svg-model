@@ -122,6 +122,9 @@ export function readProperty(
   return text === undefined ? undefined : { text, inStyle: false };
 }
 
+export const isHidden = (element: SvgElement): boolean =>
+  readProperty(element, "display")?.text.trim().toLowerCase() === "none";
+
 /**
  * Returns the point the transform of an element is applied around, or
  * `undefined` when it depends on the size of the element or the viewport.

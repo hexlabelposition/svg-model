@@ -58,6 +58,7 @@ This document records the decisions behind svg-model and the rules that keep the
 | A50 | `pathToCubics(path)` gives only `M`, `C` and `Z`, lines as curves too; an arc becomes a curve for each quarter turn, at most 0.03% of the radius off, without an option ([Converting to cubic curves](MODULES.md#converting-to-cubic-curves))           | Accepted |
 | A51 | `lab()`, `lch()`, `oklab()` and `oklch()` colors outside of sRGB normalize to hex with each channel clamped, as browsers draw them on an sRGB canvas; `minifyColor` leaves these notations as written ([Normalization](MODULES.md#normalization))       | Accepted |
 | A52 | Colors are also read and replaced in `from`, `to` and `values` of the animations of a color property, not in `by` or additive ones ([Where colors are read](MODULES.md#where-colors-are-read))                                                          | Accepted |
+| A53 | A text has bounds only when the page measures it: `measureText` gives its `getBBox()`; not for a text in a `<use>`, nor in `fitViewBox` ([Text measured by the page](MODULES.md#text-measured-by-the-page))                                             | Accepted |
 
 ## Data model
 

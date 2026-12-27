@@ -13,14 +13,21 @@ import { multiplyMatrix, type SvgMatrix } from "../transforms";
 import {
   findPath,
   identity,
+  isHidden,
   placeElement,
-  readProperty,
   readSheets,
   readViewport,
   translation,
   type Sheets,
 } from "./matrix";
-import { initialPaint, measurePaint, readPaint, type Paint } from "./paint";
+import {
+  hasOwnText,
+  initialPaint,
+  measurePaint,
+  measureTextStroke,
+  readPaint,
+  type Paint,
+} from "./paint";
 
 /** Options of {@link getElementBounds} and {@link getElementBoundsMap}. */
 export interface ElementBoundsOptions {
@@ -30,6 +37,14 @@ export interface ElementBoundsOptions {
    * `visibility`. The default is `false`.
    */
   painted?: boolean;
+  /**
+   * Returns the box of a `<text>` in its own coordinates, as `getBBox()` of
+   * its node on a page gives it, or `undefined` when it is not known. Called
+   * for each text that is not empty, but not for one that a `<use>` draws,
+   * which may have another font there. Without this function, a text makes the
+   * bounds `undefined`.
+   */
+  measureText?: (text: SvgElement) => SvgBounds | undefined;
 }
 
 /** Elements that draw their children. */
@@ -81,6 +96,7 @@ interface Context {
   root: SvgElement;
   /** Whether only what is painted counts, with the stroke. */
   painted: boolean;
+  measureText: ElementBoundsOptions["measureText"] | undefined;
   sheets: Sheets;
   /** The elements by id, the first one with it; made for the first `<use>`. */
   ids?: Map<string, SvgElement>;
@@ -95,10 +111,11 @@ interface Context {
 
 const createContext = (
   root: SvgElement,
-  { painted = false }: ElementBoundsOptions,
+  { painted = false, measureText }: ElementBoundsOptions,
 ): Context => ({
   root,
   painted,
+  measureText,
   sheets: readSheets(root),
   active: new Set(),
   depth: 0,
@@ -132,6 +149,24 @@ function measurePath(
   return Object.values(box).every(Number.isFinite) ? box : undefined;
 }
 
+/** Returns the box around a rectangle drawn through a matrix. */
+function measureBox(
+  { x, y, width, height }: SvgBounds,
+  matrix: SvgMatrix,
+): Extent {
+  const right = addExact(x, width);
+  const bottom = addExact(y, height);
+  return measurePath(
+    [
+      { type: "M", x, y },
+      { type: "L", x: right, y },
+      { type: "L", x: right, y: bottom },
+      { type: "L", x, y: bottom },
+    ],
+    matrix,
+  );
+}
+
 /** Returns the box of an `<image>` or a `<foreignObject>`. */
 function measureFrame(element: SvgElement, matrix: SvgMatrix): Extent {
   const x = readPosition(element, "x");
@@ -152,26 +187,52 @@ function measureFrame(element: SvgElement, matrix: SvgMatrix): Extent {
     return undefined;
   }
   if (width <= 0 || height <= 0) return null;
-  const right = addExact(x, width);
-  const bottom = addExact(y, height);
-  return measurePath(
-    [
-      { type: "M", x, y },
-      { type: "L", x: right, y },
-      { type: "L", x: right, y: bottom },
-      { type: "L", x, y: bottom },
-    ],
-    matrix,
-  );
+  return measureBox({ x, y, width, height }, matrix);
 }
 
 const hasText = (element: SvgElement): boolean =>
-  element.children.some((node) =>
-    node.type === "element"
-      ? hasText(node)
-      : (node.type === "text" || node.type === "cdata") &&
-        node.value.trim() !== "",
+  hasOwnText(element) ||
+  element.children.some((node) => node.type === "element" && hasText(node));
+
+/** Returns the box of a `<text>`, as the caller measured it. */
+function measureTextBox(
+  element: SvgElement,
+  matrix: SvgMatrix,
+  { painted, measureText, sheets }: Context,
+  copied: boolean,
+  paint: Paint,
+): Extent {
+  if (!hasText(element)) return null;
+  // In a <use>, it may inherit another font than where it was measured.
+  if (measureText === undefined || copied) return undefined;
+  let margin = 0;
+  if (painted) {
+    const stroke = measureTextStroke(element, paint, sheets);
+    if (stroke === undefined || stroke === null) return stroke;
+    if (matrix.a * matrix.d === matrix.b * matrix.c) return null;
+    margin = stroke;
+  }
+  const box = measureText(element);
+  if (box === undefined) return undefined;
+  const { x, y, width, height } = box;
+  // getBBox() gives zeros for a node that is not rendered.
+  if (
+    ![x, y, width, height].every(Number.isFinite) ||
+    width <= 0 ||
+    height <= 0
+  ) {
+    return undefined;
+  }
+  return measureBox(
+    {
+      x: addExact(x, -margin),
+      y: addExact(y, -margin),
+      width: addExact(width, 2 * margin),
+      height: addExact(height, 2 * margin),
+    },
+    matrix,
   );
+}
 
 /** What browsers accept in `requiredExtensions`. */
 const extensions: ReadonlySet<string> = new Set([
@@ -233,9 +294,6 @@ function isShown(
   if (meets !== true) return meets;
   return sheets.display ? undefined : !isHidden(element);
 }
-
-export const isHidden = (element: SvgElement): boolean =>
-  readProperty(element, "display")?.text.trim().toLowerCase() === "none";
 
 /** Returns the box of what a `<use>` draws. */
 function measureUse(
@@ -343,7 +401,7 @@ function measureElement(
     }
     if (extent && painted && sheets.stroke) extent = undefined;
   } else if (name === "text") {
-    extent = hasText(element) ? undefined : null;
+    extent = measureTextBox(element, matrix, context, copied, paint);
   } else {
     active.add(element);
     context.depth++;
@@ -417,6 +475,9 @@ function measureChildren(
  * whose size depends on the font, or a `<use>` of another file. A group with
  * one such element has no bounds.
  *
+ * On a page, `measureText` can give the box of a text. The bounds then have
+ * the box around it, which is larger than the letters when it is rotated.
+ *
  * With `painted`, the bounds are those of what is painted: with the stroke,
  * its joins and caps, and without invisible shapes, such as the empty square
  * behind many icons. A stroke set in a `<style>` makes them `undefined`. What
@@ -435,6 +496,11 @@ function measureChildren(
  * getElementBounds(root, line); // { x: 2, y: 5, width: 6, height: 0 }
  * getElementBounds(root, line, { painted: true });
  * // { x: 2, y: 4, width: 6, height: 2 }
+ *
+ * // With `nodes`, a Map from the elements to their nodes on the page:
+ * getElementBounds(root, group, {
+ *   measureText: (text) => nodes.get(text)?.getBBox(),
+ * });
  * ```
  */
 export function getElementBounds(
