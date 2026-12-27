@@ -16,6 +16,7 @@ export default defineConfig({
           name: "browser",
           include: [
             "src/**/*.test.ts",
+            "test/html.test.ts",
             "test/redundant.test.ts",
             "test/render.test.ts",
           ],

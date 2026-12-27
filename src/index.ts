@@ -131,9 +131,12 @@ export {
   simplifyPaths,
 } from "./optimize";
 export {
+  extractSvgs,
   parse,
   parseLenient,
   SvgParseError,
+  type ExtractedSvg,
+  type ExtractSvgsOptions,
   type ParseLenientOptions,
   type ParseOptions,
   type SvgParseErrorCode,

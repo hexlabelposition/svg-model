@@ -55,7 +55,7 @@ export interface ParseLenientOptions {
   onRepair?: (repair: SvgRepair) => void;
 }
 
-interface OpenElement {
+export interface OpenElement {
   element: SvgElement;
   /**
    * Where the start tag begins.
@@ -74,7 +74,7 @@ interface OpenElement {
 /**
  * The state of one `parseLenient` call.
  */
-interface State {
+export interface State {
   scanner: Scanner;
   document: SvgDocument;
   open: OpenElement[];
@@ -100,7 +100,7 @@ interface State {
 /**
  * Records a repair, unless it is in an element that is dropped as a whole.
  */
-function report(
+export function report(
   state: State,
   code: SvgRepairCode,
   offset: number,
@@ -223,13 +223,7 @@ export function parseLenient(
   if (root === undefined) {
     scanner.fail("MISSING_ROOT", "The document has no root element");
   }
-  for (const prefix of state.undeclared) {
-    setAttribute(
-      root.attributes,
-      `xmlns:${prefix}`,
-      knownNamespaces.get(prefix) ?? undeclaredNamespace(prefix),
-    );
-  }
+  declareUndeclared(state, root);
   if (options.onRepair !== undefined && state.repairs !== undefined) {
     reportRepairs(input, state.repairs, options.onRepair);
   }
@@ -250,6 +244,19 @@ function closeElements({ open, repairs }: State, from: number): void {
 }
 
 /**
+ * Declares the prefixes that were used without a declaration on the root.
+ */
+export function declareUndeclared(state: State, root: SvgElement): void {
+  for (const prefix of state.undeclared) {
+    setAttribute(
+      root.attributes,
+      `xmlns:${prefix}`,
+      knownNamespaces.get(prefix) ?? undeclaredNamespace(prefix),
+    );
+  }
+}
+
+/**
  * The namespace declared for an undeclared prefix that is not known.
  */
 function undeclaredNamespace(prefix: string): string {
@@ -261,7 +268,7 @@ function undeclaredNamespace(prefix: string): string {
  * Adjacent text is joined, as `parse()` would read it back. `offset` is where
  * the node starts.
  */
-function add(
+export function add(
   state: State,
   node: SvgText | SvgComment | SvgInstruction | SvgCData,
   offset: number,
@@ -297,7 +304,7 @@ function add(
 /**
  * Reads a `<` that starts no markup as text.
  */
-function addLessThan(state: State): void {
+export function addLessThan(state: State): void {
   const offset = state.scanner.pos++;
   // Outside the root, it is dropped, which add() reports.
   if (state.open.length > 0) report(state, "INVALID_TEXT", offset);
@@ -488,7 +495,7 @@ function readDeclarationMarkup(state: State): void {
  * Makes a comment writable: `--` becomes `- -`, and a trailing `-` is
  * followed by a space.
  */
-function repairComment(value: string): string {
+export function repairComment(value: string): string {
   const repaired = value.replace(/-(?=-)/g, "- ");
   return repaired.endsWith("-") ? `${repaired} ` : repaired;
 }
@@ -758,7 +765,7 @@ function readStartTag(state: State): void {
  * Returns the index of the colon in a qualified name, -1 if it has none, or
  * -2 if it is not a valid qualified name, such as `a:b:c` or `a:`.
  */
-function qualifiedNameColon(name: string): number {
+export function qualifiedNameColon(name: string): number {
   const colon = name.indexOf(":");
   if (colon === -1) return -1;
   const local = name.codePointAt(colon + 1);
@@ -778,7 +785,7 @@ function qualifiedNameColon(name: string): number {
  * kept. Declarations that `parse()` rejects are dropped; other attributes are
  * always kept.
  */
-function declare(state: State, name: string, uri: string): boolean {
+export function declare(state: State, name: string, uri: string): boolean {
   if (name === "xmlns") {
     return uri !== XML_NAMESPACE && uri !== XMLNS_NAMESPACE;
   }
@@ -798,7 +805,7 @@ function declare(state: State, name: string, uri: string): boolean {
   return true;
 }
 
-function resetNamespaces(state: State, mark: number): void {
+export function resetNamespaces(state: State, mark: number): void {
   state.prefixes.length = mark;
   state.uris.length = mark;
 }
@@ -808,7 +815,7 @@ function resetNamespaces(state: State, mark: number): void {
  * is recorded, to be declared on the root, and gets the namespace it will be
  * declared with. `offset` is that of the name with the prefix.
  */
-function resolve(state: State, prefix: string, offset: number): string {
+export function resolve(state: State, prefix: string, offset: number): string {
   if (prefix === "xml") return XML_NAMESPACE;
   for (let index = state.prefixes.length - 1; index >= 0; index--) {
     if (state.prefixes[index] === prefix) return state.uris[index] ?? "";
@@ -824,7 +831,7 @@ function resolve(state: State, prefix: string, offset: number): string {
  * Resolves the prefixes of attribute names and drops an attribute that has
  * the same local name in the same namespace as an earlier one.
  */
-function checkAttributes(
+export function checkAttributes(
   state: State,
   attributes: Record<string, string>,
   prefixed: [string, number][],
@@ -903,7 +910,7 @@ function readAttributeValue(state: State): [string, boolean] {
 /**
  * Returns the index of `text` at or after `from`, or the end of the input.
  */
-function nextIndex(input: string, text: string, from: number): number {
+export function nextIndex(input: string, text: string, from: number): number {
   const index = input.indexOf(text, from);
   return index === -1 ? input.length : index;
 }

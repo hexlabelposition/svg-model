@@ -125,6 +125,23 @@ repairs;
 // [{ code: "UNCLOSED_ELEMENT", name: "g", line: 1, column: 6, offset: 5 }]
 ```
 
+`extractSvgs` finds the `<svg>` elements in an HTML page and reads them as a browser does, with names in any case and without namespaces:
+
+```ts
+import { extractSvgs, optimizeDocument, stringify } from "svg-model";
+
+const html = '<p>Icon: <svg viewbox="0 0 9 9"><path d=M0,0H9 /></svg></p>';
+const [{ document, position }] = extractSvgs(html);
+stringify(document);
+// <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path d="M0,0H9"/></svg>
+
+// Put it back, optimized:
+optimizeDocument(document);
+html.slice(0, position.start.offset) +
+  stringify(document) +
+  html.slice(position.end.offset);
+```
+
 Element and attribute names can be checked against SVG 1.1 and SVG 2, as types and at run time:
 
 ```ts

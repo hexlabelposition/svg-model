@@ -62,6 +62,7 @@ This document records the decisions behind svg-model and the rules that keep the
 | A54 | Matrices and bounds read the CSS `transform`, `translate`, `rotate` and `scale` of a `style` attribute with absolute units; relative and 3D values and a `<style>` still give `undefined` ([CSS transforms](MODULES.md#css-transforms))                 | Accepted |
 | A55 | `transform-box: fill-box` in `style` is read, with the origin and percentages relative to the geometry of the element, at the price of larger matrix functions ([Fill boxes](MODULES.md#fill-boxes))                                                    | Accepted |
 | A56 | `parseLenient` reports its repairs to `onRepair`, with stable codes and positions, exactly for input that `parse` rejects ([Parsing and serialization](#parsing-and-serialization))                                                                     | Accepted |
+| A57 | `extractSvgs` reads the `<svg>` elements of an HTML page by the rules of HTML, as documents with their place in the page; without the page's styles and with common entities only ([Extracting from HTML](#extracting-from-html-extractsvgs))           | Accepted |
 
 ## Data model
 
@@ -144,6 +145,9 @@ svg-model/
 │   ├── parse/              # parser: string → AST
 │   │   ├── parse.ts        #   parse
 │   │   ├── lenient.ts      #   parseLenient
+│   │   ├── html.ts         #   extractSvgs
+│   │   ├── html-names.ts   #   names of elements and attributes in HTML
+│   │   ├── html-references.ts # references in HTML
 │   │   ├── repairs.ts      #   what parseLenient repaired
 │   │   ├── errors.ts       #   SvgParseError, SvgParseErrorCode
 │   │   ├── scanner.ts      #   cursor and low-level reading shared by the files below
@@ -299,7 +303,7 @@ svg-model/
 - `svg-model` is the only entry point and exports the whole public API (A7).
 - `src/index.ts` lists every export by name. A module may also export functions for other modules, and `export *` would make those public; ESLint rejects it there. A new public function is added to the `index.ts` of its module and to `src/index.ts`.
 - `package.json` `exports` lists exactly `.` and `./package.json`; tsdown builds one entry (`platform: "neutral"`, `target: "es2022"`, ESM, `.d.ts`).
-- Core exports: `parse`, `parseLenient`, `stringify`, `getRoot`, `clone`, `SvgParseError` and all node types.
+- Core exports: `parse`, `parseLenient`, `extractSvgs`, `stringify`, `getRoot`, `clone`, `SvgParseError` and all node types.
 - Options only where needed (A15). Each function takes its data; an option is added as an optional last argument when a use needs it, which is not a breaking change ([Options](#options)). `parse` takes `positions` (A31).
 
 ### Single entry point
@@ -337,7 +341,7 @@ So named exports stay the only API. Adding `s` later is a new export, not a brea
 ### Parsing (`parse` module)
 
 - Input is a string; streaming is out of scope.
-- **Strict (A10).** Only well-formed XML is accepted. SVG embedded in HTML has to be extracted as well-formed XML first.
+- **Strict (A10).** Only well-formed XML is accepted. `extractSvgs` reads SVG in HTML.
 - **Any root element.** `parse()` checks that the input is well-formed XML, not that it is SVG: the root can be `<svg>`, a prefixed `<svg:svg>`, a fragment such as `<symbol>` or `<g>`, or any other element. Telling whether a document is SVG needs namespace and element data, so it belongs to `spec`.
 - **Errors (A12).** `parse()` throws `SvgParseError` with `code`, `line`, `column` and `offset`. `line` and `column` start at 1; columns and offsets count UTF-16 code units, like string indexes. Codes: `MALFORMED_XML`, `MISSING_ROOT`, `UNDECLARED_PREFIX`, `UNDEFINED_ENTITY`, `EXTERNAL_ENTITY`, `UNSUPPORTED_ENTITY` and the limit codes `MAX_INPUT_LENGTH_EXCEEDED`, `MAX_DEPTH_EXCEEDED`, `MAX_ENTITY_EXPANSIONS_EXCEEDED`, `MAX_EXPANDED_LENGTH_EXCEEDED`. Existing codes change only in major releases; new codes may appear in minor ones; message text may change at any time.
 - **Resource limits (A11).** External entities are never loaded. Input length (64 Mi chars), nesting depth (1,024), entity expansions (10,000, nested ones included) and expanded text length (1 Mi chars in total) are limited; predefined entities and character references do not count. The limits are fixed for now.
@@ -374,7 +378,21 @@ So named exports stay the only API. Adding `s` later is a new export, not a brea
   - One problem may have more than one repair: a tag cut off at the end is unterminated and its element unclosed. What is in a dropped element is not reported, only the element. An undeclared prefix is reported once, where it is used first.
   - There is no message: a program shows its own, in the language of its user.
   - The codes are listed at `SvgRepairCode`.
-- **Deferred.** Extracting SVG from an HTML page. It can be added later without breaking changes.
+
+### Extracting from HTML (`extractSvgs`)
+
+`extractSvgs(html)` returns the `<svg>` elements written in an HTML page, each as a document with its `position` in the page (A57).
+
+- **Read as HTML,** not repaired as XML, by the rules a browser has for SVG in a page: names in any case get their SVG spelling, attribute values need no quotes, comments end at `--!>` too, and a `<div>` or the end tag of an element around ends an `<svg>` that is not closed. An `<svg>` in a comment, a `<script>`, `<style>`, `<textarea>`, `<title>`, `<iframe>` or an attribute is none.
+- **Guarantee.** `stringify` writes each document and `parse` reads it back unchanged, as for `parseLenient`. For that, `xmlns` and `xmlns:xlink` are declared, HTML in a `<foreignObject>`, `<desc>` or `<title>` gets its own `xmlns`, attributes with a name XML does not allow, such as `@click`, are dropped, and so are such elements with their content.
+- **Put back.** A changed `<svg>` can replace the range of its `position`: read as HTML again, what `stringify` writes gives the same tree. This does not hold for one with HTML in it, since XML writes an empty `<div>` as `<div/>`, which HTML takes for a start tag.
+- **HTML inside an `<svg>`** is read in a simple way: void elements, end tags that may be left out, and elements that hold only text. Not read as in a browser are formatting that is closed out of order, and content that is misplaced in a table.
+- **One difference on purpose.** After `<foreignObject><div></svg>`, a browser takes the rest of the page into the `<svg>`. Here the end tag closes it.
+- **Entities.** 32 common names, such as `&nbsp;`, `&copy;` and `&mdash;`, and numbers. All 2,231 would be larger than the rest of the function. Others stay as text and are reported.
+- **`onRepair`** reports what a browser repairs, with the codes of `parseLenient`. What HTML allows is not reported, nor anything outside of the `<svg>` elements.
+- **Not included:** styles of the page, symbols in another `<svg>`, and SVG in files or `data:` addresses.
+- **A separate function,** so that `parse` and `parseLenient` do not grow.
+- **Tests.** In the three browsers, 2,000 random pages per run give the trees of `DOMParser`.
 
 ### Serialization (`stringify` module)
 

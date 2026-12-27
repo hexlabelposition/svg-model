@@ -16,6 +16,10 @@ same(
   svg.stringify(svg.parseLenient("<svg width=1><g>")),
   '<svg width="1"><g/></svg>',
 );
+same(
+  svg.stringify(svg.extractSvgs("<p><svg viewbox=a><g></p>")[0].document),
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="a"><g/></svg>',
+);
 
 let code;
 try {
