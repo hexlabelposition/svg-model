@@ -7,7 +7,9 @@ export {
   type SvgHslColor,
   type SvgHwbColor,
   type SvgLabColor,
+  type SvgLchColor,
   type SvgNamedColor,
+  type SvgOklabColor,
   type SvgOklchColor,
   type SvgRgbColor,
 } from "./color";

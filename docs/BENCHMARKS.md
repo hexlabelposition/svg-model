@@ -79,13 +79,13 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `isSvgAttributeName`         | 38.3         | 6.1         |
 | `getPresentationValue`       | 31.5         | 5.0         |
 | **Colors**                   |              |             |
-| `parseColor`                 | 6.8          | 2.9         |
-| `stringifyColor`             | 4.2          | 2.0         |
-| `normalizeColor`             | 5.3          | 2.6         |
-| `extractColors`              | 12.3         | 4.8         |
-| `replaceColor`               | 16.2         | 6.4         |
-| `minifyColor`                | 7.0          | 3.2         |
-| `minifyColors`               | 16.4         | 6.4         |
+| `parseColor`                 | 6.9          | 3.0         |
+| `stringifyColor`             | 4.4          | 2.0         |
+| `normalizeColor`             | 5.6          | 2.6         |
+| `extractColors`              | 12.5         | 4.8         |
+| `replaceColor`               | 16.8         | 6.5         |
+| `minifyColor`                | 7.5          | 3.3         |
+| `minifyColors`               | 17.0         | 6.6         |
 | **Paths and geometry**       |              |             |
 | `parsePath`                  | 1.5          | 0.7         |
 | `stringifyPath`              | 1.0          | 0.5         |
@@ -136,7 +136,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `removeUnusedNamespaces`     | 0.7          | 0.4         |
 | `removeInvisibleElements`    | 29.6         | 11.8        |
 | `removeRedundantAttributes`  | 13.7         | 5.3         |
-| `optimizeDocument`           | 69.2         | 25.5        |
+| `optimizeDocument`           | 69.7         | 25.6        |
 | `removeFormattingWhitespace` | 1.4          | 0.7         |
 
 ## Optimization

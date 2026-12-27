@@ -157,6 +157,71 @@ export interface SvgLabColor {
 }
 
 /**
+ * A color written as `lch()`: lightness, chroma and hue in the CIE Lab color
+ * space. It can be a color outside of sRGB, which only some screens show.
+ *
+ * The hue is converted to degrees and a percentage of the chroma to a number,
+ * where `100%` is `150`. Values outside the usual ranges are kept as written.
+ *
+ * @example
+ * ```ts
+ * // fill="lch(50% 40 120)"
+ * const color: SvgLchColor = {
+ *   type: "lch",
+ *   lightness: 50,
+ *   chroma: 40,
+ *   hue: 120,
+ *   alpha: 1,
+ * };
+ * ```
+ */
+export interface SvgLchColor {
+  /** The notation the color is written in. */
+  type: "lch";
+  /** The lightness, from 0 to 100. */
+  lightness: number;
+  /** The chroma, from 0 for a gray, usually to 150. */
+  chroma: number;
+  /** The hue in degrees. */
+  hue: number;
+  /** The opacity from 0 to 1; `1` when none is written. */
+  alpha: number;
+}
+
+/**
+ * A color written as `oklab()`, in the Oklab color space. It can be a color
+ * outside of sRGB, which only some screens show.
+ *
+ * Percentages are converted to numbers, where `100%` is a lightness of `1`
+ * and an `a` or `b` of `0.4`. Values outside the usual ranges are kept as
+ * written.
+ *
+ * @example
+ * ```ts
+ * // fill="oklab(70% 0.1 -0.05)"
+ * const color: SvgOklabColor = {
+ *   type: "oklab",
+ *   lightness: 0.7,
+ *   a: 0.1,
+ *   b: -0.05,
+ *   alpha: 1,
+ * };
+ * ```
+ */
+export interface SvgOklabColor {
+  /** The notation the color is written in. */
+  type: "oklab";
+  /** The lightness, from 0 to 1. */
+  lightness: number;
+  /** The green to red axis, usually from -0.4 to 0.4. */
+  a: number;
+  /** The blue to yellow axis, usually from -0.4 to 0.4. */
+  b: number;
+  /** The opacity from 0 to 1; `1` when none is written. */
+  alpha: number;
+}
+
+/**
  * A color written as `oklch()`: lightness, chroma and hue in the Oklab color
  * space. It can be a color outside of sRGB, which only some screens show.
  *
@@ -211,7 +276,7 @@ export interface SvgCurrentColor {
 /**
  * A color as written in an attribute or a CSS declaration, in one of the
  * notations svg-model reads: hex, `rgb()`, `hsl()`, `hwb()`, `lab()`,
- * `oklch()`, a named color or `currentColor`.
+ * `lch()`, `oklab()`, `oklch()`, a named color or `currentColor`.
  *
  * The notation is kept, so a color can be written back the way it was
  * written. Converting between notations is a separate step.
@@ -222,6 +287,8 @@ export type SvgColor =
   | SvgHslColor
   | SvgHwbColor
   | SvgLabColor
+  | SvgLchColor
+  | SvgOklabColor
   | SvgOklchColor
   | SvgNamedColor
   | SvgCurrentColor;
@@ -250,9 +317,13 @@ export const asciiLowercase = (text: string): string =>
     String.fromCharCode(char.charCodeAt(0) + 32),
   );
 
+const noneToZero = (text: string): string =>
+  asciiLowercase(text) === "none" ? "0" : text;
+
 /**
  * Splits the text between the parentheses of a color function into three
  * channels and an optional alpha value: `255, 0, 0, 0.5` or `255 0 0 / 50%`.
+ * `none`, which only the syntax without commas has, is given as `0`.
  */
 function splitArguments(text: string): ColorArguments | undefined {
   if (text.includes(",")) {
@@ -273,8 +344,12 @@ function splitArguments(text: string): ColorArguments | undefined {
   }
   return {
     legacy: false,
-    channels: [first ?? "", second ?? "", third],
-    alpha: alpha === undefined ? undefined : trim(alpha),
+    channels: [
+      noneToZero(first ?? ""),
+      noneToZero(second ?? ""),
+      noneToZero(third),
+    ],
+    alpha: alpha === undefined ? undefined : noneToZero(trim(alpha)),
   };
 }
 
@@ -415,17 +490,22 @@ function parseHwb({
   };
 }
 
-/** The number a channel means, where `100%` is `full`. */
+/**
+ * The number a channel means, where `100%` is `full`. A scale of 100 keeps
+ * the value, which multiplying and dividing could change by rounding.
+ */
 const toNumber = (
   { value, unit }: SvgNumberOrPercentage,
   full: number,
-): number => (unit === "%" ? (value * full) / 100 : value);
+): number => (unit === "%" && full !== 100 ? (value * full) / 100 : value);
 
-function parseLab({
-  legacy,
-  channels,
-  alpha,
-}: ColorArguments): SvgLabColor | undefined {
+/** Parses `lab()` or `oklab()`; the scales are what `100%` means. */
+function parseLab<T extends "lab" | "oklab">(
+  type: T,
+  { legacy, channels, alpha }: ColorArguments,
+  lightnessScale: number,
+  axisScale: number,
+) {
   const [lightness, a, b] = channels.map(parseNumberOrPercentage);
   const opacity = parseAlpha(alpha);
   if (
@@ -438,19 +518,21 @@ function parseLab({
     return undefined;
   }
   return {
-    type: "lab",
-    lightness: lightness.value,
-    a: toNumber(a, 125),
-    b: toNumber(b, 125),
+    type,
+    lightness: toNumber(lightness, lightnessScale),
+    a: toNumber(a, axisScale),
+    b: toNumber(b, axisScale),
     alpha: opacity,
   };
 }
 
-function parseOklch({
-  legacy,
-  channels,
-  alpha,
-}: ColorArguments): SvgOklchColor | undefined {
+/** Parses `lch()` or `oklch()`; the scales are what `100%` means. */
+function parseLch<T extends "lch" | "oklch">(
+  type: T,
+  { legacy, channels, alpha }: ColorArguments,
+  lightnessScale: number,
+  chromaScale: number,
+) {
   const lightness = parseNumberOrPercentage(channels[0]);
   const chroma = parseNumberOrPercentage(channels[1]);
   const hue = parseAngle(channels[2]);
@@ -465,9 +547,9 @@ function parseOklch({
     return undefined;
   }
   return {
-    type: "oklch",
-    lightness: toNumber(lightness, 1),
-    chroma: toNumber(chroma, 0.4),
+    type,
+    lightness: toNumber(lightness, lightnessScale),
+    chroma: toNumber(chroma, chromaScale),
     hue: toDegrees(hue),
     alpha: opacity,
   };
@@ -484,14 +566,15 @@ function parseOklch({
  *   (`rgb(255, 0, 0)`) or space-separated with an optional `/` alpha
  *   (`rgb(255 0 0 / 50%)`);
  * - `hsl()` and `hsla()`, with the hue as a number or an angle;
- * - `hwb()`, `lab()` and `oklch()`, space-separated with an optional `/`
- *   alpha;
+ * - `hwb()`, `lab()`, `lch()`, `oklab()` and `oklch()`, space-separated with
+ *   an optional `/` alpha;
  * - the named colors, `transparent` included, and `currentColor`.
  *
  * Keywords and function names are ASCII case-insensitive, and SVG whitespace
- * around the color is ignored. Other color functions such as `lch()`,
- * `oklab()` or `color()`, system colors, `none` channels, `calc()` and paint
- * values such as `url(#g)` or `none` are not colors here.
+ * around the color is ignored. A `none` channel, which the space-separated
+ * syntax has, is read as `0`, as CSS renders it. Other color functions such as
+ * `color()`, system colors, `calc()` and paint values such as `url(#g)` or
+ * `none` are not colors here.
  *
  * @example
  * ```ts
@@ -525,9 +608,13 @@ export function parseColor(text: string): SvgColor | undefined {
     case "hwb":
       return parseHwb(args);
     case "lab":
-      return parseLab(args);
+      return parseLab("lab", args, 100, 125);
+    case "lch":
+      return parseLch("lch", args, 100, 150);
+    case "oklab":
+      return parseLab("oklab", args, 1, 0.4);
     case "oklch":
-      return parseOklch(args);
+      return parseLch("oklch", args, 1, 0.4);
     default:
       return undefined;
   }
@@ -594,8 +681,8 @@ const formatFunction = (
  * of a hex color is rounded to the nearest of its 256 steps. `rgb()` and
  * `hsl()` colors are written in the comma-separated syntax, which SVG 1.1
  * renderers read too, as `rgba()` and `hsla()` when the alpha is not `1`.
- * `hwb()`, `lab()` and `oklch()` have only the space-separated syntax. Named
- * colors are written lowercase.
+ * The other functions have only the space-separated syntax. Named colors are
+ * written lowercase.
  *
  * @example
  * ```ts
@@ -632,10 +719,23 @@ export function stringifyColor(color: SvgColor): string {
         color.alpha,
       );
     case "lab":
-      // The first browsers with `lab()` read the lightness only with `%`.
+      // The first browsers with `lab()` and `lch()` read the lightness only
+      // with `%`.
       return formatFunction(
         "lab",
         `${formatNumber(color.lightness)}% ${formatNumber(color.a)} ${formatNumber(color.b)}`,
+        color.alpha,
+      );
+    case "lch":
+      return formatFunction(
+        "lch",
+        `${formatNumber(color.lightness)}% ${formatNumber(color.chroma)} ${formatNumber(color.hue)}`,
+        color.alpha,
+      );
+    case "oklab":
+      return formatFunction(
+        "oklab",
+        [color.lightness, color.a, color.b].map(formatNumber).join(" "),
         color.alpha,
       );
     case "oklch":

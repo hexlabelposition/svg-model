@@ -134,6 +134,36 @@ describe("parseColor", () => {
     });
   });
 
+  test("reads lch() and oklab() with percentages as numbers", () => {
+    const lch = { type: "lch", lightness: 50, chroma: 75, hue: 90, alpha: 1 };
+    expect(parseColor("lch(50 75 90)")).toEqual(lch);
+    expect(parseColor("lch(50% 50% 0.25turn)")).toEqual(lch);
+    const oklab = {
+      type: "oklab",
+      lightness: 0.5,
+      a: 0.2,
+      b: -0.4,
+      alpha: 0.5,
+    };
+    expect(parseColor("oklab(0.5 0.2 -0.4 / 0.5)")).toEqual(oklab);
+    expect(parseColor("oklab(50% 50% -100% / 50%)")).toEqual(oklab);
+  });
+
+  test("reads none as 0 in the space-separated syntax", () => {
+    expect(parseColor("rgb(none 10 None)")).toEqual(rgb(0, 10, 0));
+    expect(parseColor("hsl(none 50% none / none)")).toEqual(hsl(0, 50, 0, 0));
+    for (const [text, zero] of [
+      ["hwb(none none 10%)", "hwb(0 0% 10%)"],
+      ["lab(50% none none)", "lab(50% 0 0)"],
+      ["lch(50% none none)", "lch(50% 0 0)"],
+      ["oklab(none 0.1 none)", "oklab(0 0.1 0)"],
+      ["oklch(0.5 0 none / none)", "oklch(0.5 0 0 / 0)"],
+    ] as const) {
+      expect(parseColor(text), text).toEqual(parseColor(zero));
+      expect(parseColor(text), text).toBeDefined();
+    }
+  });
+
   test("reads function names case-insensitively", () => {
     expect(parseColor("RGB(255, 0, 0)")).toEqual(rgb(255, 0, 0));
     expect(parseColor("HsLa(120DEG, 100%, 25%)")).toEqual(hsl(120, 100, 25));
@@ -158,7 +188,6 @@ describe("parseColor", () => {
       "rgb (255, 0, 0)",
       "rgb(255, 0, 0",
       "rgb(255px, 0, 0)",
-      "rgb(none 0 0)",
       "rgb(calc(255) 0 0)",
       "hsl(120, 100, 25)",
       "hsl(120%, 100%, 25%)",
@@ -172,13 +201,16 @@ describe("parseColor", () => {
       "lab(50, 40, 59)",
       "lab(50 40)",
       "lab(50deg 40 59)",
-      "lab(none 0 0)",
+      "lab(none, 0, 0)",
+      "rgb(none, 0, 0)",
+      "rgb(255, 0, 0, none)",
+      "lch(50 40 59%)",
+      "lch(50, 40, 59)",
+      "oklab(0.5 0.1 20deg)",
       "oklch(0.5, 0.1, 120)",
       "oklch(0.5 0.1 50%)",
       "oklch(0.5 0.1 120 / )",
       "oklch(from red l c h)",
-      "lch(50 40 59)",
-      "oklab(0.5 0.1 0.1)",
       "color(srgb 1 0 0)",
     ]) {
       expect(parseColor(text), text).toBeUndefined();
@@ -252,12 +284,16 @@ describe("stringifyColor", () => {
     );
   });
 
-  test("writes hwb(), lab() and oklch() space-separated", () => {
+  test("writes the newer functions space-separated", () => {
     for (const text of [
       "hwb(120 20% 30%)",
       "hwb(120 20% 30% / 0.5)",
       "lab(50% 40 -20.5)",
       "lab(50% 40 -20.5 / 0.5)",
+      "lch(50% 40 120)",
+      "lch(50% 40 120 / 0.5)",
+      "oklab(0.7 0.1 -0.05)",
+      "oklab(0.7 0.1 -0.05 / 0.5)",
       "oklch(0.7 0.1 150)",
       "oklch(0.7 0.1 150 / 0)",
     ]) {
@@ -335,6 +371,8 @@ describe("parseColor and stringifyColor", () => {
         for (const color of [
           { type: "hwb", hue: x, whiteness: y, blackness: z, alpha: w },
           { type: "lab", lightness: x, a: y, b: z, alpha: w },
+          { type: "lch", lightness: x, chroma: y, hue: z, alpha: w },
+          { type: "oklab", lightness: x, a: y, b: z, alpha: w },
           { type: "oklch", lightness: x, chroma: y, hue: z, alpha: w },
         ] satisfies SvgColor[]) {
           expect(parseColor(stringifyColor(color))).toEqual(color);
@@ -356,6 +394,8 @@ describe("parseColor and stringifyColor", () => {
       "HSL(0.25turn 50 50)",
       "hwb(0.25turn 50 25)",
       "lab(50 40% 20%)",
+      "lch(50 40% 0.25turn)",
+      "oklab(50% 50% none)",
       "oklch(50% 50% 0.25turn)",
       "RebeccaPurple",
       "currentcolor",

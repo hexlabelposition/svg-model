@@ -39,7 +39,7 @@ function formatGiven(color: string): string {
  * Colors are compared in their normalized form, so `#f00`, `red`,
  * `rgb(100% 0% 0%)` and `hsl(0 100% 50%)` all match each other, but not
  * `#f008`, which has a different alpha. `currentColor` matches only
- * `currentColor`. A `lab()` or `oklch()` color outside of sRGB matches the
+ * `currentColor`. A color outside of sRGB, such as in `oklch()`, matches the
  * color that an sRGB screen shows for it. Only the color is rewritten: `!important`, a `url(…)` it
  * is the fallback of, other declarations, comments and spacing stay as they
  * are. `none` and `url(…)` without a fallback color are never replaced.

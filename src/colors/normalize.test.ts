@@ -73,6 +73,8 @@ describe("normalizeColor", () => {
       "hsl(-1turn 100% 50%)",
       "hwb(0 0% 0%)",
       "lab(54.29 80.81 69.89)",
+      "lch(54.29 106.84 40.86)",
+      "oklab(0.628 0.2249 0.1258)",
       "oklch(0.628 0.2577 29.23)",
     ]) {
       expect(normalize(text), text).toBe("#f00");
@@ -165,6 +167,8 @@ describe("normalizeColor", () => {
       },
       { type: "hwb", hue: Number.NaN, whiteness: 0, blackness: 0, alpha: 1 },
       { type: "lab", lightness: 0, a: 0, b: Number.NaN, alpha: 1 },
+      { type: "lch", lightness: 0, chroma: 0, hue: Number.NaN, alpha: 1 },
+      { type: "oklab", lightness: 0, a: 0, b: Number.NaN, alpha: 1 },
       { type: "oklch", lightness: 0, chroma: Number.NaN, hue: 0, alpha: 1 },
       { type: "named", name: "constructor" as SvgColorName },
     ] satisfies SvgColor[]) {
@@ -183,6 +187,8 @@ describe("normalizeColor", () => {
           { type: "hsl", hue: a, saturation: b, lightness: c, alpha },
           { type: "hwb", hue: a, whiteness: b, blackness: c, alpha },
           { type: "lab", lightness: a, a: b, b: c, alpha },
+          { type: "lch", lightness: a, chroma: b, hue: c, alpha },
+          { type: "oklab", lightness: a, a: b, b: c, alpha },
           { type: "oklch", lightness: a, chroma: b, hue: c, alpha },
         ] satisfies SvgColor[]) {
           const once = normalizeColor(color);
@@ -226,8 +232,17 @@ describe.skipIf(document === undefined)("normalizeColor in a browser", () => {
   });
 
   // Colors outside of sRGB are among them: browsers clamp their channels too.
-  test("hwb(), lab() and oklch() convert as in the browser", () => {
-    const texts: string[] = [];
+  test("the newer functions convert as in the browser", () => {
+    const texts = [
+      "rgb(none 100 200)",
+      "hsl(none 50% 50%)",
+      "hwb(none 20% none)",
+      "lab(50% none 20)",
+      // Not a hue of `none` with a chroma, which WebKit draws as a gray.
+      "lch(50% none none)",
+      "oklab(0.5 none 0.05)",
+      "oklch(0.5 none none)",
+    ];
     for (let hue = -30; hue <= 390; hue += 30) {
       for (const first of [5, 30, 55, 80, 95]) {
         for (const second of [0, 10, 40, 90]) {
@@ -237,6 +252,8 @@ describe.skipIf(document === undefined)("normalizeColor in a browser", () => {
           texts.push(
             `hwb(${String(hue)} ${String(first)}% ${String(second)}%)`,
             `lab(${String(first)}% ${a} ${b})`,
+            `lch(${String(first)}% ${String(second)} ${String(hue)})`,
+            `oklab(${String(first / 100)} ${String(Number(a) / 300)} ${String(Number(b) / 300)})`,
             `oklch(${String(first / 100)} ${String(second / 300)} ${String(hue)})`,
           );
         }

@@ -13,6 +13,14 @@ const newerNames: ReadonlySet<string> = new Set([
   "rebeccapurple",
 ]);
 
+/** The notations that can write colors outside of sRGB. */
+const wideNotations: ReadonlySet<SvgColor["type"]> = new Set([
+  "lab",
+  "lch",
+  "oklab",
+  "oklch",
+] as const);
+
 /**
  * Returns the shortest spelling of a color that draws the same and that SVG
  * 1.1 renderers read too, or `undefined` when there is none to choose.
@@ -22,7 +30,7 @@ const newerNames: ReadonlySet<string> = new Set([
  * for `#d2b48c`. Channels are rounded to integers as CSS renders them
  * (docs/MODULES.md#colors), so `rgb(127.5, 0, 0)` is `maroon`. Names that only
  * CSS Color 3 and 4 define, `transparent` and `rebeccapurple`, are not written.
- * `lab()` and `oklch()` have no spelling here, since browsers keep more of them
+ * `lab()`, `lch()`, `oklab()` and `oklch()` have no spelling here, since browsers keep more of them
  * than a hex color can, on a wide-gamut screen and in an animation.
  * A color with an alpha other than 1 and `currentColor` have no spelling here,
  * since `#rgba` and `#rrggbbaa` are CSS Color 4 too.
@@ -39,7 +47,7 @@ const newerNames: ReadonlySet<string> = new Set([
  */
 export function minifyColor(color: SvgColor): string | undefined {
   const normalized = normalizeColor(color);
-  if (color.type === "lab" || color.type === "oklch") return undefined;
+  if (wideNotations.has(color.type)) return undefined;
   if (normalized.type === "currentColor" || normalized.alpha !== 1) {
     return undefined;
   }

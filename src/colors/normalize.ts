@@ -111,18 +111,26 @@ function labToRgb(
 }
 
 /**
- * Converts OkLCh to sRGB channels from 0 to 1. The lightness is clamped to
- * 0-1 and the chroma to at least 0, as CSS Color 4 does.
+ * Converts the chroma and hue of `lch()` or `oklch()` to the axes of `lab()`
+ * or `oklab()`. The chroma is clamped to at least 0, as CSS Color 4 does.
  */
-function oklchToRgb(
-  lightness: number,
-  chroma: number,
-  hue: number,
-): [number, number, number] {
+function toAxes(chroma: number, hue: number): [number, number] {
   const angle = ((hue % 360) * Math.PI) / 180;
   const c = clamp(chroma, 0, farthest);
-  const a = c * Math.cos(angle);
-  const b = c * Math.sin(angle);
+  return [c * Math.cos(angle), c * Math.sin(angle)];
+}
+
+/**
+ * Converts Oklab to sRGB channels from 0 to 1. The lightness is clamped to
+ * 0-1.
+ */
+function oklabToRgb(
+  lightness: number,
+  axisA: number,
+  axisB: number,
+): [number, number, number] {
+  const a = clamp(axisA, -farthest, farthest);
+  const b = clamp(axisB, -farthest, farthest);
   const base = clamp(lightness, 0, 1);
   // The matrices of https://bottosson.github.io/posts/oklab/.
   const l = (base + 0.3963377774 * a + 0.2158037573 * b) ** 3;
@@ -160,11 +168,11 @@ function checkFinite(values: number[]): void {
  * equal: a hex color with integer channels from 0 to 255 and an alpha
  * rounded to one of 256 steps, or `currentColor`.
  *
- * Named colors take their CSS value, `hsl()`, `hwb()`, `lab()` and `oklch()`
- * are converted to sRGB as CSS does, and values outside the range are clamped, as CSS does when it
+ * Named colors take their CSS value, `hsl()`, `hwb()`, `lab()`, `lch()`,
+ * `oklab()` and `oklch()` are converted to sRGB as CSS does, and values outside the range are clamped, as CSS does when it
  * renders them. Channels are rounded to integers, as browsers store them, so
- * `rgb(127.5, 0, 0)` is `#800000`. A `lab()` or `oklch()` color outside of
- * sRGB becomes the color that browsers draw for it on an sRGB screen, each
+ * `rgb(127.5, 0, 0)` is `#800000`. A `lab()`, `lch()`, `oklab()` or `oklch()`
+ * color outside of sRGB becomes the color that browsers draw for it on an sRGB screen, each
  * channel clamped, so the result no longer has what a wider screen shows
  * (docs/MODULES.md#normalization). `currentColor` stays as it is: its value
  * is the inherited `color`, which the color alone does not tell.
@@ -221,10 +229,20 @@ export function normalizeColor(color: SvgColor): SvgHexColor | SvgCurrentColor {
       checkFinite([lightness, a, b, alpha]);
       return toHex(labToRgb(lightness, a, b), alpha);
     }
+    case "lch": {
+      const { lightness, chroma, hue, alpha } = color;
+      checkFinite([lightness, chroma, hue, alpha]);
+      return toHex(labToRgb(lightness, ...toAxes(chroma, hue)), alpha);
+    }
+    case "oklab": {
+      const { lightness, a, b, alpha } = color;
+      checkFinite([lightness, a, b, alpha]);
+      return toHex(oklabToRgb(lightness, a, b), alpha);
+    }
     case "oklch": {
       const { lightness, chroma, hue, alpha } = color;
       checkFinite([lightness, chroma, hue, alpha]);
-      return toHex(oklchToRgb(lightness, chroma, hue), alpha);
+      return toHex(oklabToRgb(lightness, ...toAxes(chroma, hue)), alpha);
     }
   }
 }

@@ -47,6 +47,8 @@ describe("minifyColor", () => {
     "transparent",
     "currentColor",
     "lab(50% 0 0)",
+    "lch(50% 0 0)",
+    "oklab(0.5 0 0)",
     "oklch(0.5 0 0)",
   ])("has no spelling for %s", (input) => {
     expect(minify(input)).toBe(undefined);
