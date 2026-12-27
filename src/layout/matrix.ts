@@ -14,6 +14,11 @@ import {
   type SvgMatrix,
   type SvgPoint,
 } from "../transforms";
+import {
+  isTransformProperty,
+  readCssTransform,
+  type CssTransform,
+} from "./css-transform";
 
 /**
  * Elements that are not drawn where they are written, but where something
@@ -32,11 +37,10 @@ const unplaced: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * CSS properties that move an element besides `transform` and its origin.
- * With `none`, the first three do nothing.
+ * CSS properties that move an element in a way that is not read here. With
+ * `none`, they do nothing.
  */
-const movingProperty =
-  /^(?:translate|rotate|scale|zoom|offset(?:-.*)?|-webkit-transform.*)$/;
+const movingProperty = /^(?:zoom|offset(?:-.*)?|-webkit-transform.*)$/;
 
 /** What the `<style>` sheets under a root may change. */
 export interface Sheets {
@@ -147,25 +151,30 @@ function readOrigin(element: SvgElement): SvgPoint | undefined {
 
 /**
  * Returns the matrix of the transform of an element around its origin, or
- * `undefined` when CSS sets it or it does not parse.
+ * `undefined` when it does not parse or CSS sets it to what cannot be told.
  */
 function readTransform(element: SvgElement): SvgMatrix | undefined {
   const { style, transform } = element.attributes;
   let text = transform;
+  const css: CssTransform = {};
   if (style !== undefined) {
     for (const [name, value] of Object.entries(parseStyle(style))) {
-      if (name !== "transform" && !movingProperty.test(name)) continue;
-      const keyword = splitImportant(value).value.trim().toLowerCase();
-      if (keyword !== "none") return undefined;
+      const isRead = isTransformProperty(name);
+      if (!isRead && !movingProperty.test(name)) continue;
+      const declared = splitImportant(value).value.trim();
       // It wins over the attribute.
       if (name === "transform") text = undefined;
+      if (declared.toLowerCase() === "none") continue;
+      if (!isRead) return undefined;
+      css[name] = declared;
     }
   }
-  if (text === undefined) return identity();
-  const functions = parseTransform(text);
+  const functions = parseTransform(text ?? "");
   if (functions === undefined) return undefined;
-  const matrix = getTransformMatrix(functions);
-  if (functions.length === 0) return matrix;
+  const attribute = getTransformMatrix(functions);
+  if (functions.length === 0 && Object.keys(css).length === 0) return attribute;
+  const matrix = readCssTransform(css, attribute);
+  if (matrix === undefined) return undefined;
   const origin = readOrigin(element);
   if (origin === undefined) return undefined;
   if (origin.x === 0 && origin.y === 0) return matrix;
@@ -308,10 +317,11 @@ export function findPath(
  * Returns `undefined` when the root does not contain the element, or its place
  * cannot be told from the document: it is in `<defs>`, a `<symbol>`, a
  * `<clipPath>` or the like, which are drawn elsewhere, or in a
- * `<foreignObject>`; a `transform` on the way does not parse; CSS moves
- * elements, in a `style` attribute or a `<style>` under the root; or a
- * `transform-origin` or the size of a nested `<svg>` is relative. For an
- * element in a `<symbol>`, pass the symbol as the root.
+ * `<foreignObject>`; a `transform` on the way does not parse; a `<style>` under
+ * the root moves elements, or a `style` attribute does with a relative value,
+ * in 3D or with `zoom` or `offset`; or a `transform-origin` or the size of a
+ * nested `<svg>` is relative. For an element in a `<symbol>`, pass the symbol
+ * as the root.
  *
  * Each call searches the root for the element. For many elements, use
  * {@link getElementMatrices}. Animations are not taken into account

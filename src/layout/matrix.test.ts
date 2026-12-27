@@ -164,12 +164,79 @@ describe("getElementMatrix with an origin", () => {
 });
 
 describe("getElementMatrix with CSS", () => {
+  const tan = Math.tan(Math.PI / 6);
+
+  test.each<[string, number[]]>([
+    ["transform: scale(2)", [2, 0, 0, 2, 0, 0]],
+    ["TRANSFORM: Scale(2, 3) !important", [2, 0, 0, 3, 0, 0]],
+    ["transform: translate(1in, 5px) scaleX(2)", [2, 0, 0, 1, 96, 5]],
+    ["transform:translateX(3pt)translateY(-1PC)", [1, 0, 0, 1, 4, -16]],
+    ["transform: translate(5px) scaleY(-2)", [1, 0, 0, -2, 5, 0]],
+    ["transform: matrix(1, 2, 3, 4, 5, 6)", [1, 2, 3, 4, 5, 6]],
+    ["transform: rotate(0)", [1, 0, 0, 1, 0, 0]],
+    ["transform: rotate(.25turn)", [0, 1, -1, 0, 0, 0]],
+    ["transform: rotate(100grad)", [0, 1, -1, 0, 0, 0]],
+    ["transform: rotate(3.141592653589793rad)", [-1, 0, 0, -1, 0, 0]],
+    ["transform: skew(45deg)", [1, 0, 1, 1, 0, 0]],
+    ["transform: skew(45deg, 45deg)", [1, 1, 1, 1, 0, 0]],
+    ["transform: skewX(30deg)", [1, 0, tan, 1, 0, 0]],
+    ["transform: skewY(45deg)", [1, 1, 0, 1, 0, 0]],
+    ["translate: 5px", [1, 0, 0, 1, 5, 0]],
+    ["translate: 5px 1in", [1, 0, 0, 1, 5, 96]],
+    ["rotate: 90deg", [0, 1, -1, 0, 0, 0]],
+    ["scale: 2", [2, 0, 0, 2, 0, 0]],
+    // Always in this order, however they are written.
+    [
+      "transform: translate(1px); scale: 2 3; rotate: 90deg; translate: 5px",
+      [0, 2, -3, 0, 5, 2],
+    ],
+    ["scale: 2; transform-origin: 10px 5px", [2, 0, 0, 2, -10, -5]],
+  ])("reads style=%j", (css, expected) => {
+    const actual = matrixOf(svg(target({ style: css }))) ?? [];
+    expect(actual).toHaveLength(6);
+    for (const [index, value] of expected.entries()) {
+      expect(actual[index]).toBeCloseTo(value, 12);
+    }
+    expect(matrixOf(svg(element("g", { style: css }, [target()])))).toEqual(
+      actual,
+    );
+  });
+
+  test("takes transform over the attribute, and the others with it", () => {
+    const of = (css: string, transform = "translate(1 0)") =>
+      matrixOf(svg(target({ style: css, transform })));
+    expect(of("transform: scale(2)")).toEqual([2, 0, 0, 2, 0, 0]);
+    expect(of("transform: scale(2)", "foo")).toEqual([2, 0, 0, 2, 0, 0]);
+    expect(of("scale: 2")).toEqual([2, 0, 0, 2, 2, 0]);
+    expect(of("scale: 2; transform: none")).toEqual([2, 0, 0, 2, 0, 0]);
+    expect(of("scale: 2", "foo")).toBeUndefined();
+  });
+
   test.each([
-    "transform: scale(2)",
-    "TRANSFORM: scale(2) !important",
-    "translate: 5px",
-    "rotate: 5deg",
-    "scale: 2",
+    // Not valid in CSS.
+    "transform: foo",
+    "transform: rotate(45)",
+    "transform: translate(5)",
+    "transform: translate(5px 5px)",
+    "transform: scale(2), scale(2)",
+    "transform: scale (2)",
+    "transform: scale(2) foo",
+    "transform: scale()",
+    "transform: scale(1, 2, 3)",
+    "transform: constructor(1)",
+    "rotate: 45",
+    // Not known here.
+    "transform: translate(50%)",
+    "transform: translate(1em, 0)",
+    "transform: translate(calc(1px + 2px))",
+    "transform: scale(var(--a))",
+    "transform: translate3d(1px, 2px, 0)",
+    "transform: rotateX(5deg)",
+    "transform: inherit",
+    "translate: 1px 2px 3px",
+    "rotate: x 5deg",
+    "scale: 50%",
+    "scale: 2; transform-origin: center",
     "zoom: 2",
     "offset-path: path('M0 0')",
     "-webkit-transform: scale(2)",
@@ -262,6 +329,55 @@ const transform = fc.oneof(
     .map(([x, y]) => `scale(${String(x / 10)} -${String(y / 10)})`),
   number.map((angle) => `skewX(${angle})`),
 );
+// Without `transform: none`, which WebKit does not take over the attribute.
+const css = fc
+  .record(
+    {
+      translate: fc.tuple(number, number).map(([x, y]) => `${x}px ${y}pt`),
+      rotate: number.map((angle) => `${angle}grad`),
+      scale: fc.constantFrom("2", "-1.5 0.5"),
+      transform: fc
+        .array(
+          fc.oneof(
+            fc
+              .tuple(number, number)
+              .map(([x, y]) => `translate(${x}px, ${y}mm)`),
+            number.map((x) => `translateX(${x}px)`),
+            number.map((y) => `translateY(${y}pc)`),
+            number.map((angle) => `rotate(${angle}deg)`),
+            fc
+              // Together below 90 degrees, where the matrix has no inverse.
+              .tuple(
+                fc.integer({ min: -40, max: 40 }),
+                fc.integer({ min: -40, max: 40 }),
+              )
+              .map(([x, y]) => `skew(${String(x)}deg, ${String(y)}deg)`),
+            fc.constantFrom(
+              "scale(2)",
+              "scale(1.5, -1)",
+              "scaleX(-0.5)",
+              "scaleY(2)",
+              "rotate(0.1turn)",
+              "rotate(-2rad)",
+              "skewX(20deg)",
+              "skewY(0.1rad)",
+              "matrix(1, 0.5, -0.5, 2, 7, 8)",
+            ),
+          ),
+          { minLength: 1, maxLength: 3 },
+        )
+        .map((list) => list.join(" ")),
+      "transform-origin": fc
+        .tuple(number, number)
+        .map(([x, y]) => `${x}px ${y}px`),
+    },
+    { requiredKeys: [] },
+  )
+  .map((values) =>
+    Object.entries(values)
+      .map((entry) => entry.join(": "))
+      .join("; "),
+  );
 // Not <a>, which browsers do not draw inside another one.
 const group = fc.record({
   name: fc.constantFrom("g", "switch"),
@@ -269,6 +385,7 @@ const group = fc.record({
     {
       transform: fc.array(transform, { maxLength: 2 }).map((l) => l.join(" ")),
       "transform-origin": fc.tuple(number, number).map((l) => l.join(" ")),
+      style: css,
     },
     { requiredKeys: [] },
   ),

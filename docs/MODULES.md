@@ -499,18 +499,34 @@ getElementMatrices(root).get(rect); // the same
 ```
 
 - **In the units of the root.** The root is the root `<svg>` or any ancestor. Its own `transform` and `viewBox` are not part of the result, so it does not depend on the size on a page, which a file may not tell. `getCTM()` gives pixels.
-- **On the way:** the `transform` of each ancestor and of the element, around its `transform-origin`, and the `x`, `y`, `viewBox` and `preserveAspectRatio` of nested `<svg>` elements. For a nested `<svg>` itself, the matrix is that of its content. The `x` and `y` of `<use>` are not part of its matrix, and a part of a text, such as `<tspan>`, has the matrix of the text.
+- **On the way:** the `transform` of each ancestor and of the element, as an attribute or [in `style`](#css-transforms), around its `transform-origin`, and the `x`, `y`, `viewBox` and `preserveAspectRatio` of nested `<svg>` elements. For a nested `<svg>` itself, the matrix is that of its content. The `x` and `y` of `<use>` are not part of its matrix, and a part of a text, such as `<tspan>`, has the matrix of the text.
 - **`undefined` when the place cannot be told**, and then the element is not in the map, nor is anything inside it:
   - a `transform` that does not parse, although browsers draw the element as if it had none;
-  - CSS that moves the element: `transform`, `translate`, `rotate`, `scale`, `zoom` or `offset-*` in `style`, other than `none`, or anywhere in a `<style>` under the root, whose selectors are not matched, or a sheet it imports. CSS wins over the attribute;
+  - `transform`, `translate`, `rotate`, `scale`, `zoom` or `offset-*` anywhere in a `<style>` under the root, whose selectors are not matched, or a sheet it imports;
+  - a `style` that moves the element in a way that is not read ([CSS transforms](#css-transforms));
   - an origin in percent or keywords, with one value, or with a `transform-box`, when there is a transform to apply around it;
   - a nested `<svg>` with a relative `x` or `y`, or with a `viewBox` and a missing, relative or zero size, or one a `<style>` may size;
   - an element in `<defs>`, `<symbol>`, `<clipPath>`, `<mask>`, `<pattern>`, `<marker>`, a gradient or a `<filter>`, and these elements themselves: they are drawn where something refers to them. Pass the `<symbol>` as the root for the coordinates in it;
   - an element in `<foreignObject>`, which CSS lays out, and one with a prefixed name.
 - **Not taken into account:** animations and scripts. A `<style>` outside of the root is not seen.
 - **One or many.** Nodes do not link to their parents, so `getElementMatrix` searches the root on each call. The map is a snapshot, like that of `measurePath` ([Measuring once](#measuring-once)).
-- **WebKit** ignores a `transform` on a nested `<svg>`; Chromium, Firefox and this module apply it, as SVG 2 defines.
+- **WebKit** ignores a `transform` on a nested `<svg>`, and applies the attribute in spite of `transform: none` in `style`; Chromium, Firefox and this module do as SVG 2 and CSS define.
 - **Tests.** In browsers, 500 random nestings per run of transforms, origins and nested `<svg>` elements land within 0.1% of `getScreenCTM()`. In the corpus, both functions agree on every element.
+
+### CSS transforms
+
+The matrices, and with them the bounds, include what a `style` attribute sets (A54):
+
+```ts
+// <rect style="transform: translate(10px, 5px) rotate(90deg)"/>
+getElementMatrix(root, rect); // { a: 0, b: 1, c: -1, d: 0, e: 10, f: 5 }
+```
+
+- **`transform`** with `matrix()`, `translate()`, `scale()`, `rotate()` and `skew()`, and `translateX()`, `scaleY()` and the like. It wins over the attribute, `none` too. The syntax is that of CSS, not of the attribute: lengths and angles need a unit, other than 0, and arguments a comma.
+- **`translate`, `rotate` and `scale`** as properties of their own. They are applied in this order, however they are written, and before `transform`, also when that is an attribute.
+- **Units:** `px`, `in`, `cm`, `mm`, `Q`, `pt` and `pc`; `deg`, `grad`, `rad` and `turn`.
+- **`undefined`** for anything else: percentages, `em` and other relative units, `calc()`, `var()`, `inherit`, 3D functions and values, `zoom`, `offset-*` and `-webkit-transform`, other than `none`. A value that is not valid gives `undefined` too, although browsers fall back to the attribute, as for an attribute that does not parse.
+- **Tests.** In browsers, the random nestings of [element matrices](#element-matrices) include these properties.
 
 ### Element bounds
 

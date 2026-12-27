@@ -59,6 +59,7 @@ This document records the decisions behind svg-model and the rules that keep the
 | A51 | `lab()`, `lch()`, `oklab()` and `oklch()` colors outside of sRGB normalize to hex with each channel clamped, as browsers draw them on an sRGB canvas; `minifyColor` leaves these notations as written ([Normalization](MODULES.md#normalization))       | Accepted |
 | A52 | Colors are also read and replaced in `from`, `to` and `values` of the animations of a color property, not in `by` or additive ones ([Where colors are read](MODULES.md#where-colors-are-read))                                                          | Accepted |
 | A53 | A text has bounds only when the page measures it: `measureText` gives its `getBBox()`; not for a text in a `<use>`, nor in `fitViewBox` ([Text measured by the page](MODULES.md#text-measured-by-the-page))                                             | Accepted |
+| A54 | Matrices and bounds read the CSS `transform`, `translate`, `rotate` and `scale` of a `style` attribute with absolute units; relative and 3D values and a `<style>` still give `undefined` ([CSS transforms](MODULES.md#css-transforms))                 | Accepted |
 
 ## Data model
 
@@ -205,6 +206,7 @@ svg-model/
 │   │   └── index.ts
 │   ├── layout/             # where elements are ([Layout](MODULES.md#layout))
 │   │   ├── bounds.ts       #   getElementBounds, getElementBoundsMap
+│   │   ├── css-transform.ts #  transforms in `style`
 │   │   ├── fit.ts          #   fitViewBox
 │   │   ├── matrix.ts       #   getElementMatrix, getElementMatrices
 │   │   ├── paint.ts        #   what fill and stroke paint

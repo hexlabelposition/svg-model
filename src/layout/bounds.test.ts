@@ -67,6 +67,11 @@ describe("getElementBounds", () => {
       t("ellipse", { rx: "2", ry: "1", transform: "translate(5) rotate(90)" }),
       [4, -2, 2, 4],
     ],
+    [
+      "a shape transformed in style",
+      group(rect(1, 0, 2, 4, { style: "transform: translateX(5px) scale(2)" })),
+      [7, 0, 4, 8],
+    ],
     ["a path", t("path", { d: "M0 0C0 10 10 10 10 0" }), [0, 0, 10, 7.5]],
     ["a line", t("line", { x1: "5", y1: "5", x2: "9", y2: "5" }), [5, 5, 4, 0]],
     [
