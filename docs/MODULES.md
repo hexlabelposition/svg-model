@@ -504,7 +504,7 @@ getElementMatrices(root).get(rect); // the same
   - a `transform` that does not parse, although browsers draw the element as if it had none;
   - `transform`, `translate`, `rotate`, `scale`, `zoom` or `offset-*` anywhere in a `<style>` under the root, whose selectors are not matched, or a sheet it imports;
   - a `style` that moves the element in a way that is not read ([CSS transforms](#css-transforms));
-  - an origin in percent or keywords, with one value, or with a `transform-box`, when there is a transform to apply around it;
+  - an origin in percent or keywords, with one value, or with a `transform-box`, when there is a transform to apply around it, other than with a [fill box](#fill-boxes);
   - a nested `<svg>` with a relative `x` or `y`, or with a `viewBox` and a missing, relative or zero size, or one a `<style>` may size;
   - an element in `<defs>`, `<symbol>`, `<clipPath>`, `<mask>`, `<pattern>`, `<marker>`, a gradient or a `<filter>`, and these elements themselves: they are drawn where something refers to them. Pass the `<symbol>` as the root for the coordinates in it;
   - an element in `<foreignObject>`, which CSS lays out, and one with a prefixed name.
@@ -525,8 +525,26 @@ getElementMatrix(root, rect); // { a: 0, b: 1, c: -1, d: 0, e: 10, f: 5 }
 - **`transform`** with `matrix()`, `translate()`, `scale()`, `rotate()` and `skew()`, and `translateX()`, `scaleY()` and the like. It wins over the attribute, `none` too. The syntax is that of CSS, not of the attribute: lengths and angles need a unit, other than 0, and arguments a comma.
 - **`translate`, `rotate` and `scale`** as properties of their own. They are applied in this order, however they are written, and before `transform`, also when that is an attribute.
 - **Units:** `px`, `in`, `cm`, `mm`, `Q`, `pt` and `pc`; `deg`, `grad`, `rad` and `turn`.
-- **`undefined`** for anything else: percentages, `em` and other relative units, `calc()`, `var()`, `inherit`, 3D functions and values, `zoom`, `offset-*` and `-webkit-transform`, other than `none`. A value that is not valid gives `undefined` too, although browsers fall back to the attribute, as for an attribute that does not parse.
+- **`undefined`** for anything else: percentages without a [fill box](#fill-boxes), `em` and other relative units, `calc()`, `var()`, `inherit`, 3D functions and values, `zoom`, `offset-*` and `-webkit-transform`, other than `none`. A value that is not valid gives `undefined` too, although browsers fall back to the attribute, as for an attribute that does not parse.
 - **Tests.** In browsers, the random nestings of [element matrices](#element-matrices) include these properties.
+
+### Fill boxes
+
+`transform-box: fill-box` in `style` makes the transform relative to the element itself, which is how CSS turns a shape around its center (A55):
+
+```ts
+// <rect x="10" y="20" width="40" height="10"
+//   style="transform-box: fill-box; transform-origin: center; rotate: 90deg"/>
+getElementMatrix(root, rect); // { a: 0, b: 1, c: -1, d: 0, e: 55, f: -5 }
+```
+
+- **The box** is that of the geometry, without the stroke, in the coordinates of the element, as [`getElementBounds`](#element-bounds) measures it with the element as the root.
+- **`transform-origin`** counts from its top left corner, which is also the default, and takes keywords, percentages and one value. As an attribute, it works too.
+- **Percentages** in `translate()`, `translateX()`, `translateY()` and `translate` are of its width and height.
+- **`undefined`** when the box is not known or the element draws nothing, for a nested `<svg>`, for `stroke-box`, `content-box` and `border-box`, and beyond about 300 fill boxes one inside another. The box of a text is known only to the bounds, with [`measureText`](#text-measured-by-the-page); the matrix functions have no such option.
+- **A group with rotated elements** has the tight box around them, as in Firefox. Chromium and WebKit take the box around the rotated boxes, so the center of such a group may differ there.
+- **Size.** The matrix functions include what measures the geometry, which makes their bundles about twice as large ([Bundle sizes](BENCHMARKS.md#bundle-sizes)).
+- **Tests.** In browsers, 500 random rectangles per run, alone and in a group with other shapes, are drawn where the matrix puts them. `getScreenCTM()` is not compared here: Firefox leaves the corner of the box out of it, although it draws the element in the right place.
 
 ### Element bounds
 

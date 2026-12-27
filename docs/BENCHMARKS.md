@@ -100,19 +100,19 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `measurePath`                | 7.4          | 3.5         |
 | `pathToCubics`               | 3.6          | 1.6         |
 | `simplifyPath`               | 8.1          | 3.5         |
-| `shapeToPath`                | 9.2          | 3.6         |
+| `shapeToPath`                | 9.3          | 3.6         |
 | **Layout**                   |              |             |
-| `getElementMatrix`           | 12.7         | 5.0         |
-| `getElementMatrices`         | 12.6         | 5.0         |
-| `getElementBounds`           | 34.3         | 13.1        |
-| `getElementBoundsMap`        | 34.0         | 13.0        |
-| `fitViewBox`                 | 37.5         | 14.2        |
+| `getElementMatrix`           | 28.4         | 10.8        |
+| `getElementMatrices`         | 28.3         | 10.7        |
+| `getElementBounds`           | 35.4         | 13.5        |
+| `getElementBoundsMap`        | 35.1         | 13.4        |
+| `fitViewBox`                 | 38.6         | 14.7        |
 | **References**               |              |             |
 | `findReferences`             | 3.9          | 1.9         |
 | `prefixClasses`              | 5.2          | 2.4         |
 | `prefixIds`                  | 4.3          | 2.1         |
 | **Sprites**                  |              |             |
-| `createSprite`               | 16.4         | 6.5         |
+| `createSprite`               | 16.5         | 6.5         |
 | **Transforms**               |              |             |
 | `parseTransform`             | 1.4          | 0.7         |
 | `stringifyTransform`         | 1.0          | 0.5         |
@@ -134,9 +134,9 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `removeEditorData`           | 2.1          | 0.9         |
 | `removeUnusedIds`            | 3.9          | 1.9         |
 | `removeUnusedNamespaces`     | 0.7          | 0.4         |
-| `removeInvisibleElements`    | 29.6         | 11.8        |
+| `removeInvisibleElements`    | 29.7         | 11.8        |
 | `removeRedundantAttributes`  | 13.7         | 5.3         |
-| `optimizeDocument`           | 70.0         | 25.8        |
+| `optimizeDocument`           | 70.1         | 25.8        |
 | `removeFormattingWhitespace` | 1.4          | 0.7         |
 
 ## Optimization

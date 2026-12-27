@@ -109,6 +109,14 @@ describe("measureText", () => {
     );
   });
 
+  test("gives the fill box a text is turned around", () => {
+    const style = "transform-box:fill-box;transform-origin:center;rotate:90deg";
+    const root = svg(text({ stroke: "red", style }));
+    // The center of the box is at 20 -3.
+    expect(boundsOf(root)).toEqual([15, -13, 10, 20]);
+    expect(boundsOf(root, { painted: true })).toEqual([14.5, -13.5, 11, 21]);
+  });
+
   test("leaves a text in a <use> unknown", () => {
     const use = element("use", { href: "#a" });
     const measureText = vi.fn(() => box);

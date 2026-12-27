@@ -18,8 +18,9 @@ import {
   readSheets,
   readViewport,
   translation,
+  type FillBox,
   type Sheets,
-} from "./matrix";
+} from "./place";
 import {
   hasOwnText,
   initialPaint,
@@ -85,17 +86,30 @@ const maxCopies = 500_000;
  */
 const maxDepth = 1500;
 
+/** How many levels a fill box counts as, since it takes more of the stack. */
+const fillBoxDepth = 4;
+
 /**
  * The box of what an element draws, `null` when it draws nothing, and
  * `undefined` when that cannot be told.
  */
 type Extent = Edges | null | undefined;
 
+/**
+ * What measures paint, `undefined` for the geometry. It is passed on, so that a
+ * bundle with only the matrices does not contain it.
+ */
+interface Painter {
+  measurePaint: typeof measurePaint;
+  measureTextStroke: typeof measureTextStroke;
+  readPaint: typeof readPaint;
+}
+
 /** What one call knows about the document. */
 interface Context {
   root: SvgElement;
-  /** Whether only what is painted counts, with the stroke. */
-  painted: boolean;
+  /** Measures only what is painted, with the stroke. */
+  painter: Painter | undefined;
   measureText: ElementBoundsOptions["measureText"] | undefined;
   sheets: Sheets;
   /** The elements by id, the first one with it; made for the first `<use>`. */
@@ -106,21 +120,39 @@ interface Context {
   /** How many elements were measured in a `<use>`. */
   copies: number;
   /** Takes the box of each element that is not drawn by a `<use>`. */
-  found?: (element: SvgElement, box: Edges) => void;
+  found?: ((element: SvgElement, box: Edges) => void) | undefined;
+  /** The fill boxes that were measured, and those in a `<use>`. */
+  boxes: Map<SvgElement, SvgBounds | undefined>;
+  copiedBoxes: Map<SvgElement, SvgBounds | undefined>;
 }
 
 const createContext = (
   root: SvgElement,
-  { painted = false, measureText }: ElementBoundsOptions,
+  sheets: Sheets,
+  painter?: Painter,
+  measureText?: ElementBoundsOptions["measureText"],
 ): Context => ({
   root,
-  painted,
+  painter,
   measureText,
-  sheets: readSheets(root),
+  sheets,
   active: new Set(),
   depth: 0,
   copies: 0,
+  boxes: new Map(),
+  copiedBoxes: new Map(),
 });
+
+const readOptions = (
+  root: SvgElement,
+  { painted = false, measureText }: ElementBoundsOptions,
+): Context =>
+  createContext(
+    root,
+    readSheets(root),
+    painted ? { measurePaint, measureTextStroke, readPaint } : undefined,
+    measureText,
+  );
 
 const toBounds = ({ left, top, right, bottom }: Edges): SvgBounds => ({
   x: left,
@@ -198,7 +230,7 @@ const hasText = (element: SvgElement): boolean =>
 function measureTextBox(
   element: SvgElement,
   matrix: SvgMatrix,
-  { painted, measureText, sheets }: Context,
+  { painter, measureText, sheets }: Context,
   copied: boolean,
   paint: Paint,
 ): Extent {
@@ -206,8 +238,8 @@ function measureTextBox(
   // In a <use>, it may inherit another font than where it was measured.
   if (measureText === undefined || copied) return undefined;
   let margin = 0;
-  if (painted) {
-    const stroke = measureTextStroke(element, paint, sheets);
+  if (painter) {
+    const stroke = painter.measureTextStroke(element, paint, sheets);
     if (stroke === undefined || stroke === null) return stroke;
     if (matrix.a * matrix.d === matrix.b * matrix.c) return null;
     margin = stroke;
@@ -364,7 +396,16 @@ function measureUse(
   };
   const shown = isShown(parent, target, context);
   if (shown !== true) return shown === undefined ? undefined : null;
-  const inner = placeElement(parent, outer, false, target, sheets, use);
+  const fillBox: FillBox = (element) => measureFillBox(element, context, true);
+  const inner = placeElement(
+    parent,
+    outer,
+    false,
+    target,
+    sheets,
+    fillBox,
+    use,
+  );
   return inner && measureElement(target, inner, context, true, paint);
 }
 
@@ -380,8 +421,8 @@ function measureElement(
   copied: boolean,
   inherited: Paint,
 ): Extent {
-  const { root, painted, sheets, active } = context;
-  const paint = painted ? readPaint(element, inherited) : inherited;
+  const { root, painter, sheets, active } = context;
+  const paint = painter ? painter.readPaint(element, inherited) : inherited;
   if (copied && ++context.copies > maxCopies) return undefined;
   if (context.depth >= maxDepth) return undefined;
   const { name } = element;
@@ -389,17 +430,17 @@ function measureElement(
   if (shapes.has(name)) {
     if (sheets.size) {
       extent = undefined;
-    } else if (painted) {
-      extent = measurePaint(element, matrix, paint, sheets);
+    } else if (painter) {
+      extent = painter.measurePaint(element, matrix, paint, sheets);
     } else {
       extent = measurePath(shapeToPath(element), matrix);
     }
   } else if (name === "image" || name === "foreignObject") {
     extent = sheets.size ? undefined : measureFrame(element, matrix);
-    if (extent && painted && paint.visible !== true) {
+    if (extent && painter && paint.visible !== true) {
       extent = paint.visible === false ? null : undefined;
     }
-    if (extent && painted && sheets.stroke) extent = undefined;
+    if (extent && painter && sheets.stroke) extent = undefined;
   } else if (name === "text") {
     extent = measureTextBox(element, matrix, context, copied, paint);
   } else {
@@ -421,6 +462,41 @@ function measureElement(
   return extent;
 }
 
+/**
+ * Returns the bounds of the geometry of an element in its own coordinates.
+ * They are kept, as those of nested elements need each other.
+ */
+function measureFillBox(
+  element: SvgElement,
+  context: Context,
+  copied: boolean,
+): SvgBounds | undefined {
+  const boxes = copied ? context.copiedBoxes : context.boxes;
+  if (boxes.has(element)) return boxes.get(element);
+  const { painter, found } = context;
+  context.painter = context.found = undefined;
+  context.depth += fillBoxDepth;
+  const extent = measureElement(
+    element,
+    identity(),
+    context,
+    copied,
+    initialPaint,
+  );
+  context.depth -= fillBoxDepth;
+  context.painter = painter;
+  context.found = found;
+  const box = extent ? toBounds(extent) : undefined;
+  boxes.set(element, box);
+  return box;
+}
+
+/** Returns what gives the fill boxes of the elements under a root. */
+export function createFillBox(root: SvgElement, sheets: Sheets): FillBox {
+  const context = createContext(root, sheets);
+  return (element) => measureFillBox(element, context, false);
+}
+
 /** Returns the box around the boxes of the children of an element. */
 function measureChildren(
   parent: SvgElement,
@@ -431,12 +507,15 @@ function measureChildren(
 ): Extent {
   let box: Edges | null = null;
   let known = true;
+  const fillBox: FillBox = (element) =>
+    measureFillBox(element, context, copied);
   for (const child of parent.children) {
     if (child.type !== "element") continue;
     const shown = isShown(parent, child, context);
     if (shown === false) continue;
     const inner =
-      shown && placeElement(parent, matrix, false, child, context.sheets);
+      shown &&
+      placeElement(parent, matrix, false, child, context.sheets, fillBox);
     // The others are measured too, as each may have a box of its own.
     const extent =
       inner === undefined
@@ -510,15 +589,16 @@ export function getElementBounds(
 ): SvgBounds | undefined {
   const path = element === root ? [] : findPath(root, element);
   if (path === undefined) return undefined;
-  const context = createContext(root, options);
+  const context = readOptions(root, options);
+  const fillBox: FillBox = (inner) => measureFillBox(inner, context, false);
   let paint = initialPaint;
   let matrix: SvgMatrix | undefined = identity();
   let parent = root;
   for (const next of path) {
     if (isShown(parent, next, context) !== true) return undefined;
-    matrix = placeElement(parent, matrix, false, next, context.sheets);
+    matrix = placeElement(parent, matrix, false, next, context.sheets, fillBox);
     if (matrix === undefined) return undefined;
-    if (context.painted) paint = readPaint(parent, paint);
+    if (context.painter) paint = readPaint(parent, paint);
     context.active.add(parent);
     context.depth++;
     parent = next;
@@ -546,7 +626,7 @@ export function getElementBoundsMap(
   options: ElementBoundsOptions = {},
 ): Map<SvgElement, SvgBounds> {
   const bounds = new Map<SvgElement, SvgBounds>();
-  const context = createContext(root, options);
+  const context = readOptions(root, options);
   context.found = (element, box) => {
     bounds.set(element, toBounds(box));
   };

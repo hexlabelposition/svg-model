@@ -309,6 +309,19 @@ describe("getElementBounds of <use>", () => {
       [10, 0, 2, 2],
     ],
     [
+      "a shape turned around its center",
+      element(
+        "defs",
+        {},
+        rect(0, 0, 4, 2, {
+          id: "r",
+          style: "transform-box:fill-box;transform-origin:center;rotate:90deg",
+        }),
+      ),
+      t("use", { href: "#r", x: "10" }),
+      [11, -1, 2, 4],
+    ],
+    [
       "a missing element",
       unit,
       group(unit, element("use", { href: "#no" })),

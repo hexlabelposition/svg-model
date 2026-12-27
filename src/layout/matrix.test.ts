@@ -268,6 +268,120 @@ describe("getElementMatrix with CSS", () => {
   });
 });
 
+describe("getElementMatrix with a fill box", () => {
+  const box = { x: "10", y: "20", width: "40", height: "10" };
+  const fill = "transform-box: fill-box; ";
+  const of = (css: string, attributes: Record<string, string> = {}) =>
+    matrixOf(svg(target({ ...box, ...attributes, style: fill + css })));
+
+  // scale(2) around a point (x, y) moves by (-x, -y).
+  test.each<[string, number[]]>([
+    ["", [10, 20]],
+    ["center", [30, 25]],
+    ["top", [30, 20]],
+    ["right", [50, 25]],
+    ["left bottom", [10, 30]],
+    ["bottom left", [10, 30]],
+    ["center right", [50, 25]],
+    ["center top", [30, 20]],
+    ["50% 100%", [30, 30]],
+    ["25%", [20, 25]],
+    ["5px 10%", [15, 21]],
+    ["left 5px 3px", [10, 25]],
+  ])("applies the transform around %j", (origin, [x = 0, y = 0]) => {
+    const css = `transform: scale(2)${origin && `; transform-origin: ${origin}`}`;
+    expect(of(css)).toEqual([2, 0, 0, 2, -x, -y]);
+  });
+
+  test.each([
+    "5px left",
+    "top 5px",
+    "top bottom",
+    "left right",
+    "constructor",
+    "center center foo",
+    "center center 5%",
+    "1em 0",
+    "a b c d",
+  ])("is unknown with the origin %j", (origin) => {
+    expect(of(`scale: 2; transform-origin: ${origin}`)).toBeUndefined();
+  });
+
+  test("takes percentages of a translation from it", () => {
+    expect(of("translate: 50% 10%")).toEqual([1, 0, 0, 1, 20, 1]);
+    expect(of("transform: translate(100%, -100%)")).toEqual([
+      1, 0, 0, 1, 40, -10,
+    ]);
+    expect(of("transform: translateX(10%) translateY(10%)")).toEqual([
+      1, 0, 0, 1, 4, 1,
+    ]);
+    expect(of("transform: scale(50%)")).toBeUndefined();
+  });
+
+  test("applies to the attributes too", () => {
+    const attributes = {
+      transform: "scale(2)",
+      "transform-origin": "center",
+      "stroke-width": "9",
+      stroke: "red",
+    };
+    expect(of("", attributes)).toEqual([2, 0, 0, 2, -30, -25]);
+  });
+
+  test("is unknown as an attribute, and for other boxes", () => {
+    const attributes = { transform: "scale(2)", "transform-box": "fill-box" };
+    expect(matrixOf(svg(target({ ...box, ...attributes })))).toBeUndefined();
+    for (const name of ["stroke-box", "content-box", "border-box"]) {
+      const css = `transform-box: ${name}; scale: 2`;
+      expect(matrixOf(svg(target({ ...box, style: css })))).toBeUndefined();
+    }
+  });
+
+  const turned = `${fill}transform-origin: center; scale: 2`;
+
+  test("measures the elements in a group with their own transforms", () => {
+    // The inner one covers -10 15 80 20, with its center at 30 25.
+    const inner = target({ ...box, style: turned });
+    const outer = element("g", { style: turned }, [
+      inner,
+      element("rect", { x: "70", y: "15", width: "20", height: "20" }),
+    ]);
+    const root = svg(outer);
+    expect(getElementMatrix(root, outer)).toMatchObject({ a: 2, e: -40 });
+    expect(matrixOf(root)).toEqual([4, 0, 0, 4, -100, -75]);
+  });
+
+  test.each<[string, SvgElement]>([
+    [
+      "a text",
+      element("text", { style: turned }, [{ type: "text", value: "a" }]),
+    ],
+    ["nothing", element("g", { style: turned })],
+    ["a relative size", element("rect", { width: "5%", style: turned })],
+    [
+      "a nested <svg>",
+      element("svg", { style: turned }, [element("rect", box)]),
+    ],
+  ])("is unknown around %s", (_, node) => {
+    const root = svg(node);
+    expect(getElementMatrix(root, node)).toBeUndefined();
+    expect(getElementMatrices(root).has(node)).toBe(false);
+  });
+
+  test("measures nested groups, up to a limit", () => {
+    const nest = (count: number) => {
+      let node = target(box);
+      for (let index = 0; index < count; index++) {
+        const css = `${fill}transform-origin: center; rotate: 180deg`;
+        node = element("g", { style: css }, [node]);
+      }
+      return matrixOf(svg(node));
+    };
+    expect(nest(200)).toEqual([1, 0, 0, 1, 0, 0]);
+    expect(nest(1000)).toBeUndefined();
+  });
+});
+
 describe("getElementMatrix for elements without a place", () => {
   test("is unknown after a transform that does not parse", () => {
     const group = element("g", { transform: "scale(2) foo" }, [target()]);
@@ -311,6 +425,7 @@ interface Dom {
   append(node: Dom): void;
   remove(): void;
   getScreenCTM(): DomMatrix | null;
+  getBoundingClientRect(): Record<"x" | "y" | "width" | "height", number>;
 }
 const { document } = globalThis as {
   document?: {
@@ -415,16 +530,115 @@ const viewport = fc.record({
   ),
 });
 
+const create = (name: string, attributes: Record<string, string>): Dom => {
+  if (document === undefined) throw new Error("No document");
+  const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+  for (const [key, value] of Object.entries(attributes)) {
+    node.setAttribute(key, value);
+  }
+  return node;
+};
+
+const position = fc.oneof(
+  fc.integer({ min: -50, max: 150 }).map((value) => `${String(value)}%`),
+  number.map((value) => `${value}px`),
+);
+const filled = fc
+  .tuple(
+    css,
+    fc.oneof(
+      fc.constant("left top"),
+      fc.constantFrom("center", "right", "bottom", "top left", "center top"),
+      fc.tuple(position, position).map((list) => list.join(" ")),
+    ),
+    fc.tuple(position, position),
+    fc.boolean(),
+  )
+  .map(([other, origin, [x, y], moves]) =>
+    [
+      other,
+      "transform-box: fill-box",
+      `transform-origin: ${origin}`,
+      ...(moves ? [`translate: ${x} ${y}`] : []),
+    ].join("; "),
+  );
+const rectangle = fc
+  .tuple(number, number, positive, positive)
+  .map(([x, y, width, height]) => element("rect", { x, y, width, height }));
+const shape = fc.oneof(
+  rectangle,
+  fc
+    .tuple(number, number, positive, positive)
+    .map(([cx, cy, rx, ry]) => element("ellipse", { cx, cy, rx, ry })),
+  fc
+    .tuple(number, number, number, number)
+    .map((list) => element("path", { d: `M0 0Q${list.join(" ")}L60 70` })),
+);
+
 describe.skipIf(document === undefined)("getElementMatrix in a browser", () => {
+  // Not around transformed elements in a group: of these, Chromium and WebKit
+  // measure the box around the transformed box. The place of a rectangle on the
+  // page is compared, as getScreenCTM() is wrong with a fill box in Firefox.
+  test("draws a rectangle where the matrix with a fill box puts it", async () => {
+    await fc.assert(
+      fc.property(
+        rectangle,
+        fc.option(fc.array(shape, { maxLength: 2 })),
+        filled,
+        (rect, others, style) => {
+          const node =
+            others === null
+              ? { ...rect, attributes: { ...rect.attributes, style } }
+              : element("g", { style }, [rect, ...others]);
+          const size = { width: "200", height: "100", viewBox: "5 5 40 40" };
+          const domRoot = create("svg", size);
+          const domNode = create(node.name, node.attributes);
+          const domRect =
+            others === null ? domNode : create("rect", rect.attributes);
+          if (others !== null) {
+            domNode.append(domRect);
+            for (const { name, attributes } of others) {
+              domNode.append(create(name, attributes));
+            }
+          }
+          domRoot.append(domNode);
+          document?.body.append(domRoot);
+          try {
+            const matrix = getElementMatrix(element("svg", size, [node]), node);
+            const outer = domRoot.getScreenCTM();
+            if (!matrix || !outer) throw new Error("No matrix");
+            const [x = 0, y = 0, width = 0, height = 0] = Object.values(
+              rect.attributes,
+            ).map(Number);
+            const corners = [
+              { x, y },
+              { x: x + width, y },
+              { x, y: y + height },
+              { x: x + width, y: y + height },
+            ].map((point) =>
+              transformPoint(outer, transformPoint(matrix, point)),
+            );
+            const xs = corners.map((point) => point.x);
+            const ys = corners.map((point) => point.y);
+            const drawn = domRect.getBoundingClientRect();
+            const differences = [
+              Math.min(...xs) - drawn.x,
+              Math.min(...ys) - drawn.y,
+              Math.max(...xs) - drawn.x - drawn.width,
+              Math.max(...ys) - drawn.y - drawn.height,
+            ].map(Math.abs);
+            const scale = Math.max(100, ...[...xs, ...ys].map(Math.abs));
+            expect(Math.max(...differences)).toBeLessThan(1e-3 * scale);
+          } finally {
+            domRoot.remove();
+          }
+        },
+      ),
+      { numRuns: 500 },
+    );
+  });
+
   test("gives the matrix of getScreenCTM() from the root", async () => {
-    if (document === undefined) return;
-    const create = (name: string, attributes: Record<string, string>) => {
-      const node = document.createElementNS("http://www.w3.org/2000/svg", name);
-      for (const [key, value] of Object.entries(attributes)) {
-        node.setAttribute(key, value);
-      }
-      return node;
-    };
     await fc.assert(
       fc.property(
         fc.array(fc.oneof(group, viewport), { minLength: 1, maxLength: 4 }),
@@ -445,7 +659,7 @@ describe.skipIf(document === undefined)("getElementMatrix in a browser", () => {
             last = next;
             domLast = domNext;
           }
-          document.body.append(domRoot);
+          document?.body.append(domRoot);
           try {
             const actual = getElementMatrix(root, last);
             const outer = domRoot.getScreenCTM();

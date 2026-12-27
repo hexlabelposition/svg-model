@@ -11,7 +11,7 @@ import type { SvgNormalizedPathSegment } from "../paths";
 import { addExact } from "../shared";
 import { shapeToPath, toUserUnits } from "../shapes";
 import type { SvgMatrix } from "../transforms";
-import { isHidden, readProperty, type Sheets } from "./matrix";
+import { isHidden, readProperty, type Sheets } from "./place";
 
 /**
  * The properties that decide what of a shape is painted. All are inherited. A

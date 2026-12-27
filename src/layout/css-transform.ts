@@ -1,4 +1,5 @@
 import { parseAngle, parseNumber } from "../attributes";
+import type { SvgBounds } from "../geometry";
 import { toUserUnits } from "../shapes";
 import {
   getTransformMatrix,
@@ -7,8 +8,10 @@ import {
   type SvgTransformFunction,
 } from "../transforms";
 
-const readLength = (text: string): number | undefined =>
-  toUserUnits(text, true);
+const readLength = (text: string, whole?: number): number | undefined =>
+  toUserUnits(text, true, whole);
+
+const readNumber = (text: string): number | undefined => parseNumber(text);
 
 /** Degrees per unit; radians are converted apart, to divide only once. */
 const angleUnits = { deg: 1, grad: 0.9, turn: 360 };
@@ -23,7 +26,9 @@ function readAngle(text: string): number | undefined {
 }
 
 interface CssFunction {
-  read: (text: string) => number | undefined;
+  read: (text: string, whole?: number) => number | undefined;
+  /** What a percentage in each argument is of; none is allowed otherwise. */
+  sides?: readonly ("width" | "height")[];
   /** How many arguments it can have. */
   counts: readonly number[];
   build: (...values: [number, ...number[]]) => SvgTransformFunction;
@@ -32,7 +37,7 @@ interface CssFunction {
 /** The functions of CSS that a matrix of SVG can hold, by lowercase name. */
 const cssFunctions: Readonly<Record<string, CssFunction>> = {
   matrix: {
-    read: parseNumber,
+    read: readNumber,
     counts: [6],
     build: (a, b = 0, c = 0, d = 0, e = 0, f = 0) => ({
       type: "matrix",
@@ -46,31 +51,34 @@ const cssFunctions: Readonly<Record<string, CssFunction>> = {
   },
   translate: {
     read: readLength,
+    sides: ["width", "height"],
     counts: [1, 2],
     build: (x, y = 0) => ({ type: "translate", x, y }),
   },
   translatex: {
     read: readLength,
+    sides: ["width"],
     counts: [1],
     build: (x) => ({ type: "translate", x, y: 0 }),
   },
   translatey: {
     read: readLength,
+    sides: ["height"],
     counts: [1],
     build: (y) => ({ type: "translate", x: 0, y }),
   },
   scale: {
-    read: parseNumber,
+    read: readNumber,
     counts: [1, 2],
     build: (x, y = x) => ({ type: "scale", x, y }),
   },
   scalex: {
-    read: parseNumber,
+    read: readNumber,
     counts: [1],
     build: (x) => ({ type: "scale", x, y: 1 }),
   },
   scaley: {
-    read: parseNumber,
+    read: readNumber,
     counts: [1],
     build: (y) => ({ type: "scale", x: 1, y }),
   },
@@ -109,14 +117,16 @@ const cssFunctions: Readonly<Record<string, CssFunction>> = {
 function buildFunction(
   name: string,
   parts: readonly string[],
+  box: SvgBounds | undefined,
 ): SvgTransformFunction | undefined {
   const definition = Object.hasOwn(cssFunctions, name)
     ? cssFunctions[name]
     : undefined;
   if (!definition?.counts.includes(parts.length)) return undefined;
   const values: number[] = [];
-  for (const part of parts) {
-    const value = definition.read(part);
+  for (const [index, part] of parts.entries()) {
+    const side = definition.sides?.[index];
+    const value = definition.read(part, side && box?.[side]);
     if (value === undefined) return undefined;
     values.push(value);
   }
@@ -129,13 +139,16 @@ function buildFunction(
  * it is not valid, or depends on a size, a font, a variable or a third
  * dimension.
  */
-function readFunctions(text: string): SvgTransformFunction[] | undefined {
+function readFunctions(
+  text: string,
+  box: SvgBounds | undefined,
+): SvgTransformFunction[] | undefined {
   const functions: SvgTransformFunction[] = [];
   const pattern = /\s*([a-z]+)\(([^()]*)\)\s*/iy;
   while (pattern.lastIndex < text.length) {
     const [, name = "", list = ""] = pattern.exec(text) ?? [];
     // Without a match, the name is empty.
-    const next = buildFunction(name.toLowerCase(), list.split(","));
+    const next = buildFunction(name.toLowerCase(), list.split(","), box);
     if (next === undefined) return undefined;
     functions.push(next);
   }
@@ -154,11 +167,13 @@ export const isTransformProperty = (name: string): name is keyof CssTransform =>
 /**
  * Returns the matrix of the CSS properties that transform an element, before
  * its origin, or `undefined` when it cannot be told. `attribute` is the matrix
- * of the attribute `transform`, which the property replaces.
+ * of the attribute `transform`, which the property replaces, and `box` what a
+ * percentage is relative to, if known.
  */
 export function readCssTransform(
   values: CssTransform,
   attribute: SvgMatrix,
+  box: SvgBounds | undefined,
 ): SvgMatrix | undefined {
   let matrix: SvgMatrix | undefined;
   for (const name of properties) {
@@ -169,8 +184,8 @@ export function readCssTransform(
     } else {
       const single =
         name === "transform"
-          ? readFunctions(text)
-          : buildFunction(name, text.trim().split(/\s+/));
+          ? readFunctions(text, box)
+          : buildFunction(name, text.trim().split(/\s+/), box);
       if (single === undefined) return undefined;
       next = getTransformMatrix(Array.isArray(single) ? single : [single]);
     }

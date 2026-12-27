@@ -12,5 +12,5 @@ export {
   readProperty,
   readSheets,
   type Sheets,
-} from "./matrix";
+} from "./place";
 export { initialPaint, measurePaint, readPaint, type Paint } from "./paint";

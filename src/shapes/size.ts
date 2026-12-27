@@ -25,17 +25,23 @@ const absoluteUnits: Readonly<
 
 /**
  * Parses a length and converts it to user units, or returns `undefined` if it
- * is not a length or needs context to convert.
+ * is not a length or needs context to convert. `whole` is what a percentage is
+ * of, if known.
  */
 export function toUserUnits(
   text: string,
   inStyle: boolean,
+  whole?: number,
 ): number | undefined {
   const length = parseLength(text);
   if (length === undefined) return undefined;
   const { value, unit } = length;
   // CSS allows a plain number as a length only for 0; attributes allow any.
   if (unit === "") return inStyle && value !== 0 ? undefined : value;
+  if (unit === "%" && whole !== undefined) {
+    const part = (value * whole) / 100;
+    return Number.isFinite(part) ? part : undefined;
+  }
   const ratio = absoluteUnits[unit];
   if (ratio === undefined) return undefined;
   const converted = (value * ratio[0]) / ratio[1];
