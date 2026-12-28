@@ -1,10 +1,13 @@
-# Benchmarks
+---
+title: Benchmarks
+description: Speed, bundle sizes and what the optimization passes save, compared with svgson, svg-parser and SVGO.
+---
 
-The measured results of svg-model: speed, bundle sizes and what the optimization passes save. How each is measured is in [Tools](TOOLING.md#tools); the numbers are updated when a release changes them.
+How each of these is measured is in [Tools](https://github.com/hexlabelposition/svg-model/blob/main/docs/TOOLING.md#tools). The numbers are updated when a release changes them.
 
 ## Speed
 
-From the benchmark suite in [`scripts/benchmarks/`](../scripts/benchmarks/) (`bun run bench`), compared with svgson 5.3.1 and svg-parser 2.1.0 on Node.js 26.13.1, Linux, Intel Core i5-11400H. Each cell shows how many times more operations per second svg-model runs; below 1× means svg-model is slower.
+From the benchmark suite in [`scripts/benchmarks/`](https://github.com/hexlabelposition/svg-model/tree/main/scripts/benchmarks) (`bun run bench`), compared with svgson 5.3.1 and svg-parser 2.1.0 on Node.js 26.13.1, Linux, Intel Core i5-11400H. Each cell shows how many times more operations per second svg-model runs; below 1× means svg-model is slower.
 
 | Input                          | `parse` vs svg-parser | `parse` vs svgson | `stringify` vs svgson |
 | ------------------------------ | --------------------- | ----------------- | --------------------- |
@@ -16,9 +19,9 @@ svg-parser has no serializer, and svgson's tree leaves out comments, DOCTYPE and
 
 ## Bundle sizes
 
-The size of each export in a bundle that imports nothing else, from `bun run size` ([Tools](TOOLING.md#tools)). No export adds to a bundle of `parse` alone: every module is tree-shaken.
+The size of each export in a bundle that imports nothing else, from `bun run size`. No export adds to a bundle of `parse` alone: every module is tree-shaken.
 
-- **Spec data** is the largest part: `isSvgElementName`, `isSvgAttributeName` and `getPresentationValue` carry the generated element and attribute objects, with the value types that the typed reads need ([Spec data](MODULES.md#spec-data)). Splitting names from value types is possible later without an API change.
+- **Spec data** is the largest part: `isSvgElementName`, `isSvgAttributeName` and `getPresentationValue` carry the generated element and attribute objects, with the value types that the typed reads need.
 - **Colors** are mostly the named color table, which `parseColor` reads and `stringifyColor` checks names against.
 - **Path functions** that measure or rewrite path data, `getPathBounds`, `getPathLength`, `getPointAtLength`, `measurePath`, `minifyPath`, `pathToCubics`, `reversePath`, `splitPath` and `transformPath`, include `normalizePath`, and `transformPath` also `getTransformMatrix`. `roundPaths` adds the path and transform functions, `parseStyle` and the reads of `viewBox` and lengths it uses, and `applyTransforms` mostly `transformPath` and `minifyPath`.
 
@@ -142,7 +145,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 
 ## Optimization
 
-`bun run optimize:compare` and the corpus test ([Tools](TOOLING.md#tools)) measure the passes of [OPTIMIZE](OPTIMIZE.md) on the fixtures and icon sets.
+What the passes in [Optimization](../guides/optimization/) save on four icon sets and on the fixtures: 17 files from the tests, such as exports of Figma, Illustrator and Inkscape.
 
 ### Path data
 
@@ -152,7 +155,7 @@ Over the 35,737 `d` attributes of the fixtures and icon sets, 7.47 million chara
 
 Sizes are measured against the files as written, in bytes, as `bun run optimize:compare` measures them.
 
-- Parsing and writing back alone makes the fixtures 13.2% shorter and Tabler Icons 4.1%, whose start tags put each attribute on its own line: `stringify` writes whitespace inside tags as single spaces (A6). The numbers below include this.
+- Parsing and writing back alone makes the fixtures 13.2% shorter and Tabler Icons 4.1%, whose start tags put each attribute on its own line: `stringify` writes whitespace inside tags as single spaces. The numbers below include this.
 - `roundPaths`, which writes each rounded path with `minifyPath`, makes Payment Icons 47.6% shorter, the fixtures 17.0%, Tabler Icons 9.1%, Simple Icons 4.4% and Bootstrap Icons 3.4%. Payment Icons are drawings some 780 units wide with up to 15 places. Rounding itself counts only there, on the fixtures and on Simple Icons, written with 4 places in a 24×24 `viewBox`; Bootstrap Icons and Tabler Icons already have the places it keeps.
 - `simplifyPaths`, after `roundPaths` and with the other safe passes, adds 8.8 percentage points on Simple Icons, whose curves were exported as cubic ones, 8.1 on Payment Icons, 0.3 on the fixtures, 0.9 on Bootstrap Icons and 0.3 on Tabler Icons, most of which are strokes.
 - `removeInvisibleElements` adds 8.7 percentage points on Tabler Icons, whose files each have an empty square of 24×24, 0.2 on the fixtures and 0.1 on Payment Icons. The other two sets have nothing invisible.
@@ -163,7 +166,7 @@ Sizes are measured against the files as written, in bytes, as `bun run optimize:
 
 ### Compared with SVGO
 
-`bun run optimize:compare` writes every corpus file as it is, after `optimizeDocument`, after the three context passes and `optimizeDocument`, and after SVGO 4.1.0 with its default preset, pinned like the benchmark competitors ([Dependency policy](TOOLING.md#dependency-policy)):
+`bun run optimize:compare` writes every corpus file as it is, after `optimizeDocument`, after the three context passes and `optimizeDocument`, and after SVGO 4.1.0 with its default preset:
 
 | Corpus (files)         | As written | `optimizeDocument` | with context passes | SVGO 4, default preset |
 | ---------------------- | ---------- | ------------------ | ------------------- | ---------------------- |
@@ -173,4 +176,4 @@ Sizes are measured against the files as written, in bytes, as `bun run optimize:
 | Tabler Icons (6238)    | 3649 kB    | −20.6%             | −20.6%              | −17.6%                 |
 | Payment Icons (66)     | 684 kB     | −59.3%             | −61.7%              | −53.6%                 |
 
-Gzipped, svg-model saves 16.2%, 11.2%, 2.8%, 11.3% and 56.5%, all passes 48.3% of the fixtures and 58.9% of Payment Icons, and SVGO 54.2%, 9.7%, 1.3%, 5.9% and 50.3%. On the icon sets, svg-model is ahead, through path data and, on Tabler Icons, by removing the empty square, which SVGO keeps. On the fixtures, all passes write as few bytes as SVGO, and SVGO is ahead gzipped, partly through what svg-model defers ([Deferred](OPTIMIZE.md#deferred)): it removes the XML declaration, shortens ids, converts shapes to paths and merges paths. Some of its default passes are context passes that its preset runs anyway: it removes `role="img"` from every Simple Icons file. On Bootstrap Icons, whose numbers already have few places, `minifyPath` writes fewer bytes than SVGO, and the result is now smaller gzipped too.
+Gzipped, svg-model saves 16.2%, 11.2%, 2.8%, 11.3% and 56.5%, all passes 48.3% of the fixtures and 58.9% of Payment Icons, and SVGO 54.2%, 9.7%, 1.3%, 5.9% and 50.3%. On the icon sets, svg-model is ahead, through path data and, on Tabler Icons, by removing the empty square, which SVGO keeps. On the fixtures, all passes write as few bytes as SVGO, and SVGO is ahead gzipped, partly through what svg-model defers ([Deferred](https://github.com/hexlabelposition/svg-model/blob/main/docs/OPTIMIZE.md#deferred)): it removes the XML declaration, shortens ids, converts shapes to paths and merges paths. Some of its default passes are context passes that its preset runs anyway: it removes `role="img"` from every Simple Icons file. On Bootstrap Icons, whose numbers already have few places, `minifyPath` writes fewer bytes than SVGO, and the result is now smaller gzipped too.

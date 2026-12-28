@@ -97,3 +97,4 @@ stringify(parseLenient("<svg width=24><g></svg>"));
 - [Layout](../guides/layout/): bounds of elements, and fitting the `viewBox`.
 - [Ids and sprites](../guides/ids-and-sprites/): several SVGs on one page.
 - [Optimization](../guides/optimization/): smaller files with the same picture.
+- [Benchmarks](../benchmarks/): speed, bundle sizes and savings.

@@ -83,7 +83,7 @@ type C = SvgAttributeName<"altGlyph", "2">; // error: altGlyph is not in SVG 2
 
 - **Type guards.** `isSvgElementName` narrows its argument to `SvgElementName<V>`. `isSvgAttributeName` narrows `attribute` to `SvgAttributeName<E, V>` only when the element name is a literal known at compile time; an overload for an element name known only at run time returns a plain `boolean`, since a guard there would narrow to `never` or leave nothing for the `false` branch.
 - **Lookups** use `Object.hasOwn` on the generated objects, so names such as `constructor` or `__proto__` never match `Object.prototype`. Nothing is computed or cached at import time ([Public API](ARCHITECTURE.md#public-api)).
-- **Bundle size** ([Bundle sizes](BENCHMARKS.md#bundle-sizes)): the data is only in a bundle that imports one of these functions: a bundle of `parse` alone does not change. These functions are the largest exports, because the generated objects also carry the value types that the typed reads need. Splitting names from value types is possible later without an API change.
+- **Bundle size** ([Bundle sizes](../website/src/content/docs/benchmarks.md#bundle-sizes)): the data is only in a bundle that imports one of these functions: a bundle of `parse` alone does not change. These functions are the largest exports, because the generated objects also carry the value types that the typed reads need. Splitting names from value types is possible later without an API change.
 
 ## Colors
 
@@ -123,7 +123,7 @@ The colors module finds, normalizes and replaces colors (v0.3). It works with co
 - **As CSS renders it.** Named colors take their CSS value, `hsl()` is converted with the algorithm in CSS Color 4, the hue wraps around, and values outside the range are clamped: `rgb(300, 0, 0)` is `#f00`, `hsl(0, 200%, 150%)` is `#fff`. Browser tests compare the conversions of `hsl()` and the newer functions with the browsers, colors outside of sRGB included, allowing one step where engines round half-way channels differently.
 - **`currentColor` stays.** Its value is the inherited `color` property, which the color alone does not tell (see "What is not resolved"). It equals only itself.
 - **Idempotent.** A normalized color normalizes to itself and reads back from `stringifyColor` unchanged. `normalizeColor` returns a new object and throws a `TypeError` for a value that is not finite or an unknown name, as `stringifyColor` does.
-- **Bundle size** ([Bundle sizes](BENCHMARKS.md#bundle-sizes)): most of `parseColor` and `normalizeColor` is the named color table, which `stringifyColor` also uses to check names. A bundle of `parse` alone does not change.
+- **Bundle size** ([Bundle sizes](../website/src/content/docs/benchmarks.md#bundle-sizes)): most of `parseColor` and `normalizeColor` is the named color table, which `stringifyColor` also uses to check names. A bundle of `parse` alone does not change.
 
 ### Where colors are read
 
@@ -176,7 +176,7 @@ replaceColor(document, "red", "#00f"); // 2
 - **The count is returned.** `replaceColor` returns how many colors it replaced, which the caller cannot see otherwise (A17).
 - **`<style>` elements** are recognized by the unprefixed name `style`, as `getPresentationValue` ignores prefixed elements; color attributes are read on any element (A21). The text is split into rules by `scanStylesheet` in `shared`: at-rules that hold rules (`@media`, `@supports`, `@container`, `@layer`, `@scope`, `@starting-style`, `@document`, `@keyframes`, with or without a vendor prefix) are read recursively, the block of any other at-rule is read as declarations, and nested CSS rules inside a declaration block are skipped. Each text and CDATA child is read on its own, so a rule split by an XML comment is not read.
 - **Corpus.** For every fixture and icon, replacing each color the document has with one it does not have changes exactly the uses `extractColors` reports for it, nothing else moves, and the result still round-trips ([Tools](TOOLING.md#tools)).
-- **Bundle size** ([Bundle sizes](BENCHMARKS.md#bundle-sizes)): most of `extractColors` and `replaceColor` is `parseColor` with the named color table. A bundle of `parse` alone does not change.
+- **Bundle size** ([Bundle sizes](../website/src/content/docs/benchmarks.md#bundle-sizes)): most of `extractColors` and `replaceColor` is `parseColor` with the named color table. A bundle of `parse` alone does not change.
 
 ## Paths
 
@@ -208,7 +208,7 @@ parsePath("M10,20l5-5 10 0a5 5 0 015 5Z");
 - **Empty is valid.** Empty text or whitespace only is an empty path, `[]`, which SVG defines as rendering nothing.
 - **Invalid is `undefined`, as a whole.** Browsers draw the commands before an error, but a path cut at the error would lose the rest when written back, so `parsePath` returns `undefined`, as the typed reads do (A21). A function that reads the valid prefix can be added for geometry if it needs one.
 - **Corpus.** Every one of the 35,737 `d` attributes in the fixtures and icon sets parses, reads back from `stringifyPath` unchanged, and is written the same way again ([Tools](TOOLING.md#tools)). Property-based tests check the same for random paths, and that any valid spelling of a random path, with or without repeated letters, separators and exponents, reads as that path.
-- **Bundle size** ([Bundle sizes](BENCHMARKS.md#bundle-sizes)): a bundle of `parse` alone does not change.
+- **Bundle size** ([Bundle sizes](../website/src/content/docs/benchmarks.md#bundle-sizes)): a bundle of `parse` alone does not change.
 
 ### Numbers
 
@@ -299,7 +299,7 @@ getPathBounds(parsePath("M0 0 C0 -10 10 -10 10 0")!);
 - **The center is the middle of the bounds.** `{ x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 }`; a function for it would only wrap one line, as for distinct colors ([Colors](#colors)).
 - **Numbers are not rounded.** End points come from `normalizePath` and are exact decimals ([Paths](#paths)); extremes are computed in doubles and keep their rounding error, about 10⁻¹⁵ of the value. Rounding is left to the caller, as everywhere (A23).
 - **Tests.** Unit tests cover each command and the cases above; property tests compare 500 random paths per run with `getBBox()` in Chromium, Firefox and WebKit to within 0.5% of the path's size, which allows for 32-bit floats and for browsers drawing arcs as cubic curves: Chromium is off by up to about 0.1% on thin ellipses, where svg-model matches 10⁶ points sampled along the arc, while a missed extreme is off by far more. Arcs in these paths have radii within a factor of 10. Every path in the corpus has finite bounds that contain the end point of each segment.
-- **Bundle size** ([Bundle sizes](BENCHMARKS.md#bundle-sizes)): `getPathBounds` includes `normalizePath`.
+- **Bundle size** ([Bundle sizes](../website/src/content/docs/benchmarks.md#bundle-sizes)): `getPathBounds` includes `normalizePath`.
 
 ### Length
 
@@ -315,7 +315,7 @@ getPathLength(parsePath("M0 0 L3 4 Z")!); // 10
 - **Browsers are less exact.** Chromium and Firefox draw arcs as cubic curves and measure them about 0.014% longer for a circle and up to about 0.04% for a thin ellipse, and measure small curves with a fixed tolerance, such as 2.5 × 10⁻⁵ relative for a curve of length 1.5 in Firefox. Lines are exact in both. Firefox measures a curve whose control points lie on the line through its end points as that line, so `M0 0 C0 10 0 0 0 1` has length 1 and `M0 0 Q0 10 0 0` length 0, and a curve whose control points are off that line by less than about 0.03, whatever its size, up to a third too short: `M0 0 Q-1000 0.001 1000 0` has length 1130 instead of 1667. svg-model follows the geometry.
 - **No precision option and no rounding.** The tolerance is fixed: a length is cheap at this precision, so a lower one would not save enough to need an option (A15), and the result is not rounded (A23).
 - **Tests.** Unit tests compare with known lengths and with polylines of 2 × 10⁷ pieces near cusps; property tests compare random paths with polylines of 20,000 pieces per segment, which are shorter than the curve, and 500 random paths per run with `getTotalLength()` in Chromium, Firefox and WebKit to within 0.1%, leaving out paths with a curve whose control points are within 0.5 of a line. 30,000 random paths found no further error. In the corpus, every length lies between the polyline through the end points and, for paths without arcs, the control polygons.
-- **Bundle size** ([Bundle sizes](BENCHMARKS.md#bundle-sizes)): `getPathLength` includes `normalizePath`.
+- **Bundle size** ([Bundle sizes](../website/src/content/docs/benchmarks.md#bundle-sizes)): `getPathLength` includes `normalizePath`.
 
 ### Point at a length
 
@@ -451,7 +451,7 @@ stringifyPath(
 - **Numbers.** Points are mapped in doubles and not rounded (A23). A translation alone adds coordinates with the exact decimal sums of normalization ([Paths](#paths)), so `translate(0.1)` moves `M0.2 0` to `M0.3 0`.
 - **Measuring.** Bounds and length of a transformed path are those of the result ([Geometry](#geometry)).
 - **Tests.** Unit tests cover each command, similarities, scales, the general case and singular matrices. Property tests draw random paths through random matrices that squeeze shapes by at most a factor of 10: points sampled along the path and mapped lie on the result, on the curve at the same parameter or on the arc's ellipse between its ends; the result has the bounds of the mapped points; a similarity scales the length by its scale; and the inverse matrix gives the path back. In Chromium, Firefox and WebKit, `isPointInStroke()` finds the mapped points on the result drawn with a stroke of 2% of its largest coordinate, for 300 random paths per run: Firefox and WebKit test a point against a curve drawn as a few lines, off by 0.23% of that coordinate on a path the tests found, while a wrongly mapped point is off by far more. Every path in the corpus, drawn through a matrix that skews, has the mapped end points and finite bounds that contain them, and the inverse gives them back.
-- **Bundle size** ([Bundle sizes](BENCHMARKS.md#bundle-sizes)): `transformPath` includes `normalizePath` and `getTransformMatrix`.
+- **Bundle size** ([Bundle sizes](../website/src/content/docs/benchmarks.md#bundle-sizes)): `transformPath` includes `normalizePath` and `getTransformMatrix`.
 
 ### Module
 
@@ -543,7 +543,7 @@ getElementMatrix(root, rect); // { a: 0, b: 1, c: -1, d: 0, e: 55, f: -5 }
 - **Percentages** in `translate()`, `translateX()`, `translateY()` and `translate` are of its width and height.
 - **`undefined`** when the box is not known or the element draws nothing, for a nested `<svg>`, for `stroke-box`, `content-box` and `border-box`, and beyond about 300 fill boxes one inside another. The box of a text is known only to the bounds, with [`measureText`](#text-measured-by-the-page); the matrix functions have no such option.
 - **A group with rotated elements** has the tight box around them, as in Firefox. Chromium and WebKit take the box around the rotated boxes, so the center of such a group may differ there.
-- **Size.** The matrix functions include what measures the geometry, which makes their bundles about twice as large ([Bundle sizes](BENCHMARKS.md#bundle-sizes)).
+- **Size.** The matrix functions include what measures the geometry, which makes their bundles about twice as large ([Bundle sizes](../website/src/content/docs/benchmarks.md#bundle-sizes)).
 - **Tests.** In browsers, 500 random rectangles per run, alone and in a group with other shapes, are drawn where the matrix puts them. `getScreenCTM()` is not compared here: Firefox leaves the corner of the box out of it, although it draws the element in the right place.
 
 ### Element bounds

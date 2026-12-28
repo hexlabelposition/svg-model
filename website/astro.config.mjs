@@ -37,6 +37,7 @@ export default defineConfig({
       sidebar: [
         { label: "Getting started", slug: "getting-started" },
         { label: "Guides", items: [{ autogenerate: { directory: "guides" } }] },
+        { label: "Benchmarks", slug: "benchmarks" },
       ],
     }),
   ],

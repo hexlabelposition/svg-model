@@ -105,4 +105,4 @@ getPathPrecision(viewBox, getTransformMatrix([])); // 3
 
 ## How it compares
 
-Sizes compared with SVGO on icon sets and editor files are in [Benchmarks](https://github.com/hexlabelposition/svg-model/blob/main/docs/BENCHMARKS.md#compared-with-svgo), and how each pass decides what is safe is in [Optimization passes](https://github.com/hexlabelposition/svg-model/blob/main/docs/OPTIMIZE.md).
+Sizes compared with SVGO on icon sets and editor files are in [Benchmarks](../../benchmarks/#compared-with-svgo), and how each pass decides what is safe is in [Optimization passes](https://github.com/hexlabelposition/svg-model/blob/main/docs/OPTIMIZE.md).

@@ -1,6 +1,6 @@
 # Architecture
 
-This document records the decisions behind svg-model and the rules that keep the codebase consistent. The design of the modules that work on attribute values is in [MODULES](MODULES.md), the optimization passes are in [OPTIMIZE](OPTIMIZE.md), the measured speed, bundle sizes and optimization results are in [BENCHMARKS](BENCHMARKS.md), and the tools, CI and releases are in [TOOLING](TOOLING.md). Decisions marked **Accepted** are settled; **Proposed** ones are still under discussion. When a decision changes, update it here rather than leaving it implicit in code.
+This document records the decisions behind svg-model and the rules that keep the codebase consistent. The design of the modules that work on attribute values is in [MODULES](MODULES.md), the optimization passes are in [OPTIMIZE](OPTIMIZE.md), the measured speed, bundle sizes and optimization results are in [Benchmarks](../website/src/content/docs/benchmarks.md), and the tools, CI and releases are in [TOOLING](TOOLING.md). Decisions marked **Accepted** are settled; **Proposed** ones are still under discussion. When a decision changes, update it here rather than leaving it implicit in code.
 
 ## Decision log
 
@@ -260,11 +260,10 @@ svg-model/
 │   ├── package/            # test of the packed and installed package
 │   └── generate-spec/      # builds src/spec/generated from spec sources
 ├── .github/                # CI, docs, release workflows; Dependabot
-├── docs/                   # documentation other than the README
+├── docs/                   # documentation for those who change the code
 │   ├── ARCHITECTURE.md     # decisions, data model, module structure, API, parsing
 │   ├── MODULES.md          # spec data, colors, paths, geometry, transforms, shapes, layout, references, sprites
 │   ├── OPTIMIZE.md         # optimization passes
-│   ├── BENCHMARKS.md       # speed, bundle sizes, optimization results
 │   └── TOOLING.md          # tools, CI, releases, bundle sizes, dependencies
 ├── website/                # documentation site for users, a project of its own
 └── README.md
@@ -363,7 +362,7 @@ So named exports stay the only API. Adding `s` later is a new export, not a brea
 `parseLenient(input)` reads markup that `parse` rejects, such as SVG written by hand or by tools that do not produce well-formed XML (A30).
 
 - **Guarantee.** The result is always a tree that `stringify` writes and `parse` reads back unchanged, and `parseLenient` reads that output back unchanged too. Well-formed input gives the same tree as `parse`; the corpus test checks this for every file and icon.
-- **A separate function** (A30). Repairing needs code that `parse` does not: as an option of `parse`, it would be in every bundle that parses. `parseLenient` reuses the readers of `parse` for references, the doctype and the XML declaration, and a bundle of `parse` alone is unchanged. Its size is in [Bundle sizes](BENCHMARKS.md#bundle-sizes).
+- **A separate function** (A30). Repairing needs code that `parse` does not: as an option of `parse`, it would be in every bundle that parses. `parseLenient` reuses the readers of `parse` for references, the doctype and the XML declaration, and a bundle of `parse` alone is unchanged. Its size is in [Bundle sizes](../website/src/content/docs/benchmarks.md#bundle-sizes).
 - **Repairs:**
   - Prefixes used without a declaration are declared on the root element: `xlink` and `svg` with their namespaces, others with `urn:svg-model:undeclared:prefix`. Of two attributes with the same local name in the same namespace, the first is kept.
   - A reference to an unknown entity, such as `&nbsp;`, and a `&` that starts no reference are text. A character reference to a character not allowed in XML gives U+FFFD. There is no table of HTML entities: it has over 2,000 names.
@@ -474,7 +473,7 @@ Colors, paint, path data and transforms have their own milestones (v0.3, v0.4).
 - **By syntax, not by spec (A21).** The readers parse any attribute, including unknown ones and editor attributes such as `inkscape:*`, and do not check that the spec gives the attribute that kind: `getLength(el, "fill")` parses `fill` as a length. So `attributes` does not depend on `spec` and pulls no spec data into a bundle; the spec types ([Spec data](MODULES.md#spec-data)) tell which reader fits an attribute.
 - **Grammar.** Numbers follow CSS `<number>`: `1`, `-.5`, `+2`, `1e3`, but not `5.`, `0x10` or `Infinity`, and a number too large to be finite is invalid. An `e` that no digits follow ends the number, so `1em` is a length. SVG whitespace (space, tab, line feed, form feed, carriage return) around a value is ignored. Lists are separated by whitespace, a comma, or both; an empty list, a leading or trailing comma and two commas in a row are invalid.
 - **Units are kept, not converted.** `SvgLength` is `{ value, unit }` with `""` for user units, `"%"`, and the CSS length units, which SVG 2 allows; percentages and relative units need a viewport or font size the attribute does not have. Units are ASCII case-insensitive and returned in their canonical spelling (`mm`, `Q`). Angles work the same way with `deg`, `grad`, `rad` and `turn`; a plain number is in degrees.
-- **Bundle size** ([Bundle sizes](BENCHMARKS.md#bundle-sizes)): the readers use no spec data, and a bundle of `parse` alone does not change.
+- **Bundle size** ([Bundle sizes](../website/src/content/docs/benchmarks.md#bundle-sizes)): the readers use no spec data, and a bundle of `parse` alone does not change.
 - **Spec rules that are part of the syntax** are applied: `number-optional-number` with one number is that number twice, a `viewBox` with a negative width or height is invalid, and `preserveAspectRatio` keywords are case-sensitive and may start with SVG 1.1's `defer`. Keywords in `parseKeyword` are compared case-sensitively, as SVG attributes define them.
 
 ### Presentation values

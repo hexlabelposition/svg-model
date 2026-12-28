@@ -6,9 +6,10 @@
 // the change for each export, so release notes can give the sizes of new
 // exports and say whether a bundle of `parse` alone changes.
 //
-// With `--update`, writes the sizes to the table in docs/BENCHMARKS.md instead of
-// printing them, and fails when the table lacks an export or has one that is
-// gone: its rows are grouped by hand, so they are added and removed by hand.
+// With `--update`, writes the sizes to the table in
+// website/src/content/docs/benchmarks.md instead of printing them, and fails when
+// the table lacks an export or has one that is gone: its rows are grouped by
+// hand, so they are added and removed by hand.
 //
 // With `--check`, measures only the exports in `limits` and fails when one is
 // over its limit, as CI does.
@@ -22,7 +23,7 @@ import { gzipSync } from "node:zlib";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const packageName = "svg-model";
-const benchmarks = "docs/BENCHMARKS.md";
+const benchmarks = "website/src/content/docs/benchmarks.md";
 
 /**
  * The largest minified size of a bundle, in bytes, checked with `--check`.
@@ -158,7 +159,7 @@ function checkLimits(sizes: ReadonlyMap<string, Size>): boolean {
 
 /**
  * Writes sizes to the rows of the table under "Bundle sizes" in
- * docs/BENCHMARKS.md, and prints what changed.
+ * website/src/content/docs/benchmarks.md, and prints what changed.
  *
  * @returns Whether the table has a row for every export and no others.
  */
