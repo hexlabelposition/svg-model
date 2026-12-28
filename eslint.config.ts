@@ -12,7 +12,7 @@ import tseslint from "typescript-eslint";
  */
 const modules: Record<string, string[]> = {
   shared: [],
-  ast: ["shared"],
+  ast: [],
   parse: ["ast", "shared"],
   stringify: ["ast", "shared"],
   attributes: ["ast", "shared"],
@@ -69,7 +69,7 @@ const moduleIndex = (names: string[]) =>
 
 export default defineConfig(
   // smoke.mjs runs outside the project, on the installed package.
-  globalIgnores(["dist/", "coverage/", "scripts/package/smoke.mjs"]),
+  globalIgnores(["dist/", "scripts/package/smoke.mjs"]),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,

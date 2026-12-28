@@ -6,7 +6,6 @@ dist/
 *.tgz
 
 # Test output
-coverage/
 __screenshots__/
 .vitest-attachments/
 .vitest/

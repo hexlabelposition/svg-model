@@ -1,8 +1,4 @@
+# Prettier also skips what .gitignore lists.
+
 # Lockfiles
 bun.lock
-
-# Build output
-dist/
-
-# Test output
-coverage/
