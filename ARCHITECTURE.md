@@ -148,6 +148,17 @@ svg-model/
 - Core exports: `parse`, `parseLenient`, `extractSvgs`, `stringify`, `getRoot`, `clone`, `SvgParseError` and all node types.
 - Options only where needed. Each function takes its data; an option is added as an optional last argument when a use needs it, which is not a breaking change ([Options](#options)). `parse` takes `positions`.
 
+### Function names
+
+A name tells what a function works on and whether it changes it, so that two functions with similar names cannot be confused:
+
+- **The input is in the name** where the verb alone does not tell it: `getPathBounds` takes path data, `getElementBounds` an element, `optimizeDocument` a document.
+- **`parse…` reads a string, `stringify…` writes one,** and `minify…` of one value returns its shortest string.
+- **`get…` changes nothing.** `getNumber` reads an attribute of an element, `parseNumber` a string.
+- **`All` means everything in the tree,** where a function for one value or element exists too: `minifyPath` returns a string, `minifyAllPaths` changes every path of a document. The two never differ by a plural `s` alone.
+- **`is…`, `has…` and `can…` return a boolean** and change nothing. Where a document may not tell the answer, there is no such function, since `false` would hide that.
+- **Plain words** rather than jargon: `applyTransformsToPaths`, not "bake".
+
 ### Single entry point
 
 Modules are not published as subpath exports such as `svg-model/spec` or `svg-model/paths`. Bundlers already drop what is not imported, so subpaths would not make bundles smaller; they would only add import paths to choose from and entries to keep stable, since removing or renaming a subpath is a breaking change. These rules keep the single entry point workable:
@@ -431,7 +442,7 @@ The module works with colors where they are written, not with the color an eleme
 
 #### Measuring once
 
-`measurePath` returns a snapshot rather than relying on a hidden cache by path object, which would go stale when the path is changed in place. 500 points on a path of 292 segments take 0.14 ms instead of 32 ms. For one point, `getPointAtLength` is enough: it stops at the segment that holds the distance.
+`measurePath` returns a snapshot rather than relying on a hidden cache by path object, which would go stale when the path is changed in place. 500 points on a path of 292 segments take 0.14 ms instead of 32 ms. For one point, `getPathPointAtLength` is enough: it stops at the segment that holds the distance.
 
 #### Converting to cubic curves
 

@@ -94,7 +94,7 @@ export {
 export {
   getPathBounds,
   getPathLength,
-  getPointAtLength,
+  getPathPointAtLength,
   measurePath,
   pathToCubics,
   simplifyPath,

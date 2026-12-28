@@ -11,7 +11,7 @@ import {
   stringifyColor,
   getPathBounds,
   getPathLength,
-  getPointAtLength,
+  getPathPointAtLength,
   getElementBounds,
   getAllElementBounds,
   getAllElementMatrices,
@@ -290,7 +290,7 @@ function checkLength(path: SvgPathSegment[]): string | undefined {
   }
   const slack = 1e-9 * Math.max(1, length);
   const box = getPathBounds(path);
-  const middle = getPointAtLength(path, length / 2);
+  const middle = getPathPointAtLength(path, length / 2);
   if (
     box !== undefined &&
     (middle === undefined ||

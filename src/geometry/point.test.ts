@@ -2,10 +2,10 @@ import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { parsePath, stringifyPath, type SvgPathSegment } from "../paths";
 import { getPathLength } from "./length";
-import { getPointAtLength, type SvgPathPoint } from "./point";
+import { getPathPointAtLength, type SvgPathPoint } from "./point";
 
 const at = (d: string, distance: number): SvgPathPoint => {
-  const point = getPointAtLength(parsePath(d) ?? [], distance);
+  const point = getPathPointAtLength(parsePath(d) ?? [], distance);
   if (point === undefined) throw new Error("No point");
   return point;
 };
@@ -20,7 +20,7 @@ const expectClose = (actual: SvgPathPoint, expected: number[]) => {
 const root = Math.SQRT1_2;
 const parabola = (2 * Math.sqrt(5) + Math.asinh(2)) / 4;
 
-describe("getPointAtLength", () => {
+describe("getPathPointAtLength", () => {
   test.each<[string, number, number[]]>([
     ["M0 0 L10 0", 4, [4, 0, 0]],
     ["M10 0 H0", 4, [6, 0, 180]],
@@ -92,12 +92,12 @@ describe("getPointAtLength", () => {
   });
 
   test("returns undefined for an empty path", () => {
-    expect(getPointAtLength([], 0)).toBeUndefined();
+    expect(getPathPointAtLength([], 0)).toBeUndefined();
   });
 
   test("throws for NaN and for path data without a moveto first", () => {
     expect(() => at("M0 0 H1", NaN)).toThrow(TypeError);
-    expect(() => getPointAtLength([{ type: "L", x: 0, y: 0 }], 0)).toThrow(
+    expect(() => getPathPointAtLength([{ type: "L", x: 0, y: 0 }], 0)).toThrow(
       TypeError,
     );
   });
@@ -144,7 +144,7 @@ const path = fc
   .map(([first, rest]): SvgPathSegment[] => [first, ...rest]);
 const part = fc.double({ min: 0.001, max: 0.999, noNaN: true });
 
-describe("getPointAtLength on random paths", () => {
+describe("getPathPointAtLength on random paths", () => {
   // The first part of a curve, cut at the parameter t by de Casteljau, has
   // a length of its own; the point at that length is where it was cut.
   test("finds the point where a curve is cut", async () => {
@@ -171,7 +171,7 @@ describe("getPointAtLength on random paths", () => {
               `M${String(list[0])} ${list.length === 4 ? "C" : "Q"}${list.slice(1).join(" ")}`,
             ) ?? [];
           const whole = curve(points);
-          const actual = getPointAtLength(whole, getPathLength(curve(cut)));
+          const actual = getPathPointAtLength(whole, getPathLength(curve(cut)));
           const [x, y] = cut.at(-1) ?? [NaN, NaN];
           const scale = Math.max(1, getPathLength(whole));
           expect(
@@ -189,9 +189,9 @@ describe("getPointAtLength on random paths", () => {
         const length = getPathLength(segments);
         fc.pre(length > 1);
         const step = length * 1e-6;
-        const before = getPointAtLength(segments, length * where - step);
-        const middle = getPointAtLength(segments, length * where);
-        const after = getPointAtLength(segments, length * where + step);
+        const before = getPathPointAtLength(segments, length * where - step);
+        const middle = getPathPointAtLength(segments, length * where);
+        const after = getPathPointAtLength(segments, length * where + step);
         if (!before || !middle || !after) throw new Error("No point");
         const dx = after.x - before.x;
         const dy = after.y - before.y;
@@ -222,7 +222,7 @@ const { document } = globalThis as {
   };
 };
 
-describe.skipIf(document === undefined)("getPointAtLength in a browser", () => {
+describe.skipIf(document === undefined)("getPathPointAtLength, DOM", () => {
   test("gives the point of getPointAtLength()", async () => {
     if (document === undefined) return;
     const namespace = "http://www.w3.org/2000/svg";
@@ -240,7 +240,7 @@ describe.skipIf(document === undefined)("getPointAtLength in a browser", () => {
           // Firefox measures a curve that runs along a line too short.
           fc.pre(Math.abs(element.getTotalLength() / length - 1) < 1e-3);
           const expected = element.getPointAtLength(length * where);
-          const actual = getPointAtLength(segments, length * where);
+          const actual = getPathPointAtLength(segments, length * where);
           expect(
             Math.hypot(
               (actual?.x ?? NaN) - expected.x,

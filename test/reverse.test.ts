@@ -2,7 +2,7 @@ import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
   getPathLength,
-  getPointAtLength,
+  getPathPointAtLength,
   parsePath,
   reversePath,
   splitPath,
@@ -100,8 +100,8 @@ describe("reversePath", () => {
           expect(Math.abs(getPathLength(reversed) - length)).toBeLessThan(
             slack,
           );
-          const from = getPointAtLength(path, length * part);
-          const to = getPointAtLength(reversed, length * (1 - part));
+          const from = getPathPointAtLength(path, length * part);
+          const to = getPathPointAtLength(reversed, length * (1 - part));
           if (from === undefined || to === undefined) throw new Error(text);
           expect(Math.hypot(from.x - to.x, from.y - to.y)).toBeLessThan(slack);
         },

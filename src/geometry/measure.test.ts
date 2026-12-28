@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { parsePath, type SvgPathSegment } from "../paths";
 import { getPathLength } from "./length";
 import { measurePath, type SvgPathMeasure } from "./measure";
-import { getPointAtLength } from "./point";
+import { getPathPointAtLength } from "./point";
 
 const measure = (d: string): SvgPathMeasure => measurePath(parsePath(d) ?? []);
 
@@ -94,7 +94,7 @@ describe("measurePath", () => {
           ];
           for (const distance of distances) {
             expect(measured.getPointAtLength(distance)).toEqual(
-              getPointAtLength(path, distance),
+              getPathPointAtLength(path, distance),
             );
           }
         },

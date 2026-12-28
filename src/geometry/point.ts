@@ -201,17 +201,17 @@ export function checkDistance(distance: number): void {
  *
  * @example
  * ```ts
- * getPointAtLength(parsePath("M0 0 H10 V10")!, 15);
+ * getPathPointAtLength(parsePath("M0 0 H10 V10")!, 15);
  * // { x: 10, y: 5, angle: 90 }
- * getPointAtLength(parsePath("M0 0 H10 V10")!, 100);
+ * getPathPointAtLength(parsePath("M0 0 H10 V10")!, 100);
  * // { x: 10, y: 10, angle: 90 }
- * getPointAtLength([], 0); // undefined
+ * getPathPointAtLength([], 0); // undefined
  * ```
  *
  * @throws {TypeError} If the distance is `NaN`, the first segment is not `M`
  *   or `m`, or a segment has an unknown type.
  */
-export function getPointAtLength(
+export function getPathPointAtLength(
   path: readonly SvgPathSegment[],
   distance: number,
 ): SvgPathPoint | undefined {

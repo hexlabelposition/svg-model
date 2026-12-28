@@ -22,7 +22,7 @@ export interface SvgPathMeasure {
   readonly length: number;
   /**
    * Returns the point at a distance along the path and the angle of the path
-   * there, as the function `getPointAtLength` does for the same path. It does
+   * there, as the function `getPathPointAtLength` does for the same path. It does
    * not use `this`, so it can be passed on its own.
    *
    * @throws {TypeError} If the distance is `NaN`.
@@ -34,7 +34,7 @@ export interface SvgPathMeasure {
  * Measures path data once, to find many points on it: for text, dashes or
  * markers along a path, or an animation.
  *
- * The results are exactly those of `getPathLength` and `getPointAtLength`,
+ * The results are exactly those of `getPathLength` and `getPathPointAtLength`,
  * which measure the path on each call. Here a call only searches for the
  * segment that holds the distance. The measure describes the path as it was:
  * it does not follow later changes of the segments.

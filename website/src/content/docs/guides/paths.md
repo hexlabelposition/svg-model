@@ -89,7 +89,7 @@ Bounds and length include curves and arcs, as `getBBox()` and `getTotalLength()`
 
 ```ts
 import * as som from "svg-model";
-// or: import { getPathBounds, getPathLength, getPointAtLength } from "svg-model";
+// or: import { getPathBounds, getPathLength, getPathPointAtLength } from "svg-model";
 
 som.getPathBounds(som.parsePath("M0 0 C0 -10 10 -10 10 0")!);
 // { x: 0, y: -7.5, width: 10, height: 7.5 }
@@ -97,7 +97,7 @@ som.getPathBounds(som.parsePath("M0 0 C0 -10 10 -10 10 0")!);
 som.getPathLength(som.parsePath("M0 0 L3 4 Z")!); // 10
 
 // The point 15 units along, and the direction there in degrees:
-som.getPointAtLength(som.parsePath("M0 0 H10 V10")!, 15); // { x: 10, y: 5, angle: 90 }
+som.getPathPointAtLength(som.parsePath("M0 0 H10 V10")!, 15); // { x: 10, y: 5, angle: 90 }
 ```
 
 - **Only the path.** The stroke, markers and `transform` are not counted. For these, see [Layout](../layout/).
