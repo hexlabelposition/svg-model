@@ -66,6 +66,17 @@ describe("extractColors", () => {
     ]);
   });
 
+  test("reads prefixed style sheets and animations", () => {
+    const sheet = element("svg:style", {}, [
+      { type: "text", value: "a { fill: red }" },
+    ]);
+    const set = element("svg:set", { attributeName: "fill", to: "blue" });
+    expect(summary(element("svg", {}, [sheet, set]))).toEqual([
+      "svg:style stylesheet fill: red",
+      "svg:set animation fill: blue",
+    ]);
+  });
+
   test("includes the element it starts from", () => {
     const svg = element("svg", { fill: "red" }, [
       element("path", { fill: "blue" }),
@@ -117,11 +128,6 @@ describe("extractColors", () => {
     expect(summary(style(".a { fill: red }", { type: "text/x-scss" }))).toEqual(
       [],
     );
-    expect(
-      summary(
-        element("svg:style", {}, [{ type: "text", value: ".a { fill: red }" }]),
-      ),
-    ).toEqual([]);
   });
 
   test("reports paints without a color", () => {

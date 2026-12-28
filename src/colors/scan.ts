@@ -1,4 +1,4 @@
-import { walk, type SvgElement, type SvgParent } from "../ast";
+import { localName, walk, type SvgElement, type SvgParent } from "../ast";
 import {
   scanStyle,
   scanStylesheet,
@@ -146,7 +146,7 @@ function scanElement(element: SvgElement, replace: Replace): void {
     }
   }
 
-  if (element.name === "style" && isCss(element)) {
+  if (localName(element) === "style" && isCss(element)) {
     for (const child of element.children) {
       if (child.type !== "text" && child.type !== "cdata") continue;
       child.value = scanDeclarations(
@@ -172,11 +172,9 @@ const colorAnimations: ReadonlySet<string> = new Set([
  * another element or property. With `additive="sum"`, the values are added to
  * the color below, so they are not the colors that show.
  */
-function animatedProperty({
-  name,
-  attributes,
-}: SvgElement): SvgColorProperty | undefined {
-  if (!colorAnimations.has(name)) return undefined;
+function animatedProperty(element: SvgElement): SvgColorProperty | undefined {
+  const { attributes } = element;
+  if (!colorAnimations.has(localName(element))) return undefined;
   if (trimWhitespace(attributes.additive ?? "") === "sum") return undefined;
   const property = trimWhitespace(attributes.attributeName ?? "");
   return colorProperties.has(property)
