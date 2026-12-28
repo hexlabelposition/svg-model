@@ -53,7 +53,7 @@ To release, check that CI on `main` is green: a pushed tag publishes, and an npm
    gh release edit vX.Y.Z --notes-file <notes file> --draft=false
    ```
 
-**Bundle size** (A28): the size of an export is that of a bundle with only that export, as an application that imports nothing else gets it.
+**Bundle size**: the size of an export is that of a bundle with only that export, as an application that imports nothing else gets it.
 
 - **Bundler.** `bun build --minify` with the Bun version from `packageManager`, on an entry `export { name } from "dist/index.js"`. Bundles are made from the built `dist/`, the code consumers get, as for the benchmarks ([Parsing and serialization](ARCHITECTURE.md#parsing-and-serialization)). Rolldown, which Vite and tsdown use, gives sizes within 4% of Bun's for every export measured; one bundler keeps numbers comparable across releases.
 - **Compression.** gzip at level 6, the default of `node:zlib` and of most servers. Level 9 changes no export by more than 0.03 kB.

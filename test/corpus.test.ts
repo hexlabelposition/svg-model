@@ -69,7 +69,7 @@ import { deviation } from "./deviation";
 import { checkPositions } from "./positions";
 
 // Corpus check from docs/TOOLING.md#tools: every fixture and every icon parses,
-// round-trips (A6) and produces stable output, that is, stringify() of the
+// round-trips and produces stable output, that is, stringify() of the
 // re-parsed output gives the same string again. The colors check
 // (docs/MODULES.md#colors) runs on the same files: every color extractColors
 // reports, replaceColor changes in the place it reports it. So does the paths

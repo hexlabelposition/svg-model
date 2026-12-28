@@ -1,68 +1,8 @@
 # Architecture
 
-This document records the decisions behind svg-model and the rules that keep the codebase consistent. The design of the modules that work on attribute values is in [MODULES](MODULES.md), the optimization passes are in [OPTIMIZE](OPTIMIZE.md), the measured speed, bundle sizes and optimization results are in [Benchmarks](../website/src/content/docs/benchmarks.md), and the tools, CI and releases are in [TOOLING](TOOLING.md). What the functions do for their users is on the [documentation site](../website/src/content/docs/); this document does not repeat it. Decisions marked **Accepted** are settled; **Proposed** ones are still under discussion. When a decision changes, update it here rather than leaving it implicit in code.
+This document records the decisions behind svg-model and the rules that keep the codebase consistent. The design of the modules that work on attribute values is in [MODULES](MODULES.md), the optimization passes are in [OPTIMIZE](OPTIMIZE.md), the measured speed, bundle sizes and optimization results are in [Benchmarks](../website/src/content/docs/benchmarks.md), and the tools, CI and releases are in [TOOLING](TOOLING.md). What the functions do for their users is on the [documentation site](../website/src/content/docs/); this document does not repeat it. When a decision changes, update it here rather than leaving it implicit in code.
 
-## Decision log
-
-| #   | Decision                                                                                                                                                                                                                                                | Status   |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| A1  | Single package `svg-model` (called som and published as `@hexlabelposition/som` until v0.7), MIT, TypeScript, ESM-only                                                                                                                                  | Accepted |
-| A2  | Zero runtime dependencies                                                                                                                                                                                                                               | Accepted |
-| A3  | The parser, serializer and AST are part of svg-model itself, not a dependency on another SVG library                                                                                                                                                    | Accepted |
-| A4  | The AST is made of plain objects, mutated in place and copied explicitly with `clone()`                                                                                                                                                                 | Accepted |
-| A5  | Pure JavaScript, no DOM: Node.js ≥ 22, Bun, browsers                                                                                                                                                                                                    | Accepted |
-| A6  | Round trips are lossless at the tree level; lexical details are normalized ([Parsing and serialization](#parsing-and-serialization))                                                                                                                    | Accepted |
-| A7  | Single entry point `svg-model`; modules are not split into subpath exports such as `/spec` or `/paths` ([Public API](#public-api))                                                                                                                      | Accepted |
-| A8  | Source organized as folders inside one package, not as workspace packages                                                                                                                                                                               | Accepted |
-| A9  | v0.1 scope: `parse`, `stringify` + `attributes`                                                                                                                                                                                                         | Accepted |
-| A10 | `parse` is strict: only well-formed XML is accepted; `parseLenient` repairs other input into a tree `parse` reads back ([Parsing and serialization](#parsing-and-serialization))                                                                        | Accepted |
-| A11 | Parsing never loads external entities and enforces fixed resource limits                                                                                                                                                                                | Accepted |
-| A12 | Parse errors are `SvgParseError` with stable `code` values and a source position                                                                                                                                                                        | Accepted |
-| A13 | Dependency pinning policy ([Dependency policy](TOOLING.md#dependency-policy))                                                                                                                                                                           | Accepted |
-| A14 | Parsing and serialization are separate modules, `parse` and `stringify`, that do not depend on each other                                                                                                                                               | Accepted |
-| A15 | Options only where needed: functions take their data, and an option is added as an optional last `options` argument when a use needs it ([Options](#options))                                                                                           | Accepted |
-| A16 | v0.1 `attributes` helpers cover the `style` and `class` attributes; effective values and bulk operations are deferred ([Attributes module](#attributes-module))                                                                                         | Accepted |
-| A17 | Mutating helpers return `void`; they return a value only when it tells the caller something new, like `toggleClass` ([Data model](#data-model))                                                                                                         | Accepted |
-| A18 | Spec data comes from pinned W3C sources; browser support from MDN BCD is a separate layer that never changes what is valid ([Spec data](MODULES.md#spec-data))                                                                                          | Accepted |
-| A19 | A namespace export `import { s } from "svg-model"`, as zod does with `z`, is deferred: esbuild keeps the whole library for it; named exports stay ([Public API](#public-api))                                                                           | Deferred |
-| A20 | Spec types take the SVG version as an optional last parameter; without it, a name is valid if any version defines it ([Spec data](MODULES.md#spec-data))                                                                                                | Accepted |
-| A21 | Typed reads parse by syntax, without the spec data; a missing or invalid value is `undefined`, and units are kept as written ([Attributes module](#attributes-module))                                                                                  | Accepted |
-| A22 | Colors are read and replaced where they are written, in attributes, `style` and `<style>`; selectors, inheritance and `url(#…)` are not resolved ([Colors](MODULES.md#colors))                                                                          | Accepted |
-| A23 | Path numbers are kept as exact doubles and written in their shortest form; rounding is never implicit, and absolute coordinates are summed exactly ([Paths](MODULES.md#paths))                                                                          | Accepted |
-| A24 | Path bounds are exact, as `getBBox()` measures them: curves and arcs up to their extremes, only what is drawn; transforms and stroke are left out ([Geometry](MODULES.md#geometry))                                                                     | Accepted |
-| A25 | Path length is the length of the true curves, to a relative error below 10⁻¹⁰; browsers measure arcs about 0.014% longer ([Geometry](MODULES.md#geometry))                                                                                              | Accepted |
-| A26 | Transforms are 2D matrices `{ a, b, c, d, e, f }`, read in the SVG 1.1 syntax that browsers apply in the attributes, with plain numbers ([Transforms](MODULES.md#transforms))                                                                           | Accepted |
-| A27 | A matrix applied to path data maps arcs to arcs exactly, `sweep` flipped by a reflection; the result is normalized ([Transforms](MODULES.md#transforms))                                                                                                | Accepted |
-| A28 | Bundle sizes are measured one way: `bun build --minify` of one entry per export of `dist/`, gzip level 6, in kB of 1000 bytes ([Tools](TOOLING.md#tools))                                                                                               | Accepted |
-| A29 | Optimization passes are separate functions; safe means the same picture of the file on its own; precision is always explicit ([OPTIMIZE](OPTIMIZE.md))                                                                                                  | Accepted |
-| A30 | Lenient parsing is a separate function, `parseLenient`, not an option of `parse`, so a bundle of `parse` alone does not grow ([Parsing and serialization](#parsing-and-serialization))                                                                  | Accepted |
-| A31 | `parse(input, { positions: true })` adds the source range of every node as an optional `position` field; `stringify()` ignores it ([Source positions](#source-positions))                                                                               | Accepted |
-| A32 | `stringify(node, { pretty: true, indent })` indents element-only content by the whitespace rules of `removeFormattingWhitespace`, which undoes it ([Serialization](#serialization-stringify-module))                                                    | Accepted |
-| A33 | `shapeToPath(element)` reads a shape from the element alone: `[]` when it draws nothing, `undefined` when a value is invalid or depends on the viewport or font ([Shapes](MODULES.md#shapes))                                                           | Accepted |
-| A34 | `getPointAtLength(path, distance)` gives the point and the tangent angle in degrees on the true curve; a distance outside the path gives its nearest end ([Point at a length](MODULES.md#point-at-a-length))                                            | Accepted |
-| A35 | `measurePath(path)` measures a path once and returns its length and a function for points on it; the measure is a snapshot, and no function caches by path object ([Measuring once](MODULES.md#measuring-once))                                         | Accepted |
-| A36 | `prefixIds(parent, prefix)` renames every `id` and the references to it in place; it returns `false` and changes nothing when it cannot update every reference ([References](MODULES.md#references))                                                    | Accepted |
-| A37 | `getElementMatrix(root, element)` and `getElementMatrices(root)` give matrices in the units of the root, and `undefined` where CSS or a relative value decides or an element is drawn elsewhere ([Element matrices](MODULES.md#element-matrices))       | Accepted |
-| A38 | `getElementBounds(root, element)` and `getElementBoundsMap(root)` measure the geometry an element draws, tight and without the stroke, in the units of the root; a text makes them `undefined` ([Element bounds](MODULES.md#element-bounds))            | Accepted |
-| A39 | With `painted`, element bounds include the stroke, exactly, and leave out shapes without a fill and a stroke ([Painted bounds](MODULES.md#painted-bounds))                                                                                              | Accepted |
-| A40 | `fitViewBox(document)` only trims, keeps `width` and `height`, and returns `false` without a change when trimming might spoil the drawing ([Fit the viewBox](MODULES.md#fit-the-viewbox))                                                               | Accepted |
-| A41 | `removeInvisibleElements(document)` removes what draws nothing in the file itself, also with `display="none"`; transparent and referenced elements stay ([Invisible elements](OPTIMIZE.md#invisible-elements))                                          | Accepted |
-| A42 | `simplifyPath(path, tolerance)` replaces curves and arcs one for one within a tolerance; `simplifyPaths(document)` takes 10⁻⁴ of the drawing and leaves strokes and markers alone; `roundPaths` stays as it is ([Simplifying](OPTIMIZE.md#simplifying)) | Accepted |
-| A43 | `removeRedundantAttributes(document)` removes what leaves the computed style as it is, or what a shape does not use; a page may then pass on its own `fill`; groups are not collapsed ([Redundant attributes](OPTIMIZE.md#redundant-attributes))        | Accepted |
-| A44 | `optimizeDocument(document)` is the preset: every safe pass, rounding and simplifying included, without options or context passes; its exact output may change in a minor version ([The preset](OPTIMIZE.md#the-preset))                                | Accepted |
-| A45 | `prefixClasses(parent, prefix)` renames the classes that a `<style>` selects and `@keyframes` in place, under the same all or nothing rule as `prefixIds`; classes no `<style>` selects stay for the page ([References](MODULES.md#references))         | Accepted |
-| A46 | `findReferences(parent, id)` lists the elements and attributes that refer to an id, and `complete: false` when some may be missing, instead of no result ([References](MODULES.md#references))                                                          | Accepted |
-| A47 | `createSprite(icons)` makes a new document with a `<symbol>` for each icon, with its names prefixed, and throws for an icon that would change others ([Sprites](MODULES.md#sprites))                                                                    | Accepted |
-| A48 | `splitPath(path)` gives each subpath as a normalized path with its own `M`, also after a `Z` that no moveto follows, and leaves nothing out ([Splitting into subpaths](MODULES.md#splitting-into-subpaths))                                             | Accepted |
-| A49 | `reversePath(path)` draws the whole path from its end to its start, subpaths in the opposite order; a closed subpath stays closed and keeps its start ([Reversing](MODULES.md#reversing))                                                               | Accepted |
-| A50 | `pathToCubics(path)` gives only `M`, `C` and `Z`, lines as curves too; an arc becomes a curve for each quarter turn, at most 0.03% of the radius off, without an option ([Converting to cubic curves](MODULES.md#converting-to-cubic-curves))           | Accepted |
-| A51 | `lab()`, `lch()`, `oklab()` and `oklch()` colors outside of sRGB normalize to hex with each channel clamped, as browsers draw them on an sRGB canvas; `minifyColor` leaves these notations as written ([Normalization](MODULES.md#normalization))       | Accepted |
-| A52 | Colors are also read and replaced in `from`, `to` and `values` of the animations of a color property, not in `by` or additive ones ([Where colors are read](MODULES.md#where-colors-are-read))                                                          | Accepted |
-| A53 | A text has bounds only when the page measures it: `measureText` gives its `getBBox()`; not for a text in a `<use>`, nor in `fitViewBox` ([Text measured by the page](MODULES.md#text-measured-by-the-page))                                             | Accepted |
-| A54 | Matrices and bounds read the CSS `transform`, `translate`, `rotate` and `scale` of a `style` attribute with absolute units; relative and 3D values and a `<style>` still give `undefined` ([CSS transforms](MODULES.md#css-transforms))                 | Accepted |
-| A55 | `transform-box: fill-box` in `style` is read, with the origin and percentages relative to the geometry of the element, at the price of larger matrix functions ([Fill boxes](MODULES.md#fill-boxes))                                                    | Accepted |
-| A56 | `parseLenient` reports its repairs to `onRepair`, with stable codes and positions, exactly for input that `parse` rejects ([Parsing and serialization](#parsing-and-serialization))                                                                     | Accepted |
-| A57 | `extractSvgs` reads the `<svg>` elements of an HTML page by the rules of HTML, as documents with their place in the page; without the page's styles and with common entities only ([Extracting from HTML](#extracting-from-html-extractsvgs))           | Accepted |
+svg-model is a single package, written in TypeScript and published as ESM only. It has no runtime dependencies: the parser, the serializer and the AST are its own.
 
 ## Data model
 
@@ -127,7 +67,7 @@ Rules:
 - **No parent pointers.** The tree is plain data: it can be stored as JSON or sent to a worker. Traversal helpers pass the parent to callbacks instead.
 - **Positions are optional.** Every node except the document may have a `position` with its source range, added by `parse(input, { positions: true })` ([Source positions](#source-positions)). Hand-built nodes do not need one.
 - **Mutation is the default.** Editing is plain object editing (`el.attributes.fill = "red"`, `delete el.attributes.style`, splicing `children`). Helper functions mutate too. `clone(node)` makes a deep copy.
-- **Mutating helpers return `void` (A17).** Returning the node would suggest a new copy, as in immutable APIs, and invite `const b = addClass(a, "x")` with `b === a` as a surprise; nested calls are no shorter than two statements anyway. A helper returns a value only when it tells the caller something they could not see before the call, as DOM does: `toggleClass` returns whether the class is present afterwards.
+- **Mutating helpers return `void`.** Returning the node would suggest a new copy, as in immutable APIs, and invite `const b = addClass(a, "x")` with `b === a` as a surprise; nested calls are no shorter than two statements anyway. A helper returns a value only when it tells the caller something they could not see before the call, as DOM does: `toggleClass` returns whether the class is present afterwards.
 
 New node fields may only be added as optional fields. Changing or removing an existing field is a major release.
 
@@ -138,140 +78,31 @@ One package, organized by domain folders. Each folder is treated as an internal 
 ```text
 svg-model/
 ├── src/
-│   ├── index.ts            # root entry: re-exports the public API of each module
-│   ├── ast/                # node types, getRoot, clone, walk/find, type guards
-│   │   ├── types.ts        #   node types
-│   │   └── index.ts
-│   ├── parse/              # parser: string → AST
-│   │   ├── parse.ts        #   parse
-│   │   ├── lenient.ts      #   parseLenient
-│   │   ├── html.ts         #   extractSvgs
-│   │   ├── html-names.ts   #   names of elements and attributes in HTML
-│   │   ├── html-references.ts # references in HTML
-│   │   ├── repairs.ts      #   what parseLenient repaired
-│   │   ├── errors.ts       #   SvgParseError, SvgParseErrorCode
-│   │   ├── scanner.ts      #   cursor and low-level reading shared by the files below
-│   │   ├── markup.ts, entities.ts, doctype.ts, declaration.ts, namespaces.ts, limits.ts
-│   │   ├── *.test.ts
-│   │   └── index.ts
-│   ├── stringify/          # serializer: AST → string
-│   │   ├── stringify.ts    #   stringify
-│   │   ├── escape.ts
-│   │   ├── *.test.ts
-│   │   └── index.ts
-│   ├── attributes/            # attribute helpers ([Attributes module](#attributes-module))
-│   │   ├── style.ts           #   parseStyle, stringifyStyle (value level)
-│   │   ├── style-property.ts  # get/set/removeStyleProperty
-│   │   ├── class.ts           #   has/add/remove/toggleClass
-│   │   └── index.ts
-│   ├── spec/               # element and attribute data per SVG version
-│   │   ├── generated/      # output of scripts/generate-spec, committed
-│   │   └── index.ts
-│   ├── colors/             # color values ([Colors](MODULES.md#colors))
-│   │   ├── color.ts        #   parseColor, stringifyColor, color types
-│   │   ├── named.ts        #   named color table
-│   │   ├── normalize.ts    #   normalizeColor
-│   │   ├── extract.ts      #   extractColors
-│   │   ├── replace.ts      #   replaceColor
-│   │   ├── minify.ts       #   minifyColor, minifyColors
-│   │   ├── scan.ts         #   finds colors in a tree, SvgColorUse
-│   │   └── index.ts
-│   ├── paths/              # path data ([Paths](MODULES.md#paths))
-│   │   ├── types.ts        #   SvgPathSegment and one type per command
-│   │   ├── parse.ts        #   parsePath
-│   │   ├── stringify.ts    #   stringifyPath
-│   │   ├── normalize.ts    #   normalizePath
-│   │   ├── split.ts        #   splitPath
-│   │   ├── reverse.ts      #   reversePath
-│   │   ├── round.ts        #   roundPath
-│   │   ├── minify.ts       #   minifyPath
-│   │   └── index.ts
-│   ├── transforms/         # transform lists and matrices ([Transforms](MODULES.md#transforms))
-│   │   ├── types.ts        #   SvgTransformFunction, one type per function, SvgMatrix, SvgPoint
-│   │   ├── functions.ts    #   argument names and counts of each function
-│   │   ├── parse.ts        #   parseTransform
-│   │   ├── stringify.ts    #   stringifyTransform
-│   │   ├── matrix.ts       #   getTransformMatrix, multiplyMatrix, invertMatrix, transformPoint
-│   │   ├── minify.ts       #   minifyTransform
-│   │   └── index.ts
-│   ├── geometry/           # measuring path data ([Geometry](MODULES.md#geometry))
-│   │   ├── bounds.ts       #   getPathBounds, SvgBounds
-│   │   ├── length.ts       #   getPathLength
-│   │   ├── point.ts        #   getPointAtLength, SvgPathPoint
-│   │   ├── measure.ts      #   measurePath, SvgPathMeasure
-│   │   ├── transform.ts    #   transformPath
-│   │   ├── cubics.ts       #   pathToCubics, SvgCubicPathSegment
-│   │   ├── simplify.ts     #   simplifyPath
-│   │   ├── stroke.ts       #   the edges of a stroke
-│   │   ├── arc.ts          #   arcs in center parameterization
-│   │   ├── quadrature.ts   #   adaptive Gauss-Legendre quadrature
-│   │   ├── polynomial.ts   #   roots of quadratics and cubics in (0, 1)
-│   │   └── index.ts
-│   ├── shapes/             # shapes as path data ([Shapes](MODULES.md#shapes))
-│   │   ├── shape-to-path.ts #  shapeToPath
-│   │   ├── size.ts         #   lengths in user units
-│   │   └── index.ts
-│   ├── layout/             # where elements are ([Layout](MODULES.md#layout))
-│   │   ├── bounds.ts       #   getElementBounds, getElementBoundsMap
-│   │   ├── css-transform.ts #  transforms in `style`
-│   │   ├── fit.ts          #   fitViewBox
-│   │   ├── matrix.ts       #   getElementMatrix, getElementMatrices
-│   │   ├── paint.ts        #   what fill and stroke paint
-│   │   ├── place.ts        #   the matrix from an element to its parent
-│   │   └── index.ts
-│   ├── references/         # references to ids and classes ([References](MODULES.md#references))
-│   │   ├── prefix.ts       #   prefixIds
-│   │   ├── classes.ts      #   prefixClasses
-│   │   ├── insert.ts       #   inserting a prefix
-│   │   ├── find.ts         #   findReferences
-│   │   ├── tokens.ts       #   the parts of a style sheet
-│   │   ├── selectors.ts    #   finding selectors that match in the whole page
-│   │   ├── scan.ts         #   finding them in attributes and style sheets
-│   │   └── index.ts
-│   ├── sprite/             # createSprite ([Sprites](MODULES.md#sprites))
-│   ├── optimize/           # document passes ([OPTIMIZE](OPTIMIZE.md))
-│   │   ├── document.ts     #   optimizeDocument
-│   │   ├── comments.ts     #   removeComments
-│   │   ├── paths.ts        #   minifyPaths
-│   │   ├── transforms.ts   #   minifyTransforms
-│   │   ├── precision.ts    #   getPathPrecision
-│   │   ├── round.ts        #   roundPaths
-│   │   ├── simplify.ts     #   simplifyPaths
-│   │   ├── drawn.ts        #   paths whose scale is known
-│   │   ├── metadata.ts     #   removeMetadata
-│   │   ├── editor.ts       #   removeEditorData
-│   │   ├── ids.ts          #   removeUnusedIds
-│   │   ├── invisible.ts    #   removeInvisibleElements
-│   │   ├── redundant.ts    #   removeRedundantAttributes
-│   │   ├── namespaces.ts   #   removeUnusedNamespaces
-│   │   ├── whitespace.ts   #   removeFormattingWhitespace
-│   │   ├── apply.ts        #   applyTransforms
-│   │   ├── children.ts     #   removing children, prefixes of names
-│   │   ├── tree.ts         #   containers, links, style sheets, declared values
-│   │   └── index.ts
-│   └── shared/             # helpers used by several modules (XML character rules, CSS tokenizer, number scanner, …), never exported
-├── test/
-│   ├── api-docs.test.ts    # every public export has TSDoc and a return type
-│   ├── corpus.test.ts      # every fixture parses, round-trips, prints stably
-│   ├── round-trip.test.ts  # property-based parse ↔ stringify tests (A6)
-│   └── fixtures/           # Figma, Illustrator, Inkscape, SVGO inputs + licenses/
-├── scripts/
-│   ├── benchmarks/         # vitest bench suites for parse and stringify vs svgson and svg-parser
-│   ├── package/            # test of the packed and installed package
-│   └── generate-spec/      # builds src/spec/generated from spec sources
-├── .github/                # CI, docs, release workflows; Dependabot
-├── docs/                   # documentation for those who change the code
-│   ├── ARCHITECTURE.md     # decisions, data model, module structure, API, parsing
-│   ├── MODULES.md          # spec data, colors, paths, geometry, transforms, shapes, layout, references, sprites
-│   ├── OPTIMIZE.md         # optimization passes
-│   └── TOOLING.md          # tools, CI, releases, bundle sizes, dependencies
-├── website/                # documentation site for users, a project of its own
-└── README.md
+│   ├── index.ts       # the root entry: every public export, by name
+│   ├── ast/           # node types, getRoot, clone, traversal, type guards
+│   ├── parse/         # string → AST: parse, parseLenient, extractSvgs
+│   ├── stringify/     # AST → string
+│   ├── attributes/    # style, class, typed reads
+│   ├── spec/          # elements and attributes per SVG version; generated/ is built by a script
+│   ├── colors/        # color values, and finding them in a document
+│   ├── paths/         # path data
+│   ├── transforms/    # transform lists and matrices
+│   ├── geometry/      # measuring and transforming path data
+│   ├── shapes/        # shapes as path data
+│   ├── layout/        # matrices and bounds of elements, fitViewBox
+│   ├── references/    # references to ids and classes
+│   ├── sprite/        # createSprite
+│   ├── optimize/      # document passes and the preset
+│   └── shared/        # helpers used by several modules, never exported
+├── test/              # tests of the whole library, and fixtures/ with their licenses
+├── scripts/           # benchmarks, bundle sizes, comparison with SVGO, package test, spec data
+├── docs/              # documentation for those who change the code
+└── website/           # documentation site for users, a project of its own
 ```
 
 ### Boundary rules
 
-1. **A folder's `index.ts` is its public boundary.** Code outside a folder imports only from that folder's `index.ts`, never from its internal files. Enforced with `eslint-plugin-boundaries`, which also rejects any package or Node.js built-in imported from library code (A2).
+1. **A folder's `index.ts` is its public boundary.** Code outside a folder imports only from that folder's `index.ts`, never from its internal files. Enforced with `eslint-plugin-boundaries`, which also rejects any package or Node.js built-in imported from library code.
 2. **Dependencies flow one way** and never form cycles:
 
    ```text
@@ -290,9 +121,9 @@ svg-model/
 
    `paths` works on strings only and uses `shared` for the CSS `<number>` scanner it shares with the typed reads ([Attributes module](#attributes-module)), and so does `transforms` ([Transforms](MODULES.md#transforms)). `geometry` measures path segments and draws them through matrices ([Transforms](MODULES.md#transforms)), so it uses `paths` and `transforms`, and `shared` for the exact decimal sums of normalization ([Paths](MODULES.md#paths)), which a translation uses too. `shapes` reads elements and gives path segments, so it uses `ast`, `attributes` and `paths`; it is a module of its own because `paths` and `geometry` work on values only (rule 3). `layout` places and measures elements, so it uses `transforms`, `geometry`, `shapes` for their paths and lengths in user units, and `references` for the ids that `<use>` links to. `references` finds where a document refers to ids, for `prefixIds` and `removeUnusedIds`. `sprite` builds a document from others, so it uses `ast`, `references` for their names, and `attributes` and `shapes` for the size of a root. `optimize` holds the document passes over path data and transforms ([OPTIMIZE](OPTIMIZE.md)), so it uses `ast`, `paths` and `transforms`, `geometry` for `transformPath`, `attributes` for the `viewBox` and `style` of elements, and `shared` for the whitespace rules it shares with pretty printing ([Whitespace](OPTIMIZE.md#whitespace)).
 
-   `spec` uses `attributes` for the `style` attribute; `attributes` never uses `spec`, so its helpers pull no spec data into a bundle (A21). `colors` also uses `ast` and `shared` directly: the CSS tokenizer that `attributes` uses for `style` lives in `shared`, so `colors` reads `style` attributes and `<style>` sheets with it ([Colors](MODULES.md#colors)).
+   `spec` uses `attributes` for the `style` attribute; `attributes` never uses `spec`, so its helpers pull no spec data into a bundle. `colors` also uses `ast` and `shared` directly: the CSS tokenizer that `attributes` uses for `style` lives in `shared`, so `colors` reads `style` attributes and `<style>` sheets with it ([Colors](MODULES.md#colors)).
 
-   `parse` and `stringify` never import each other (A14). They share only `ast` and `shared`, such as the XML character rules, so either one can be used, tested and tree-shaken on its own. Code that needs both, like the round-trip tests, lives outside them in `test/`.
+   `parse` and `stringify` never import each other. They share only `ast` and `shared`, such as the XML character rules, so either one can be used, tested and tree-shaken on its own. Code that needs both, like the round-trip tests, lives outside them in `test/`.
 
 3. **Value-level utilities do not depend on `ast`.** Functions like `parsePath("M0 0 L10 10")` or `parseColor("#fff")` work on strings, so they are usable with framework props, DOM attributes or any other source. AST-level functions (`replaceColor(doc, …)`) are built on top of them.
 4. **`shared/` is never exported**, directly or through re-exports.
@@ -300,24 +131,24 @@ svg-model/
 
 ## Public API
 
-- `svg-model` is the only entry point and exports the whole public API (A7).
+- `svg-model` is the only entry point and exports the whole public API.
 - `src/index.ts` lists every export by name. A module may also export functions for other modules, and `export *` would make those public; ESLint rejects it there. A new public function is added to the `index.ts` of its module and to `src/index.ts`.
 - `package.json` `exports` lists exactly `.` and `./package.json`; tsdown builds one entry (`platform: "neutral"`, `target: "es2022"`, ESM, `.d.ts`).
 - Core exports: `parse`, `parseLenient`, `extractSvgs`, `stringify`, `getRoot`, `clone`, `SvgParseError` and all node types.
-- Options only where needed (A15). Each function takes its data; an option is added as an optional last argument when a use needs it, which is not a breaking change ([Options](#options)). `parse` takes `positions` (A31).
+- Options only where needed. Each function takes its data; an option is added as an optional last argument when a use needs it, which is not a breaking change ([Options](#options)). `parse` takes `positions`.
 
 ### Single entry point
 
-Modules are not published as subpath exports such as `svg-model/spec` or `svg-model/paths` (A7). Bundlers already drop what is not imported, so subpaths would not make bundles smaller; they would only add import paths to choose from and entries to keep stable, since removing or renaming a subpath is a breaking change. These rules keep the single entry point workable:
+Modules are not published as subpath exports such as `svg-model/spec` or `svg-model/paths`. Bundlers already drop what is not imported, so subpaths would not make bundles smaller; they would only add import paths to choose from and entries to keep stable, since removing or renaming a subpath is a breaking change. These rules keep the single entry point workable:
 
 1. Export names are unique across the library, because the root entry point re-exports every module: `parsePath` and `parseColor`, not two functions named `parse`.
 2. Modules have no side effects at import time and no shared state that changes a result, so unused code is tree-shaken and every call gives the same result for the same input. The one kind of state allowed is a bounded cache of a pure check, which cannot change a result: `stringify` keeps up to 1,024 names it found valid, since documents repeat a few names many times, and a cache per call costs more than it saves on small icons. Top-level values are built from literals only: `new Map([…])` and `new Set([…])` of literals are fine, but no other calls, such as `[…].map(…)`. Bundlers know the first kind has no side effects and drop it when unused; they cannot tell that of an arbitrary call, so they keep it, and everything it uses, in every bundle, even one that imports only `parse` (checked with Bun 1.4 and rolldown).
 
-The one possible exception is a React integration, an open question: adding an entry point or a package is not a breaking change. It would need `react` as a peer dependency, which the main entry point cannot have (A2), so it would be a separate entry point, `svg-model/react`, or a separate package ([Module structure](#module-structure), rule 5). That choice is made if the integration is added.
+The one possible exception is a React integration, an open question: adding an entry point or a package is not a breaking change. It would need `react` as a peer dependency, which the main entry point cannot have, so it would be a separate entry point, `svg-model/react`, or a separate package ([Module structure](#module-structure), rule 5). That choice is made if the integration is added.
 
 ### Namespace export (deferred)
 
-A namespace export like zod's `z` was planned (A19):
+A namespace export like zod's `z` was planned:
 
 ```ts
 import { s } from "svg-model";
@@ -343,15 +174,15 @@ So named exports stay the only API. Adding `s` later is a new export, not a brea
 Behavior, error codes and limits: [Parsing and writing](../website/src/content/docs/guides/parsing.md).
 
 - Input is a string; streaming is out of scope.
-- **Strict (A10).** Only well-formed XML is accepted. `extractSvgs` reads SVG in HTML.
+- **Strict.** Only well-formed XML is accepted. `extractSvgs` reads SVG in HTML.
 - **Any root element.** Telling whether a document is SVG needs namespace and element data, so it belongs to `spec`.
-- **Errors (A12).** Existing codes change only in major releases; new codes may appear in minor ones; message text may change at any time.
-- **Resource limits (A11).** External entities are never loaded. Input length (64 Mi chars), nesting depth (1,024), entity expansions (10,000, nested ones included) and expanded text length (1 Mi chars in total) are limited; predefined entities and character references do not count. The limits are fixed for now ([Deferred options](#deferred-options)).
+- **Errors.** Existing codes change only in major releases; new codes may appear in minor ones; message text may change at any time.
+- **Resource limits.** External entities are never loaded. Input length (64 Mi chars), nesting depth (1,024), entity expansions (10,000, nested ones included) and expanded text length (1 Mi chars in total) are limited; predefined entities and character references do not count. The limits are fixed for now ([Deferred options](#deferred-options)).
 - **Entities.** Text entities of the internal DTD subset are expanded, because Adobe Illustrator uses them. The DTD is otherwise not interpreted: no parameter entities, no `<!ATTLIST>` defaults.
 
 ### Source positions
 
-`parse(input, { positions: true })` adds a `position` to every node (A31), described in [Source positions](../website/src/content/docs/guides/parsing.md#source-positions).
+`parse(input, { positions: true })` adds a `position` to every node, described in [Source positions](../website/src/content/docs/guides/parsing.md#source-positions).
 
 - **Ranges.** An element covers its start tag, content and end tag; text covers the text as written, before references are decoded. Siblings cover the input between them without gaps; the XML declaration is a field, not a node, and has no position.
 - **Off by default.** Without the option the tree has no `position` fields, and parsing is as fast as before: points are computed only when asked for, scanning the input once.
@@ -359,10 +190,10 @@ Behavior, error codes and limits: [Parsing and writing](../website/src/content/d
 
 ### Lenient parsing (`parseLenient`)
 
-`parseLenient(input)` reads markup that `parse` rejects, such as SVG written by hand or by tools that do not produce well-formed XML (A30).
+`parseLenient(input)` reads markup that `parse` rejects, such as SVG written by hand or by tools that do not produce well-formed XML.
 
 - **Guarantee.** The result is always a tree that `stringify` writes and `parse` reads back unchanged, and `parseLenient` reads that output back unchanged too. Well-formed input gives the same tree as `parse`; the corpus test checks this for every file and icon.
-- **A separate function** (A30). Repairing needs code that `parse` does not: as an option of `parse`, it would be in every bundle that parses. `parseLenient` reuses the readers of `parse` for references, the doctype and the XML declaration, and a bundle of `parse` alone is unchanged. Its size is in [Bundle sizes](../website/src/content/docs/benchmarks.md#bundle-sizes).
+- **A separate function**. Repairing needs code that `parse` does not: as an option of `parse`, it would be in every bundle that parses. `parseLenient` reuses the readers of `parse` for references, the doctype and the XML declaration, and a bundle of `parse` alone is unchanged. Its size is in [Bundle sizes](../website/src/content/docs/benchmarks.md#bundle-sizes).
 - **Repairs.** What is repaired, and how, is listed in [What is repaired](../website/src/content/docs/guides/parsing.md#what-is-repaired). The choices behind it:
   - `xlink` and `svg` are declared with their namespaces, other prefixes with `urn:svg-model:undeclared:prefix`. Of two attributes with the same local name in the same namespace, the first is kept.
   - There is no table of HTML entities: it has over 2,000 names.
@@ -371,15 +202,15 @@ Behavior, error codes and limits: [Parsing and writing](../website/src/content/d
   - An unterminated CDATA section becomes text, since written back as CDATA a value ending with `]` would read back shorter.
   - A doctype is read in any case; a malformed one, or one after the root, is dropped with its entities.
   - Characters not allowed in XML, lone surrogates included, become U+FFFD before parsing, so offsets in errors still point into the input. In a name, U+FFFD is a valid name character and stays in it.
-- **Not relaxed.** All resource limits apply (A11), and declared entities are expanded as `parse` expands them, so an entity that contains markup or a malformed reference still throws.
-- **Report of repairs** (A56). `onRepair` gets stable codes, listed at `SvgRepairCode`.
+- **Not relaxed.** All resource limits apply, and declared entities are expanded as `parse` expands them, so an entity that contains markup or a malformed reference still throws.
+- **Report of repairs**. `onRepair` gets stable codes, listed at `SvgRepairCode`.
   - Input that `parse` accepts has no repairs, and input that it rejects has at least one. Property tests check both on random markup and damaged files, and the corpus test the first.
   - The calls come after parsing, and not at all when `parseLenient` throws. So the result is complete, and lines are counted in one pass.
   - There is no message: a program shows its own, in the language of its user.
 
 ### Extracting from HTML (`extractSvgs`)
 
-`extractSvgs(html)` returns the `<svg>` elements written in an HTML page, each as a document with its `position` in the page (A57). Behavior: [Find SVG in HTML](../website/src/content/docs/guides/parsing.md#find-svg-in-html).
+`extractSvgs(html)` returns the `<svg>` elements written in an HTML page, each as a document with its `position` in the page. Behavior: [Find SVG in HTML](../website/src/content/docs/guides/parsing.md#find-svg-in-html).
 
 - **Read as HTML,** not repaired as XML, by the rules a browser has for SVG in a page: names in any case get their SVG spelling, comments end at `--!>` too, and a `<div>` or the end tag of an element around ends an `<svg>` that is not closed.
 - **Guarantee.** `stringify` writes each document and `parse` reads it back unchanged, as for `parseLenient`. For that, `xmlns` and `xmlns:xlink` are declared, HTML in a `<foreignObject>`, `<desc>` or `<title>` gets its own `xmlns`, and attributes and elements with a name XML does not allow are dropped.
@@ -395,11 +226,11 @@ Behavior, error codes and limits: [Parsing and writing](../website/src/content/d
 Behavior: [Write](../website/src/content/docs/guides/parsing.md#write).
 
 - Works on any tree that matches the AST types, whether it came from `parse()` or was built by hand, and writes it as it is by default.
-- **Pretty printing (A32).** Element-only content is indented in place of the whitespace-only text there. Content where whitespace may be drawn or read is written as it is, descendants included, by the rules of `removeFormattingWhitespace` ([Whitespace](OPTIMIZE.md#whitespace)). So `removeFormattingWhitespace` gives the same tree for a document and for its pretty output read back, in documents it does not leave alone, and pretty output formats to itself; the corpus and property tests check both. `indent` without `pretty` is ignored.
+- **Pretty printing.** Element-only content is indented in place of the whitespace-only text there. Content where whitespace may be drawn or read is written as it is, descendants included, by the rules of `removeFormattingWhitespace` ([Whitespace](OPTIMIZE.md#whitespace)). So `removeFormattingWhitespace` gives the same tree for a document and for its pretty output read back, in documents it does not leave alone, and pretty output formats to itself; the corpus and property tests check both. `indent` without `pretty` is ignored.
 - Characters that `parse()` would normalize are written as character references: `\r` in text, and tab, `\n` and `\r` in attribute values.
 - **Output always reads back.** Every character is checked to be allowed in XML, and anything that cannot be written so that `parse()` returns the same tree throws a `TypeError`: invalid names, `--` in a comment, `]]>` in CDATA, `?>` in a processing instruction, `\r` where it cannot be escaped, non-whitespace text outside the root element, or a document without exactly one root element. Namespace prefixes are not checked.
 
-### Round-trip guarantee (A6)
+### Round-trip guarantee
 
 - For any document from `parse()`, `parse(stringify(doc))` is deeply equal to `doc`.
 - Kept: element order, text including whitespace, comments, CDATA, processing instructions, the XML declaration, DOCTYPE, namespaces, attribute order, unknown elements and attributes.
@@ -407,7 +238,7 @@ Behavior: [Write](../website/src/content/docs/guides/parsing.md#write).
 
 ### Options
 
-`parse` takes `positions` ([Source positions](#source-positions)) and `stringify` takes `pretty` and `indent` (A32); no other function takes options yet. Every option has this form, for every function alike:
+`parse` takes `positions` ([Source positions](#source-positions)) and `stringify` takes `pretty` and `indent`; no other function takes options yet. Every option has this form, for every function alike:
 
 - One `options` object as the optional last argument: `parse(input, options?)`.
 - Every field is optional, and `{}` gives the same result as no argument.
@@ -415,9 +246,9 @@ Behavior: [Write](../website/src/content/docs/guides/parsing.md#write).
 
 #### Deferred options
 
-Adding an option is not a breaking change (A15). The candidates, and what would bring each back:
+Adding an option is not a breaking change. The candidates, and what would bring each back:
 
-- **Trimming whitespace-only text** (`parse`). Removing text changes the tree and can change rendering, so it is an optimization pass of its own (A29), `removeFormattingWhitespace` ([Whitespace](OPTIMIZE.md#whitespace)), run after `parse`. Neither an option nor a separate function such as `parseTrimmed` is added: whether whitespace may go depends on the whole document, a `<script>`, an event handler or `:empty` anywhere in it, so the parser could only collect the text nodes and decide at the end, with a second copy of the parse loop and of the rules; and the pass also works after `parseLenient` and on trees built by hand. Run after `parse`, the pass adds 15–20% to its time on the icon sets and the 1.1 MB sprite, against 5–11% for any walk over the fresh tree that reads the attribute names, as the check for event handlers must, so a function in the parser would save about 10–15 percentage points. Returns when a real use, such as a build of thousands of icons, needs that time.
+- **Trimming whitespace-only text** (`parse`). Removing text changes the tree and can change rendering, so it is an optimization pass of its own, `removeFormattingWhitespace` ([Whitespace](OPTIMIZE.md#whitespace)), run after `parse`. Neither an option nor a separate function such as `parseTrimmed` is added: whether whitespace may go depends on the whole document, a `<script>`, an event handler or `:empty` anywhere in it, so the parser could only collect the text nodes and decide at the end, with a second copy of the parse loop and of the rules; and the pass also works after `parseLenient` and on trees built by hand. Run after `parse`, the pass adds 15–20% to its time on the icon sets and the 1.1 MB sprite, against 5–11% for any walk over the fresh tree that reads the attribute names, as the check for event handlers must, so a function in the parser would save about 10–15 percentage points. Returns when a real use, such as a build of thousands of icons, needs that time.
 - **Configurable limits** (`parse`, `parseLenient`). The fixed limits leave a wide margin over real files: measured for svg-serde on 16,904 files (icon sets, KDE Oxygen icons from Inkscape and Illustrator, the W3C SVG 1.1 test suite and large Wikimedia Commons maps), the deepest nesting is 13 levels and Illustrator files expand at most 7 entity references into 242 characters, while 99.9% of files are below 3.2M characters. A lower input limit is a check of `input.length` before parsing; lower depth and entity limits are not needed, since the defaults already stop the attacks they are for. The one case the fixed limits rule out is a trusted file over 64 Mi characters: one Wikimedia map has 90.8M. Returns, as options with the same names in both functions, such as `maxInputLength`, when a real use needs to parse such files.
 
 ### Performance rules
@@ -428,7 +259,7 @@ Adding an option is not a breaking change (A15). The candidates, and what would 
 
 ## Attributes module
 
-Because attributes are already a plain object, `attributes` must add behavior that plain access does not give, not wrap `el.attributes[name]` in functions. v0.1 contains helpers for the `style` and `class` attributes (A16). Mutating helpers return `void`, except `toggleClass` (A17). Behavior: [Attributes](../website/src/content/docs/guides/attributes.md).
+Because attributes are already a plain object, `attributes` must add behavior that plain access does not give, not wrap `el.attributes[name]` in functions. v0.1 contains helpers for the `style` and `class` attributes. Mutating helpers return `void`, except `toggleClass`. Behavior: [Attributes](../website/src/content/docs/guides/attributes.md).
 
 ### `style` attribute
 
@@ -443,10 +274,10 @@ The semantics are those of DOM `classList`. An unchanged list is not rewritten; 
 
 ### Typed reads
 
-Typed reads parse attribute values that are numbers, lengths and similar simple kinds (A21). Each kind has a value-level parser and an element-level reader that parses one attribute with it ([Module structure](#module-structure), rule 3); they are listed in [Typed values](../website/src/content/docs/guides/attributes.md#typed-values).
+Typed reads parse attribute values that are numbers, lengths and similar simple kinds. Each kind has a value-level parser and an element-level reader that parses one attribute with it ([Module structure](#module-structure), rule 3); they are listed in [Typed values](../website/src/content/docs/guides/attributes.md#typed-values).
 
 - **`undefined` for missing and invalid values,** like `getStyleProperty`, so reading a document from any source never throws, as browsers ignore an invalid attribute. Plain access (`el.attributes[name]`) tells the two apart.
-- **By syntax, not by spec (A21).** The readers parse any attribute and do not check that the spec gives it that kind: `getLength(el, "fill")` parses `fill` as a length. So `attributes` does not depend on `spec` and pulls no spec data into a bundle; the spec types ([Spec data](MODULES.md#spec-data)) tell which reader fits an attribute.
+- **By syntax, not by spec.** The readers parse any attribute and do not check that the spec gives it that kind: `getLength(el, "fill")` parses `fill` as a length. So `attributes` does not depend on `spec` and pulls no spec data into a bundle; the spec types ([Spec data](MODULES.md#spec-data)) tell which reader fits an attribute.
 - **Grammar.** Numbers follow CSS `<number>`; one too large to be finite is invalid. An `e` that no digits follow ends the number, so `1em` is a length. SVG whitespace (space, tab, line feed, form feed, carriage return) around a value is ignored.
 - **Units are kept, not converted.** The CSS length units are read, which SVG 2 allows; percentages and relative units need a viewport or font size the attribute does not have.
 - **Bundle size** ([Bundle sizes](../website/src/content/docs/benchmarks.md#bundle-sizes)): the readers use no spec data, and a bundle of `parse` alone does not change.

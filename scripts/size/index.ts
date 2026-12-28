@@ -1,5 +1,5 @@
 // Measures the bundle size of every export of the built package
-// (docs/TOOLING.md#tools, A28): `bun build --minify` of an entry that
+// (docs/TOOLING.md#tools): `bun build --minify` of an entry that
 // re-exports one name from `dist/index.js`, and that bundle gzipped at level 6.
 //
 // With `--compare <version>`, also measures that version from npm and prints
