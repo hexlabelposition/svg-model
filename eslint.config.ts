@@ -22,7 +22,7 @@ const modules: Record<string, string[]> = {
   transforms: ["shared"],
   geometry: ["shared", "paths", "transforms"],
   shapes: ["ast", "attributes", "paths", "shared"],
-  references: ["ast"],
+  references: ["ast", "shared"],
   layout: [
     "ast",
     "attributes",

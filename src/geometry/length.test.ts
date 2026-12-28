@@ -6,7 +6,7 @@ import {
   stringifyPath,
   type SvgPathSegment,
 } from "../paths";
-import { arcPoint, toCenterArc } from "./arc";
+import { arcPoint, toCenterArc } from "../shared";
 import { getPathLength } from "./length";
 
 /**

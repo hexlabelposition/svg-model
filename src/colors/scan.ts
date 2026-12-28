@@ -3,9 +3,10 @@ import {
   scanStyle,
   scanStylesheet,
   splitImportant,
+  trimWhitespace,
   type StyleDeclaration,
 } from "../shared";
-import { asciiLowercase, trim, type SvgColor } from "./color";
+import { asciiLowercase, type SvgColor } from "./color";
 import { readPaint } from "./paint";
 
 /**
@@ -176,8 +177,8 @@ function animatedProperty({
   attributes,
 }: SvgElement): SvgColorProperty | undefined {
   if (!colorAnimations.has(name)) return undefined;
-  if (trim(attributes.additive ?? "") === "sum") return undefined;
-  const property = trim(attributes.attributeName ?? "");
+  if (trimWhitespace(attributes.additive ?? "") === "sum") return undefined;
+  const property = trimWhitespace(attributes.attributeName ?? "");
   return colorProperties.has(property)
     ? (property as SvgColorProperty)
     : undefined;
@@ -245,7 +246,7 @@ function scanDeclarations(
 function isCss(element: SvgElement): boolean {
   const type = element.attributes.type;
   if (type === undefined) return true;
-  const lower = asciiLowercase(trim(type));
+  const lower = asciiLowercase(trimWhitespace(type));
   return lower === "" || lower === "text/css";
 }
 

@@ -13,7 +13,7 @@ import {
   parseTransform,
   type SvgMatrix,
 } from "../transforms";
-import { arcPoint, toCenterArc } from "./arc";
+import { arcPoint, toCenterArc } from "../shared";
 import { getPathBounds } from "./bounds";
 import { getPathLength } from "./length";
 import { transformPath } from "./transform";

@@ -1,11 +1,6 @@
-import { isWhitespace, scanNumber, toFinite } from "../shared";
+import { skipWhitespace, scanNumber, toFinite } from "../shared";
 import { argumentsOf, isFlag } from "./commands";
 import type { SvgPathSegment } from "./types";
-
-const skipWhitespace = (text: string, position: number): number => {
-  while (isWhitespace(text[position])) position++;
-  return position;
-};
 
 /**
  * Skips the separator between two arguments: whitespace, a comma, or both.

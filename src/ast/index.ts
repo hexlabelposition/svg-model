@@ -25,5 +25,5 @@ export {
 } from "./guards";
 export { getRoot } from "./root";
 export { find, findAll, walk } from "./walk";
-// Internal: used by other modules, not exported from src/index.ts.
+// For other modules; not part of the package API.
 export { listElements, localName, styleTexts } from "./elements";

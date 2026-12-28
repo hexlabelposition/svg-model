@@ -18,5 +18,5 @@ export type {
   SvgTransformFunction,
   SvgTranslateFunction,
 } from "./types";
-// Internal: used by other modules, not exported from src/index.ts.
+// For other modules; not part of the package API.
 export { identity } from "./matrix";

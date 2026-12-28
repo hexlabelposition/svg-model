@@ -1,3 +1,3 @@
 export { shapeToPath } from "./shape-to-path";
-// Internal: used by other modules, not exported from src/index.ts.
+// For other modules; not part of the package API.
 export { readPosition, readSize, toUserUnits } from "./size";

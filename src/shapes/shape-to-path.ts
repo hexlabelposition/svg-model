@@ -5,7 +5,7 @@ import {
   parsePath,
   type SvgNormalizedPathSegment,
 } from "../paths";
-import { addExact, isWhitespace, scanNumber, toFinite } from "../shared";
+import { addExact, skipWhitespace, scanNumber, toFinite } from "../shared";
 import { readAttribute, readPosition, readSize } from "./size";
 
 function rectToPath(
@@ -142,14 +142,11 @@ function lineToPath(
 function parsePoints(text: string): number[] | undefined {
   const numbers: number[] = [];
   let position = 0;
-  const skipWhitespace = () => {
-    while (isWhitespace(text[position])) position++;
-  };
-  skipWhitespace();
+  position = skipWhitespace(text, position);
   while (position < text.length) {
     if (numbers.length > 0 && text[position] === ",") {
       position++;
-      skipWhitespace();
+      position = skipWhitespace(text, position);
     }
     const end = scanNumber(text, position);
     if (end === -1) return undefined;
@@ -157,7 +154,7 @@ function parsePoints(text: string): number[] | undefined {
     if (value === undefined) return undefined;
     numbers.push(value);
     position = end;
-    skipWhitespace();
+    position = skipWhitespace(text, position);
   }
   return numbers;
 }

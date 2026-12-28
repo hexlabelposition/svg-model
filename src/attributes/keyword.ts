@@ -1,4 +1,4 @@
-import { trimWhitespace } from "./number";
+import { trimWhitespace } from "../shared";
 
 /**
  * Parses a keyword from a fixed set, such as the value of `gradientUnits` or

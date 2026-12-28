@@ -5,7 +5,7 @@ import {
   type SvgMoveTo,
   type SvgPathSegment,
 } from "../paths";
-import { arcPoint, toCenterArc, type CenterArc } from "./arc";
+import { arcPoint, toCenterArc, type CenterArc } from "../shared";
 
 /**
  * One command of a path of cubic curves, as `pathToCubics` returns it: an

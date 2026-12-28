@@ -1,11 +1,6 @@
-import { isWhitespace, scanNumber, toFinite } from "../shared";
+import { skipWhitespace, scanNumber, toFinite } from "../shared";
 import { argumentsOf } from "./functions";
 import type { SvgTransformFunction } from "./types";
-
-const skipWhitespace = (text: string, position: number): number => {
-  while (isWhitespace(text[position])) position++;
-  return position;
-};
 
 /** Returns the end of the ASCII letters that start at `position`. */
 function skipLetters(text: string, position: number): number {

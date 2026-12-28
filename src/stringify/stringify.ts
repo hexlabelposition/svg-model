@@ -4,7 +4,13 @@ import type {
   SvgElement,
   SvgXmlDeclaration,
 } from "../ast";
-import { hasElementOnlyContent, isXmlWhitespace, scanName } from "../shared";
+import {
+  hasElementOnlyContent,
+  isEncodingName,
+  isXmlVersion,
+  isXmlWhitespace,
+  scanName,
+} from "../shared";
 import { checkRaw, escapeAttribute, escapeText } from "./escape";
 
 /**
@@ -131,13 +137,13 @@ function writeDeclaration(declaration: SvgXmlDeclaration): string {
   const { version, encoding } = declaration;
   // Typed as a string, since hand-built trees can hold any value.
   const standalone: string | undefined = declaration.standalone;
-  if (!/^1\.[0-9]+$/.test(version)) {
+  if (!isXmlVersion(version)) {
     throw new TypeError(`Invalid XML version ${JSON.stringify(version)}`);
   }
   let output = `<?xml version="${version}"`;
 
   if (encoding !== undefined) {
-    if (!/^[A-Za-z][A-Za-z0-9._-]*$/.test(encoding)) {
+    if (!isEncodingName(encoding)) {
       throw new TypeError(`Invalid encoding name ${JSON.stringify(encoding)}`);
     }
     output += ` encoding="${encoding}"`;

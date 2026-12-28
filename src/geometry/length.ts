@@ -3,7 +3,7 @@ import {
   type SvgNormalizedPathSegment,
   type SvgPathSegment,
 } from "../paths";
-import { toCenterArc, type CenterArc } from "./arc";
+import { toCenterArc, type CenterArc } from "../shared";
 import { cubicRoots } from "./polynomial";
 import { integrate } from "./quadrature";
 

@@ -5,8 +5,7 @@ import {
   type SvgNormalizedPathSegment,
   type SvgPathSegment,
 } from "../paths";
-import { reflectExact } from "../shared";
-import { insideArc, toCenterArc } from "./arc";
+import { insideArc, reflectExact, toCenterArc } from "../shared";
 
 type Point = readonly [number, number];
 type Arc = Extract<SvgNormalizedPathSegment, { type: "A" }>;

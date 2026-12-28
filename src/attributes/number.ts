@@ -1,4 +1,10 @@
-import { isWhitespace, scanNumber, skipDigits, toFinite } from "../shared";
+import {
+  isWhitespace,
+  scanNumber,
+  skipDigits,
+  toFinite,
+  trimWhitespace,
+} from "../shared";
 
 /**
  * A number with a percent sign or none, as in `offset="50%"` or
@@ -9,17 +15,6 @@ export interface SvgNumberOrPercentage {
   value: number;
   /** `"%"` for a percentage, `""` for a plain number. */
   unit: "" | "%";
-}
-
-/**
- * Removes SVG whitespace around a value. SVG ignores it in attribute values.
- */
-export function trimWhitespace(text: string): string {
-  let start = 0;
-  let end = text.length;
-  while (start < end && isWhitespace(text[start])) start++;
-  while (end > start && isWhitespace(text[end - 1])) end--;
-  return text.slice(start, end);
 }
 
 /**

@@ -1,8 +1,8 @@
 import { isNameStartChar } from "../shared";
 import type { Scanner } from "./scanner";
 
-const XML_NAMESPACE = "http://www.w3.org/XML/1998/namespace";
-const XMLNS_NAMESPACE = "http://www.w3.org/2000/xmlns/";
+export const XML_NAMESPACE = "http://www.w3.org/XML/1998/namespace";
+export const XMLNS_NAMESPACE = "http://www.w3.org/2000/xmlns/";
 
 /**
  * The namespace prefixes declared on the open elements.
@@ -140,6 +140,25 @@ export class Namespaces {
 }
 
 /**
+ * Returns the index of the colon in a qualified name, -1 if it has none, or
+ * -2 if it is not a valid qualified name, such as `a:b:c` or `a:`.
+ */
+export function qualifiedNameColon(name: string): number {
+  const colon = name.indexOf(":");
+  if (colon === -1) return -1;
+  const local = name.codePointAt(colon + 1);
+  if (
+    colon === 0 ||
+    local === undefined ||
+    !isNameStartChar(local) ||
+    name.includes(":", colon + 1)
+  ) {
+    return -2;
+  }
+  return colon;
+}
+
+/**
  * Checks that a name has at most one colon, with a name on both sides of it,
  * and returns the index of the colon or -1.
  */
@@ -148,16 +167,8 @@ export function checkQualifiedName(
   name: string,
   offset: number,
 ): number {
-  const colon = name.indexOf(":");
-  if (colon === -1) return -1;
-
-  const local = name.codePointAt(colon + 1);
-  if (
-    colon === 0 ||
-    local === undefined ||
-    !isNameStartChar(local) ||
-    name.includes(":", colon + 1)
-  ) {
+  const colon = qualifiedNameColon(name);
+  if (colon === -2) {
     scanner.fail("MALFORMED_XML", `Invalid qualified name '${name}'`, offset);
   }
   return colon;

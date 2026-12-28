@@ -3,9 +3,8 @@ import {
   type SvgNormalizedPathSegment,
   type SvgPathSegment,
 } from "../paths";
-import { addExact } from "../shared";
+import { addExact, arcPoint, insideArc, toCenterArc } from "../shared";
 import { getTransformMatrix, type SvgMatrix } from "../transforms";
-import { arcPoint, insideArc, toCenterArc } from "./arc";
 
 type ArcSegment = Extract<SvgNormalizedPathSegment, { type: "A" }>;
 

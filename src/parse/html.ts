@@ -1,5 +1,6 @@
 import type { SvgDocument, SvgElement, SvgPosition } from "../ast";
 import { replaceInvalidXmlChars, scanName } from "../shared";
+import { qualifiedNameColon } from "./namespaces";
 import { Entities } from "./entities";
 import { createHtmlNames, type HtmlNames } from "./html-names";
 import {
@@ -14,7 +15,6 @@ import {
   declare,
   declareUndeclared,
   nextIndex,
-  qualifiedNameColon,
   repairComment,
   report,
   resetNamespaces,

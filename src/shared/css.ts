@@ -1,3 +1,5 @@
+import { isWhitespaceCode } from "./space";
+
 /**
  * A declaration in a `style` attribute, with its position in the text.
  */
@@ -60,11 +62,14 @@ export function scanStyle(text: string): StyleDeclaration[] {
 
     const name = text.slice(start, colon).trimEnd();
     let valueStart = colon + 1;
-    while (valueStart < end && isSpace(text.charCodeAt(valueStart))) {
+    while (valueStart < end && isWhitespaceCode(text.charCodeAt(valueStart))) {
       valueStart++;
     }
     let valueEnd = end;
-    while (valueEnd > valueStart && isSpace(text.charCodeAt(valueEnd - 1))) {
+    while (
+      valueEnd > valueStart &&
+      isWhitespaceCode(text.charCodeAt(valueEnd - 1))
+    ) {
       valueEnd--;
     }
 
@@ -323,7 +328,7 @@ function skipComment(text: string, start: number): number {
 function skipSpaceAndComments(text: string, start: number): number {
   let index = start;
   for (;;) {
-    while (isSpace(text.charCodeAt(index))) index++;
+    while (isWhitespaceCode(text.charCodeAt(index))) index++;
     if (
       text.charCodeAt(index) !== 0x2f ||
       text.charCodeAt(index + 1) !== 0x2a
@@ -332,14 +337,4 @@ function skipSpaceAndComments(text: string, start: number): number {
     }
     index = skipComment(text, index);
   }
-}
-
-function isSpace(char: number): boolean {
-  return (
-    char === 0x20 ||
-    char === 0x9 ||
-    char === 0xa ||
-    char === 0xd ||
-    char === 0xc
-  );
 }

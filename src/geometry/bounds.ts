@@ -1,5 +1,5 @@
 import { normalizePath, type SvgPathSegment } from "../paths";
-import { arcPoint, insideArc, toCenterArc } from "./arc";
+import { arcPoint, insideArc, toCenterArc } from "../shared";
 import { quadraticRoots } from "./polynomial";
 
 /**

@@ -1,3 +1,5 @@
+import { isWhitespace } from "./space";
+
 /**
  * Splits the `!important` flag off a CSS declaration value, as written in a
  * `style` attribute: `"blue !important"` is `blue`, important. The flag is
@@ -14,14 +16,7 @@ export function splitImportant(value: string): {
     return { value, important: false };
   }
   let bang = text.length - flag.length - 1;
-  while (bang >= 0 && isCssWhitespace(text.charAt(bang))) bang--;
+  while (bang >= 0 && isWhitespace(text.charAt(bang))) bang--;
   if (text.charAt(bang) !== "!") return { value, important: false };
   return { value: text.slice(0, bang).trimEnd(), important: true };
 }
-
-const isCssWhitespace = (char: string): boolean =>
-  char === " " ||
-  char === "\t" ||
-  char === "\n" ||
-  char === "\r" ||
-  char === "\f";

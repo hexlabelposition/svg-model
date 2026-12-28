@@ -4,6 +4,7 @@ import {
   type SvgAngle,
   type SvgNumberOrPercentage,
 } from "../attributes";
+import { trimWhitespace } from "../shared";
 import { namedColors, type SvgColorName } from "./named";
 
 /**
@@ -303,11 +304,6 @@ interface ColorArguments {
   alpha: string | undefined;
 }
 
-const whitespace = /^[ \t\n\f\r]+|[ \t\n\f\r]+$/g;
-
-/** Removes SVG whitespace from both ends of a text. */
-export const trim = (text: string): string => text.replace(whitespace, "");
-
 /**
  * Lowercases ASCII letters only, as CSS compares keywords: `toLowerCase`
  * would also map characters such as the Kelvin sign `K` to `k`.
@@ -327,7 +323,9 @@ const noneToZero = (text: string): string =>
  */
 function splitArguments(text: string): ColorArguments | undefined {
   if (text.includes(",")) {
-    const [first, second, third, alpha, ...rest] = text.split(",").map(trim);
+    const [first, second, third, alpha, ...rest] = text
+      .split(",")
+      .map(trimWhitespace);
     if (third === undefined || rest.length > 0) return undefined;
     return {
       legacy: true,
@@ -337,7 +335,7 @@ function splitArguments(text: string): ColorArguments | undefined {
   }
 
   const [channelText = "", alpha, ...rest] = text.split("/");
-  const channels = trim(channelText).split(/[ \t\n\f\r]+/);
+  const channels = trimWhitespace(channelText).split(/[ \t\n\f\r]+/);
   const [first, second, third] = channels;
   if (third === undefined || channels.length > 3 || rest.length > 0) {
     return undefined;
@@ -349,7 +347,7 @@ function splitArguments(text: string): ColorArguments | undefined {
       noneToZero(second ?? ""),
       noneToZero(third),
     ],
-    alpha: alpha === undefined ? undefined : noneToZero(trim(alpha)),
+    alpha: alpha === undefined ? undefined : noneToZero(trimWhitespace(alpha)),
   };
 }
 
@@ -585,7 +583,7 @@ function parseLch<T extends "lch" | "oklch">(
  * ```
  */
 export function parseColor(text: string): SvgColor | undefined {
-  const value = trim(text);
+  const value = trimWhitespace(text);
   if (value.startsWith("#")) return parseHex(value.slice(1));
 
   const lower = asciiLowercase(value);

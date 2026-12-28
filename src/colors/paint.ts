@@ -1,3 +1,4 @@
+import { isWhitespaceCode } from "../shared";
 import { asciiLowercase, parseColor, type SvgColor } from "./color";
 
 /**
@@ -22,9 +23,6 @@ export interface PaintValue {
  */
 const paintKeywords = new Set(["none", "context-fill", "context-stroke"]);
 
-const isSpace = (char: number): boolean =>
-  char === 0x20 || char === 0x9 || char === 0xa || char === 0xd || char === 0xc;
-
 /**
  * Reads a `<color>`, or a `<paint>` if `paint` is true: `none`,
  * `context-fill`, `context-stroke`, a color, or `url(…)` with an optional
@@ -37,8 +35,8 @@ export function readPaint(
 ): PaintValue | undefined {
   let start = 0;
   let end = text.length;
-  while (start < end && isSpace(text.charCodeAt(start))) start++;
-  while (end > start && isSpace(text.charCodeAt(end - 1))) end--;
+  while (start < end && isWhitespaceCode(text.charCodeAt(start))) start++;
+  while (end > start && isWhitespaceCode(text.charCodeAt(end - 1))) end--;
   const value = text.slice(start, end);
 
   if (paint) {
@@ -48,7 +46,8 @@ export function readPaint(
       const reference = readUrl(value);
       if (reference === undefined) return undefined;
       let fallback = start + reference.end;
-      while (fallback < end && isSpace(text.charCodeAt(fallback))) fallback++;
+      while (fallback < end && isWhitespaceCode(text.charCodeAt(fallback)))
+        fallback++;
       const rest = text.slice(fallback, end);
       if (rest === "" || asciiLowercase(rest) === "none") {
         return { value, url: reference.url, start: fallback, end: fallback };
@@ -70,7 +69,7 @@ export function readPaint(
  */
 function readUrl(value: string): { url: string; end: number } | undefined {
   let index = 4;
-  while (isSpace(value.charCodeAt(index))) index++;
+  while (isWhitespaceCode(value.charCodeAt(index))) index++;
 
   let url: string;
   const quote = value.charAt(index);
@@ -79,7 +78,7 @@ function readUrl(value: string): { url: string; end: number } | undefined {
     if (close === -1) return undefined;
     url = value.slice(index + 1, close);
     index = close + 1;
-    while (isSpace(value.charCodeAt(index))) index++;
+    while (isWhitespaceCode(value.charCodeAt(index))) index++;
     if (value.charAt(index) !== ")") return undefined;
   } else {
     const close = value.indexOf(")", index);

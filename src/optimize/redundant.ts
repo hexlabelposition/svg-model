@@ -1,6 +1,7 @@
 import { listElements, type SvgElement, type SvgParent } from "../ast";
 import { parseNumber, parseStyle, removeStyleProperty } from "../attributes";
 import { findIdReferences } from "../references";
+import { shapeNames } from "../shared";
 import { styleSheets } from "./tree";
 
 /** How the values of a property are compared. */
@@ -77,16 +78,6 @@ const obsolete: ReadonlySet<string> = new Set([
   "enable-background",
   "solid-color",
   "solid-opacity",
-]);
-
-const shapes: ReadonlySet<string> = new Set([
-  "path",
-  "rect",
-  "circle",
-  "ellipse",
-  "line",
-  "polyline",
-  "polygon",
 ]);
 
 /**
@@ -365,7 +356,7 @@ function cleanProperties(
       for (const name of markers) values.delete(name);
     }
   }
-  if (shapes.has(element.name)) {
+  if (shapeNames.has(element.name)) {
     cleanUnused(element, { ...scope, values }, context);
   }
   return values;

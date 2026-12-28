@@ -16,19 +16,9 @@ import {
   type Sheets,
 } from "../layout";
 import { findIdReferences } from "../references";
-import { isWhitespaceText } from "../shared";
+import { isWhitespaceText, shapeNames } from "../shared";
 import { identity } from "../transforms";
 import { keepChildren } from "./children";
-
-const shapes: ReadonlySet<string> = new Set([
-  "rect",
-  "circle",
-  "ellipse",
-  "line",
-  "polyline",
-  "polygon",
-  "path",
-]);
 
 /** Containers that do nothing when they are empty and nothing links to them. */
 const emptiable: ReadonlySet<string> = new Set([
@@ -191,7 +181,7 @@ function isUnpainted(
   }
   const paint = readPaint(element, scope.paint);
   const hidden = !sheets.stroke && paint.visible === false;
-  if (!shapes.has(element.name)) {
+  if (!shapeNames.has(element.name)) {
     // A part of a text may be visible.
     return (
       hidden &&
@@ -236,7 +226,7 @@ function clean(parent: SvgElement, scope: Scope, context: Context): boolean {
       if (!isNeeded(child, context)) removed.add(child);
       continue;
     }
-    if (shapes.has(name) || name === "image" || name === "text") {
+    if (shapeNames.has(name) || name === "image" || name === "text") {
       if (
         !animated &&
         !isDescribed(child) &&

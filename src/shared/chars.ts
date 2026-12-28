@@ -168,3 +168,10 @@ export function scanXmlChar(text: string, index: number): number {
   }
   return -1;
 }
+
+/** Checks whether a text is a version an XML declaration can have: `1.0`. */
+export const isXmlVersion = (text: string): boolean => /^1\.[0-9]+$/.test(text);
+
+/** Checks whether a text can name an encoding in an XML declaration. */
+export const isEncodingName = (text: string): boolean =>
+  /^[A-Za-z][A-Za-z0-9._-]*$/.test(text);

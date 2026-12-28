@@ -122,7 +122,7 @@ svg-model/
           ← paths ← geometry
           ← transforms ←┘
    shared, ast, attributes, paths ← shapes
-   ast ← references
+   shared, ast ← references
    shared, ast, attributes, paths, geometry, transforms, shapes, references ← layout
    ast, attributes, shapes, references ← sprite
    shared, ast, attributes, colors, paths, transforms, geometry, references, layout ← optimize
@@ -132,7 +132,7 @@ svg-model/
 
    `spec` uses `attributes` for the `style` attribute; `attributes` never uses `spec`, so its helpers pull no spec data into a bundle. `colors` also uses `ast` and `shared` directly: the CSS tokenizer that `attributes` uses for `style` lives in `shared`, so `colors` reads `style` attributes and `<style>` sheets with it ([Colors](#colors)).
 
-   A helper goes to the lowest module that has what it needs: one for strings and numbers to `shared`, which knows no node types, and one for any elements, such as `listElements`, to `ast`.
+   A helper goes to the lowest module that has what it needs: one for strings and numbers, such as the center form of arcs, to `shared`, which knows no node types, and one for any elements, such as `listElements`, to `ast`.
 
    `parse` and `stringify` never import each other. They share only `ast` and `shared`, such as the XML character rules, so either one can be used, tested and tree-shaken on its own. Code that needs both, like the round-trip tests, lives outside them in `test/`.
 
@@ -448,7 +448,7 @@ A cubic curve cannot draw an ellipse, so arcs are approximated by a curve for ea
 
 - **Arcs stay arcs,** since an affine map turns an ellipse into an ellipse. Similarities and scales along the axes are handled apart, as they are exact without a singular value decomposition.
 - **A singular matrix** collapses the path onto a line or a point. Browsers do not render an element with such a transform, so a pass that bakes transforms into paths has to skip it.
-- **`transformPath` is in `geometry`,** next to the center form of arcs it needs, so `transforms` depends only on `shared`.
+- **`transformPath` is in `geometry`,** since it draws path segments through a matrix, so `transforms` depends only on `shared`.
 
 ### Shapes
 

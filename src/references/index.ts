@@ -1,11 +1,6 @@
 export { prefixClasses } from "./classes";
 export { findReferences, type SvgReference, type SvgReferences } from "./find";
 export { prefixIds } from "./prefix";
-// Internal: used by other modules, not exported from src/index.ts.
-export {
-  findIdReferences,
-  fragmentIds,
-  hasUnknownReferences,
-  linkedIds,
-} from "./scan";
+// For other modules; not part of the package API.
+export { findIdReferences, hasUnknownReferences, linkedIds } from "./scan";
 export { selectsGlobally } from "./selectors";

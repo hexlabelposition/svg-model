@@ -23,6 +23,11 @@ import {
 } from "./entities";
 import { SvgParseError } from "./errors";
 import { MAX_DEPTH, MAX_INPUT_LENGTH } from "./limits";
+import {
+  qualifiedNameColon,
+  XML_NAMESPACE,
+  XMLNS_NAMESPACE,
+} from "./namespaces";
 import { attributeChunk, setAttribute } from "./parse";
 import {
   reportRepairs,
@@ -31,9 +36,6 @@ import {
   type SvgRepairCode,
 } from "./repairs";
 import { Scanner } from "./scanner";
-
-const XML_NAMESPACE = "http://www.w3.org/XML/1998/namespace";
-const XMLNS_NAMESPACE = "http://www.w3.org/2000/xmlns/";
 
 /**
  * Namespaces declared for prefixes that are used without a declaration. Other
@@ -759,25 +761,6 @@ function readStartTag(state: State): void {
   state.dropping = false;
   if (selfClosing) resetNamespaces(state, namespaceMark);
   else open.push({ element, offset: start, namespaceMark, dropped });
-}
-
-/**
- * Returns the index of the colon in a qualified name, -1 if it has none, or
- * -2 if it is not a valid qualified name, such as `a:b:c` or `a:`.
- */
-export function qualifiedNameColon(name: string): number {
-  const colon = name.indexOf(":");
-  if (colon === -1) return -1;
-  const local = name.codePointAt(colon + 1);
-  if (
-    colon === 0 ||
-    local === undefined ||
-    !isNameStartChar(local) ||
-    name.includes(":", colon + 1)
-  ) {
-    return -2;
-  }
-  return colon;
 }
 
 /**

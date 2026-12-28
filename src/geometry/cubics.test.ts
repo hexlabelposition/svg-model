@@ -6,7 +6,7 @@ import {
   stringifyPath,
   type SvgPathSegment,
 } from "../paths";
-import { toCenterArc, arcPoint } from "./arc";
+import { toCenterArc, arcPoint } from "../shared";
 import { pathToCubics } from "./cubics";
 
 /** Converts path data to curves, rounded to 2 places, and writes it back. */

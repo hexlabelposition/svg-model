@@ -1,5 +1,5 @@
 import type { SvgXmlDeclaration } from "../ast";
-import { isXmlWhitespace } from "../shared";
+import { isEncodingName, isXmlVersion, isXmlWhitespace } from "../shared";
 import type { Scanner } from "./scanner";
 
 /**
@@ -21,7 +21,7 @@ export function readDeclaration(scanner: Scanner): SvgXmlDeclaration {
   scanner.requireWhitespace();
 
   const version = readPseudoAttribute(scanner, "version");
-  if (!/^1\.[0-9]+$/.test(version)) {
+  if (!isXmlVersion(version)) {
     scanner.fail("MALFORMED_XML", `Unsupported XML version '${version}'`);
   }
   const declaration: SvgXmlDeclaration = { version };
@@ -29,7 +29,7 @@ export function readDeclaration(scanner: Scanner): SvgXmlDeclaration {
   let whitespace = scanner.skipWhitespace();
   if (whitespace && scanner.startsWith("encoding")) {
     const encoding = readPseudoAttribute(scanner, "encoding");
-    if (!/^[A-Za-z][A-Za-z0-9._-]*$/.test(encoding)) {
+    if (!isEncodingName(encoding)) {
       scanner.fail("MALFORMED_XML", `Invalid encoding name '${encoding}'`);
     }
     declaration.encoding = encoding;

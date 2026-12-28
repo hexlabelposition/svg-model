@@ -1,17 +1,3 @@
-/**
- * Whether a character is SVG whitespace: space, tab, line feed, form feed or
- * carriage return.
- */
-export function isWhitespace(char: string | undefined): boolean {
-  return (
-    char === " " ||
-    char === "\t" ||
-    char === "\n" ||
-    char === "\f" ||
-    char === "\r"
-  );
-}
-
 const isDigit = (char: string | undefined): boolean =>
   char !== undefined && char >= "0" && char <= "9";
 

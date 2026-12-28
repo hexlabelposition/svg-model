@@ -43,5 +43,5 @@ export {
   type SvgPreserveAspectRatio,
   type SvgViewBox,
 } from "./view-box";
-// Internal: used by other modules, not exported from src/index.ts.
+// For other modules; not part of the package API.
 export { readProperty } from "./style-property";

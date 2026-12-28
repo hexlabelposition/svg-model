@@ -8,6 +8,7 @@ import {
   type SvgParent,
   type SvgText,
 } from "../ast";
+import { fragmentIds } from "../shared";
 
 /** A place in a value. */
 export interface Position {
@@ -88,17 +89,6 @@ export const decodeCss = (text: string): string =>
       return code > 0x10ffff ? "\ufffd" : String.fromCodePoint(code);
     },
   );
-
-/** The ids that the fragment of a URL, without `#`, may mean. */
-export function fragmentIds(fragment: string): string[] {
-  try {
-    const decoded = decodeURIComponent(fragment);
-    return decoded === fragment ? [fragment] : [fragment, decoded];
-  } catch {
-    // Not valid percent-encoding, so it means what is written.
-    return [fragment];
-  }
-}
 
 /**
  * A `url()` up to the end of its value or the closing quote, with the value

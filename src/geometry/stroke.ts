@@ -1,7 +1,6 @@
 import type { SvgNormalizedPathSegment } from "../paths";
-import { addExact } from "../shared";
+import { addExact, toCenterArc } from "../shared";
 import type { SvgMatrix } from "../transforms";
-import { toCenterArc } from "./arc";
 import { getPathBounds } from "./bounds";
 import { quadraticRoots } from "./polynomial";
 import { transformPath } from "./transform";

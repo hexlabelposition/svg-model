@@ -5,6 +5,6 @@ export {
   type ElementBoundsOptions,
 } from "./bounds";
 export { getElementMatrices, getElementMatrix } from "./matrix";
-// Internal: used by `optimize`, not exported from src/index.ts.
+// For other modules; not part of the package API.
 export { isHidden, readSheets, type Sheets } from "./place";
 export { initialPaint, measurePaint, readPaint, type Paint } from "./paint";

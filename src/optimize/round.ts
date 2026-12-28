@@ -1,11 +1,11 @@
 import type { SvgDocument } from "../ast";
-import { arcPoint, toCenterArc } from "../geometry";
 import {
   minifyPath,
   normalizePath,
   roundPath,
   type SvgPathSegment,
 } from "../paths";
+import { arcPoint, toCenterArc } from "../shared";
 import { findDrawnPaths } from "./drawn";
 import type { MinifiedPaths } from "./paths";
 import { getPathPrecision, largestStretch, tolerance } from "./precision";

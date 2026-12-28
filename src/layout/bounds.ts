@@ -6,8 +6,7 @@ import {
   type SvgBounds,
 } from "../geometry";
 import type { SvgPathSegment } from "../paths";
-import { fragmentIds } from "../references";
-import { addExact } from "../shared";
+import { addExact, fragmentIds, shapeNames } from "../shared";
 import { readPosition, readSize, shapeToPath } from "../shapes";
 import { identity, multiplyMatrix, type SvgMatrix } from "../transforms";
 import {
@@ -50,20 +49,10 @@ export interface ElementBoundsOptions {
 /** Elements that draw their children. */
 const containers: ReadonlySet<string> = new Set(["svg", "g", "a", "switch"]);
 
-const shapes: ReadonlySet<string> = new Set([
-  "rect",
-  "circle",
-  "ellipse",
-  "line",
-  "polyline",
-  "polygon",
-  "path",
-]);
-
 /** Whether an element of a name draws something, itself or its children. */
 const isDrawn = (name: string): boolean =>
   containers.has(name) ||
-  shapes.has(name) ||
+  shapeNames.has(name) ||
   name === "use" ||
   name === "image" ||
   name === "foreignObject" ||
@@ -426,7 +415,7 @@ function measureElement(
   if (context.depth >= maxDepth) return undefined;
   const { name } = element;
   let extent: Extent;
-  if (shapes.has(name)) {
+  if (shapeNames.has(name)) {
     if (sheets.size) {
       extent = undefined;
     } else if (painter) {

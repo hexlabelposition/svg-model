@@ -1,6 +1,6 @@
 import type { SvgPathSegment } from "../paths";
 import type { SvgPoint } from "../transforms";
-import { arcPoint } from "./arc";
+import { arcPoint } from "../shared";
 import {
   measureSegments,
   relativeTolerance,
