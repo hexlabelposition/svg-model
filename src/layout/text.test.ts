@@ -3,7 +3,7 @@ import { findAll, isElement, type SvgElement, type SvgNode } from "../ast";
 import type { SvgBounds } from "../geometry";
 import {
   getElementBounds,
-  getElementBoundsMap,
+  getAllElementBounds,
   type ElementBoundsOptions,
 } from "./bounds";
 
@@ -30,7 +30,7 @@ function boundsOf(
   options: ElementBoundsOptions = {},
 ): number[] | undefined {
   const all = { measureText: () => box, ...options };
-  const map = getElementBoundsMap(root, all);
+  const map = getAllElementBounds(root, all);
   for (const node of [root, ...findAll(root, isElement)]) {
     expect(map.get(node), node.name).toEqual(getElementBounds(root, node, all));
   }
@@ -84,7 +84,7 @@ describe("measureText", () => {
       text({ display: "none" }),
       element("defs", {}, text()),
     );
-    getElementBoundsMap(root, { measureText });
+    getAllElementBounds(root, { measureText });
     expect(measureText.mock.calls).toEqual([[shown]]);
   });
 

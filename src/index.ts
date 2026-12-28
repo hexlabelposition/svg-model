@@ -106,9 +106,9 @@ export {
 } from "./geometry";
 export {
   fitViewBox,
+  getAllElementBounds,
+  getAllElementMatrices,
   getElementBounds,
-  getElementBoundsMap,
-  getElementMatrices,
   getElementMatrix,
   type ElementBoundsOptions,
   type FitViewBoxOptions,

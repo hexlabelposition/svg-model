@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { find, isElement, type SvgElement, type SvgNode } from "../ast";
 import type { SvgBounds } from "../geometry";
 import { normalizePath, parsePath } from "../paths";
-import { getElementBounds, getElementBoundsMap } from "./bounds";
+import { getElementBounds, getAllElementBounds } from "./bounds";
 
 const element = (
   name: string,
@@ -17,7 +17,7 @@ const path = (d: string, attributes: Record<string, string> = {}) =>
 /** The painted bounds of a root as a list. */
 function paintedOf(root: SvgElement): number[] | undefined {
   const bounds = getElementBounds(root, root, { painted: true });
-  expect(getElementBoundsMap(root, { painted: true }).get(root)).toEqual(
+  expect(getAllElementBounds(root, { painted: true }).get(root)).toEqual(
     bounds,
   );
   return bounds && Object.values(bounds);

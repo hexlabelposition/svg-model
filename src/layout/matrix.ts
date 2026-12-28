@@ -23,7 +23,7 @@ import { findPath, placeElement, readSheets } from "./place";
  * the root.
  *
  * Each call searches the root for the element. For many elements, use
- * {@link getElementMatrices}. Animations are not taken into account
+ * {@link getAllElementMatrices}. Animations are not taken into account
  * (ARCHITECTURE.md#layout).
  *
  * @example
@@ -65,11 +65,11 @@ const isTextElement = ({ name }: SvgElement): boolean => name === "text";
  * @example
  * ```ts
  * // <svg><g transform="translate(5 6)"><rect transform="scale(2)"/></g></svg>
- * const matrices = getElementMatrices(root);
+ * const matrices = getAllElementMatrices(root);
  * matrices.get(rect); // { a: 2, b: 0, c: 0, d: 2, e: 5, f: 6 }
  * ```
  */
-export function getElementMatrices(
+export function getAllElementMatrices(
   root: SvgElement,
 ): Map<SvgElement, SvgMatrix> {
   const sheets = readSheets(root);

@@ -28,7 +28,7 @@ import {
   type Paint,
 } from "./paint";
 
-/** Options of {@link getElementBounds} and {@link getElementBoundsMap}. */
+/** Options of {@link getElementBounds} and {@link getAllElementBounds}. */
 export interface ElementBoundsOptions {
   /**
    * Measure what is painted instead of the geometry: with the stroke, and
@@ -550,7 +550,7 @@ function measureChildren(
  * behind many icons. A stroke set in a `<style>` makes them `undefined`. What
  * the ancestors of the root set is not known, only what is in it.
  *
- * For many elements, use {@link getElementBoundsMap}. Coordinates are not
+ * For many elements, use {@link getAllElementBounds}. Coordinates are not
  * rounded (ARCHITECTURE.md#element-bounds).
  *
  * @example
@@ -605,11 +605,11 @@ export function getElementBounds(
  * @example
  * ```ts
  * // <svg><g transform="scale(2)"><rect x="5" width="10" height="10"/></g></svg>
- * const bounds = getElementBoundsMap(root);
+ * const bounds = getAllElementBounds(root);
  * bounds.get(rect); // { x: 10, y: 0, width: 20, height: 20 }
  * ```
  */
-export function getElementBoundsMap(
+export function getAllElementBounds(
   root: SvgElement,
   options: ElementBoundsOptions = {},
 ): Map<SvgElement, SvgBounds> {

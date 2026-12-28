@@ -13,8 +13,8 @@ import {
   getPathLength,
   getPointAtLength,
   getElementBounds,
-  getElementBoundsMap,
-  getElementMatrices,
+  getAllElementBounds,
+  getAllElementMatrices,
   getElementMatrix,
   getTransformMatrix,
   measurePath,
@@ -793,9 +793,9 @@ function checkContext(input: string): string | undefined {
  */
 function checkLayout(input: string): string | undefined {
   const root = getRoot(parse(input));
-  const matrices = getElementMatrices(root);
-  const bounds = getElementBoundsMap(root);
-  const painted = getElementBoundsMap(root, { painted: true });
+  const matrices = getAllElementMatrices(root);
+  const bounds = getAllElementBounds(root);
+  const painted = getAllElementBounds(root, { painted: true });
   if (!matrices.has(root)) return "the root has no matrix";
   for (const element of [root, ...findAll(root, isElement)]) {
     const matrix = getElementMatrix(root, element);
@@ -838,7 +838,7 @@ function checkLayout(input: string): string | undefined {
   // Most icons have nothing redundant, and measuring them again is slow.
   if (short !== stringify(parse(input))) {
     const trimmedRoot = getRoot(trimmed);
-    const rest = getElementBoundsMap(trimmedRoot, { painted: true });
+    const rest = getAllElementBounds(trimmedRoot, { painted: true });
     const originals = [root, ...findAll(root, isElement)];
     for (const [index, element] of [
       trimmedRoot,

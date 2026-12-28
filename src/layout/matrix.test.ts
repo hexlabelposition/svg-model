@@ -8,7 +8,7 @@ import {
   type SvgNode,
 } from "../ast";
 import { transformPoint, type SvgMatrix } from "../transforms";
-import { getElementMatrices, getElementMatrix } from "./matrix";
+import { getAllElementMatrices, getElementMatrix } from "./matrix";
 
 const element = (
   name: string,
@@ -30,7 +30,7 @@ function matrixOf(root: SvgElement): number[] | undefined {
   const node = find(root, isTarget);
   if (node === undefined) throw new Error("No target");
   const matrix = getElementMatrix(root, node);
-  expect(getElementMatrices(root).get(node)).toEqual(matrix);
+  expect(getAllElementMatrices(root).get(node)).toEqual(matrix);
   return matrix && Object.values(matrix);
 }
 
@@ -63,13 +63,15 @@ describe("getElementMatrix", () => {
     const root = svg();
     const identity = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
     expect(getElementMatrix(root, root)).toEqual(identity);
-    expect(getElementMatrices(root)).toEqual(new Map([[root, identity]]));
+    expect(getAllElementMatrices(root)).toEqual(new Map([[root, identity]]));
     expect(getElementMatrix(root, target())).toBeUndefined();
   });
 
   test("gives each element a matrix of its own", () => {
     const text = element("text", {}, [element("tspan")]);
-    const matrices = [...getElementMatrices(svg(element("g"), text)).values()];
+    const matrices = [
+      ...getAllElementMatrices(svg(element("g"), text)).values(),
+    ];
     expect(matrices).toHaveLength(4);
     expect(new Set(matrices).size).toBe(4);
   });
@@ -370,7 +372,7 @@ describe("getElementMatrix with a fill box", () => {
   ])("is unknown around %s", (_, node) => {
     const root = svg(node);
     expect(getElementMatrix(root, node)).toBeUndefined();
-    expect(getElementMatrices(root).has(node)).toBe(false);
+    expect(getAllElementMatrices(root).has(node)).toBe(false);
   });
 
   test("measures nested groups, up to a limit", () => {
@@ -403,7 +405,7 @@ describe("getElementMatrix for elements without a place", () => {
         element("g", { transform: "translate(1 0)" }, [target()]),
       ]);
       expect(matrixOf(svg(container))).toBeUndefined();
-      expect(getElementMatrices(svg(container)).has(container)).toBe(false);
+      expect(getAllElementMatrices(svg(container)).has(container)).toBe(false);
       expect(matrixOf(container)).toEqual([1, 0, 0, 1, 1, 0]);
     },
   );
@@ -411,7 +413,7 @@ describe("getElementMatrix for elements without a place", () => {
   test("is known for <foreignObject>, not for what is in it", () => {
     const html = element("foreignObject", {}, [target()]);
     expect(matrixOf(svg(html))).toBeUndefined();
-    expect(getElementMatrices(svg(html)).has(html)).toBe(true);
+    expect(getAllElementMatrices(svg(html)).has(html)).toBe(true);
   });
 
   test("is unknown for a prefixed element", () => {

@@ -8,7 +8,7 @@ import {
   type SvgElement,
   type SvgNode,
 } from "../ast";
-import { getElementBounds, getElementBoundsMap } from "./bounds";
+import { getElementBounds, getAllElementBounds } from "./bounds";
 
 const element = (
   name: string,
@@ -44,7 +44,7 @@ const isTarget = (node: SvgChild): node is SvgElement =>
 
 /** Checks that the map agrees with the function on every element. */
 function agree(root: SvgElement): void {
-  const map = getElementBoundsMap(root);
+  const map = getAllElementBounds(root);
   for (const node of [root, ...findAll(root, isElement)]) {
     expect(map.get(node), node.name).toEqual(getElementBounds(root, node));
   }
@@ -405,8 +405,8 @@ describe("getElementBounds of <use>", () => {
         t("use", { href: `#u${String(length)}` }),
       );
     expect(boundsOf(chain(10, 2))).toEqual([0, 0, 1, 1]);
-    expect(getElementBoundsMap(chain(40, 10)).size).toBe(0);
-    expect(getElementBoundsMap(chain(20_000, 1)).size).toBe(0);
+    expect(getAllElementBounds(chain(40, 10)).size).toBe(0);
+    expect(getAllElementBounds(chain(20_000, 1)).size).toBe(0);
     let deep = unit;
     for (let index = 0; index < 1000; index++) deep = element("g", {}, deep);
     expect(getElementBounds(svg(deep), deep)?.width).toBe(1);

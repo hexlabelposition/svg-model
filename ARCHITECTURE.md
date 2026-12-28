@@ -471,7 +471,7 @@ The module works on elements, not on values, and changes nothing. When a documen
 - **In the units of the root,** without its own `transform` and `viewBox`, so the result does not depend on the size on a page, which a file may not tell. `getCTM()` gives pixels.
 - **A `<style>` counts for every element,** as selectors are not matched: a `transform` or the like anywhere in one under the root gives `undefined`. So does a sheet it imports.
 - **A `transform` that does not parse** gives `undefined`, although browsers draw the element as if it had none.
-- **One or many.** Nodes do not link to their parents, so `getElementMatrix` searches the root on each call. `getElementMatrices` does all in one pass and is a snapshot, like `measurePath`.
+- **One or many.** Nodes do not link to their parents, so `getElementMatrix` searches the root on each call. `getAllElementMatrices` does all in one pass and is a snapshot, like `measurePath`.
 - **WebKit** ignores a `transform` on a nested `<svg>`, and applies the attribute in spite of `transform: none` in `style`. Chromium, Firefox and this module do as SVG 2 and CSS define.
 
 #### CSS transforms

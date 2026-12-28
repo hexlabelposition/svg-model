@@ -105,13 +105,13 @@ Return the box in the coordinates of the text, without its `transform`, as `getB
 
 ## Many elements
 
-Each call searches the root for the element. For many elements, `getElementMatrices` and `getElementBoundsMap` do all of them in one pass:
+Each call searches the root for the element. For many elements, `getAllElementMatrices` and `getAllElementBounds` do all of them in one pass:
 
 ```ts
 import * as som from "svg-model";
-// or: import { getElementBoundsMap } from "svg-model";
+// or: import { getAllElementBounds } from "svg-model";
 
-const bounds = som.getElementBoundsMap(svg);
+const bounds = som.getAllElementBounds(svg);
 bounds.get(rect); // { x: 5, y: 6, width: 20, height: 20 }
 ```
 
