@@ -45,10 +45,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-  # The same checks as for pushes to main, on the tagged commit.
-  ci:
-    name: CI
-    uses: ./.github/workflows/ci.yml
+  # The same checks as for pushes to main, on the tagged commit. The CI workflow
+  # skips release commits, so they run only here.
+  checks:
+    name: Checks
+    uses: ./.github/workflows/checks.yml
     permissions:
       contents: read
 
@@ -85,7 +86,7 @@ jobs:
 
   publish:
     name: Stage on npm
-    needs: [version, ci, build]
+    needs: [version, checks, build]
     # The environment only allows v* tags, and npm only accepts trusted
     # publishing from this environment.
     environment:
