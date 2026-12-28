@@ -22,6 +22,10 @@ complete; // true
 
 `complete` is `false` when there may be more, as in a document with a `<script>`. Check it before you remove an element without references.
 
+- **What counts:** `href`, `url(#a)` in attributes and `<style>`, selectors such as `#a`, animations that wait for the element, and ARIA attributes. For a `<style>`, there is no `attribute`.
+- **Only direct references.** If a path uses the gradient `b` and `b` links to `a`, only `b` refers to `a`.
+- **The id does not have to exist,** so you can look for broken references too.
+
 ## Several SVGs on one page
 
 SVGs in one HTML page share their ids, so the gradient of one can end up in another. A prefix for each keeps them apart:
@@ -48,7 +52,14 @@ stringify(logo);
 // <svg><style>.icon1_cls-1{fill:red}</style><path class="icon1_cls-1 icon"/></svg>
 ```
 
-Both return `false` and change nothing when they cannot update every reference, as in a document with a `<script>`.
+`@keyframes` names get the prefix in `animation` and `animation-name` too. Selectors without a class, such as `path`, still match in the whole page.
+
+Both return `false` and change nothing when they cannot update every reference: with a `<script>`, an event handler such as `onclick`, a `javascript:` link, `@import`, a linked style sheet, or a selector that matches part of the names, such as `[id^="a"]` for ids and `[class^="a"]` for classes.
+
+- **The prefix** starts with a letter or `_`, followed by letters, digits, `_` and `-`. Anything else throws a `TypeError`.
+- **End it with `_`,** not `-`: in animations, `-` reads as a minus, so `prefixIds` returns `false` where one waits for a changed id.
+- **Call each once.** A second call adds the prefix again.
+- **Outside of the document,** links such as `icon.svg#a` and scripts of the page still use the old names.
 
 ## Sprites
 
@@ -80,4 +91,14 @@ Draw an icon in a page with `<use>`:
 <svg width="24" height="24"><use href="sprite.svg#home" /></svg>
 ```
 
-`createSprite` throws for an icon that would change the others, such as one with `<style>path{fill:red}</style>`. It does not optimize icons: call `optimizeDocument` on each of them before.
+- **Attributes of the root** move to the `<symbol>`, so its `fill` or `stroke` still applies. `width` and `height` do not: the page sets the size. An icon without a `viewBox` gets one from them.
+- **Ids of icons** are letters, digits, `_` and `-`. Another one, or the same twice, throws a `TypeError`.
+- **Names inside** get a prefix made from the id of the icon. Do not rely on the exact names.
+- **To put the sprite in an HTML page,** hide it with `width="0" height="0" style="position:absolute"` on its root. With `display:none`, gradients in it may not be drawn.
+- **It does not optimize:** call `optimizeDocument` on each icon before.
+
+`createSprite` throws an `Error` for an icon that would change the others or look different in a sprite:
+
+- its `<style>` has a selector without a class or an id, such as `path`, or selects the root;
+- `prefixIds` or `prefixClasses` cannot change it, as with a `<script>`;
+- its root has a `transform`, `clip-path`, `mask` or `filter`.

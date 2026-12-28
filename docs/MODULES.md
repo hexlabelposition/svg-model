@@ -366,41 +366,25 @@ The `transforms` folder holds `parseTransform`, `stringifyTransform`, the transf
 
 ## Layout
 
-The layout module tells where elements are in a document. It works on elements, not on values, and changes nothing.
+The layout module tells where elements are in a document. It works on elements, not on values, and changes nothing. Behavior and examples: [Layout](../website/src/content/docs/guides/layout.md).
 
 ### Element matrices
 
-`getElementMatrix(root, element)` returns the matrix from the coordinates of an element to those of a root that contains it (A37), and `getElementMatrices(root)` those of all elements under it, in one pass:
-
-```ts
-// <svg><g transform="translate(5 6)"><rect transform="scale(2)"/></g></svg>
-getElementMatrix(root, rect); // { a: 2, b: 0, c: 0, d: 2, e: 5, f: 6 }
-getElementMatrices(root).get(rect); // the same
-```
+`getElementMatrix(root, element)` returns the matrix from the coordinates of an element to those of a root that contains it (A37), and `getElementMatrices(root)` those of all elements under it, in one pass.
 
 - **In the units of the root.** The root is the root `<svg>` or any ancestor. Its own `transform` and `viewBox` are not part of the result, so it does not depend on the size on a page, which a file may not tell. `getCTM()` gives pixels.
 - **On the way:** the `transform` of each ancestor and of the element, as an attribute or [in `style`](#css-transforms), around its `transform-origin`, and the `x`, `y`, `viewBox` and `preserveAspectRatio` of nested `<svg>` elements. For a nested `<svg>` itself, the matrix is that of its content. The `x` and `y` of `<use>` are not part of its matrix, and a part of a text, such as `<tspan>`, has the matrix of the text.
-- **`undefined` when the place cannot be told**, and then the element is not in the map, nor is anything inside it:
-  - a `transform` that does not parse, although browsers draw the element as if it had none;
-  - `transform`, `translate`, `rotate`, `scale`, `zoom` or `offset-*` anywhere in a `<style>` under the root, whose selectors are not matched, or a sheet it imports;
-  - a `style` that moves the element in a way that is not read ([CSS transforms](#css-transforms));
-  - an origin in percent or keywords, with one value, or with a `transform-box`, when there is a transform to apply around it, other than with a [fill box](#fill-boxes);
-  - a nested `<svg>` with a relative `x` or `y`, or with a `viewBox` and a missing, relative or zero size, or one a `<style>` may size;
-  - an element in `<defs>`, `<symbol>`, `<clipPath>`, `<mask>`, `<pattern>`, `<marker>`, a gradient or a `<filter>`, and these elements themselves: they are drawn where something refers to them. Pass the `<symbol>` as the root for the coordinates in it;
-  - an element in `<foreignObject>`, which CSS lays out, and one with a prefixed name.
-- **Not taken into account:** animations and scripts. A `<style>` outside of the root is not seen.
+- **`undefined` when the place cannot be told**, and then the element is not in the map, nor is anything inside it. The cases are in [Matrix of an element](../website/src/content/docs/guides/layout.md#matrix-of-an-element). Choices behind them:
+  - a `transform` that does not parse gives `undefined`, although browsers draw the element as if it had none;
+  - `transform`, `translate`, `rotate`, `scale`, `zoom` or `offset-*` anywhere in a `<style>` under the root counts for every element, as selectors are not matched, and so does a sheet it imports. A `<style>` outside of the root is not seen;
+  - an origin in percent or keywords, with one value, or with a `transform-box` is read only with a [fill box](#fill-boxes), when there is a transform to apply around it.
 - **One or many.** Nodes do not link to their parents, so `getElementMatrix` searches the root on each call. The map is a snapshot, like that of `measurePath` ([Measuring once](#measuring-once)).
 - **WebKit** ignores a `transform` on a nested `<svg>`, and applies the attribute in spite of `transform: none` in `style`; Chromium, Firefox and this module do as SVG 2 and CSS define.
 - **Tests.** In browsers, 500 random nestings per run of transforms, origins and nested `<svg>` elements land within 0.1% of `getScreenCTM()`. In the corpus, both functions agree on every element.
 
 ### CSS transforms
 
-The matrices, and with them the bounds, include what a `style` attribute sets (A54):
-
-```ts
-// <rect style="transform: translate(10px, 5px) rotate(90deg)"/>
-getElementMatrix(root, rect); // { a: 0, b: 1, c: -1, d: 0, e: 10, f: 5 }
-```
+The matrices, and with them the bounds, include what a `style` attribute sets (A54).
 
 - **`transform`** with `matrix()`, `translate()`, `scale()`, `rotate()` and `skew()`, and `translateX()`, `scaleY()` and the like. It wins over the attribute, `none` too. The syntax is that of CSS, not of the attribute: lengths and angles need a unit, other than 0, and arguments a comma.
 - **`translate`, `rotate` and `scale`** as properties of their own. They are applied in this order, however they are written, and before `transform`, also when that is an attribute.
@@ -410,13 +394,7 @@ getElementMatrix(root, rect); // { a: 0, b: 1, c: -1, d: 0, e: 10, f: 5 }
 
 ### Fill boxes
 
-`transform-box: fill-box` in `style` makes the transform relative to the element itself, which is how CSS turns a shape around its center (A55):
-
-```ts
-// <rect x="10" y="20" width="40" height="10"
-//   style="transform-box: fill-box; transform-origin: center; rotate: 90deg"/>
-getElementMatrix(root, rect); // { a: 0, b: 1, c: -1, d: 0, e: 55, f: -5 }
-```
+`transform-box: fill-box` in `style` makes the transform relative to the element itself, which is how CSS turns a shape around its center (A55).
 
 - **The box** is that of the geometry, without the stroke, in the coordinates of the element, as [`getElementBounds`](#element-bounds) measures it with the element as the root.
 - **`transform-origin`** counts from its top left corner, which is also the default, and takes keywords, percentages and one value. As an attribute, it works too.
@@ -428,57 +406,31 @@ getElementMatrix(root, rect); // { a: 0, b: 1, c: -1, d: 0, e: 55, f: -5 }
 
 ### Element bounds
 
-`getElementBounds(root, element)` returns the `SvgBounds` of what an element draws, in the coordinates of a root that contains it (A38), and `getElementBoundsMap(root)` those of all elements under it, in one pass:
+`getElementBounds(root, element)` returns the `SvgBounds` of what an element draws, in the coordinates of a root that contains it (A38), and `getElementBoundsMap(root)` those of all elements under it, in one pass ([Bounds](../website/src/content/docs/guides/layout.md#bounds)).
 
-```ts
-// <svg><g transform="scale(2)"><rect x="5" width="10" height="10"/></g></svg>
-getElementBounds(root, group); // { x: 10, y: 0, width: 20, height: 20 }
-getElementBounds(rect, rect); // { x: 5, y: 0, width: 10, height: 10 }
-```
-
-- **In the units of the root**, so the bounds of different elements compare. With the element as its own root, they are in its own coordinates, as `getBBox()` gives them.
-- **Geometry only** by default, as in `getBBox()`: no stroke, markers or filters. What a `clip-path`, a mask or the edge of a nested `<svg>` hides counts, so the bounds may be larger than what is seen. So does what is transparent or has `visibility="hidden"`.
 - **Tight.** Each shape is measured as its path drawn through the whole matrix, so a rotated circle is not larger, as in Firefox. Chromium and WebKit measure the box around the rotated box.
 - **What draws nothing** does not count: `display="none"`, `<defs>` and the like, shapes without a size, movetos alone, an empty `<text>`, a false `requiredExtensions`, and all but the first child of a `<switch>` whose conditions hold. An element that draws nothing has no bounds, `undefined`, as `getPathBounds([])`; `getBBox()` gives a box of zeros at the origin, like a point there.
 - **`<use>`** draws the element it links to, with the `viewBox` of a `<symbol>` or `<svg>` and its own `width` and `height` for them. A missing element and one that contains the `<use>` draw nothing. One call measures up to 500,000 elements in `<use>` elements and 1,500 one inside another; beyond that the result is `undefined`. When the root is not an `<svg>`, a missing element may be elsewhere in the document, and the result is `undefined`; a nested `<svg>` as the root is taken for the whole document.
-- **`undefined` when the bounds cannot be told**, also for a group with such an element:
-  - its matrix is unknown ([Element matrices](#element-matrices));
-  - a `<text>` that is not empty, without [`measureText`](#text-measured-by-the-page): its size depends on the font, and browsers differ by up to 20% for the same text;
-  - a relative or invalid size, or an `<image>` without one;
-  - a `<style>` under the root that sets `display` or a geometry property such as `width` or `d`, whatever it selects;
-  - a `<use>` of another file, or of a `<symbol>` with a position, `refX`, `refY` or `transform`, which browsers support differently;
-  - `systemLanguage`, or a `<switch>` where browsers choose different children, such as one that starts with `<title>`.
+- **`undefined` when the bounds cannot be told**, also for a group with such an element. Choices behind it:
+  - browsers differ by up to 20% for the size of the same `<text>`;
+  - a `<style>` under the root that sets `display` or a geometry property such as `width` or `d` counts, whatever it selects;
+  - a `<use>` of a `<symbol>` with a position, `refX`, `refY` or `transform` is left out, as browsers support it differently;
+  - so are `systemLanguage`, and a `<switch>` where browsers choose different children, such as one that starts with `<title>`.
 - **Tests.** In browsers, 500 random documents per run, with nested groups, `<svg>`, `<switch>` and `<use>`, have the box of `getBBox()` to within 0.1%. In the corpus, both functions agree on every element.
 
 ### Painted bounds
 
-With `{ painted: true }`, both functions measure what is painted instead of the geometry (A39):
-
-```ts
-// <line x1="2" y1="5" x2="8" y2="5" stroke="red" stroke-width="2"/>
-getElementBounds(root, line); // { x: 2, y: 5, width: 6, height: 0 }
-getElementBounds(root, line, { painted: true }); // { x: 2, y: 4, width: 6, height: 2 }
-```
+With `{ painted: true }`, both functions measure what is painted instead of the geometry (A39, [With strokes](../website/src/content/docs/guides/layout.md#with-strokes)).
 
 - **The stroke** counts with its joins, caps and miter limit, drawn through the whole matrix. It is the union of the lines across the path, half a width to each side, with the joins and caps, so it reaches farthest where the path turns, at a join or cap, or where the inner edge of a tight bend turns back. A round cap counts as the half of a disc that faces outward, and a round corner as a sector, which matters where a line is shorter than half the width. Where a curve turns back on itself, browsers round the end with any join, so it counts as a round cap. A path of no length is a point with a round or square cap. Dashes count as a solid line, with room for their caps at every corner.
 - **What is invisible** does not count: a shape with `fill="none"` and no stroke, such as the empty square behind many icons, `visibility="hidden"`, the fill of a line, and what a matrix flattens. Any other paint counts, also a transparent color, `opacity="0"`, which animations often show, and a gradient that does not exist.
-- **Inherited values** come from the ancestors up to the root passed in, and from a `<use>`. What the parents of that root set is not known: with a shape as its own root, only its own attributes count.
 - **`undefined`** also when a stroked shape has a relative width, `vector-effect="non-scaling-stroke"`, `var()` or an invalid value, and when a `<style>` sets `visibility` or the stroke. A `<style>` that sets `fill` may fill any shape, so all count as filled: the bounds may be too large, never too small.
-- **Not included:** markers and filters, and what clip paths and masks hide still counts.
 - **Tests.** In browsers, 300 random strokes per run, with curves, arcs, every join and cap, and transforms, are compared with the pixels: nothing is painted outside of the bounds, and something is near each edge. Two differences come from how browsers draw: they simplify a bend much tighter than the stroke, so the bounds may be larger there, and for a few cubic curves that lie on a line and turn back, such as `M2 -3L2 1C2 -1 2 -3 2 -2`, a rounding error rounds the corner before the curve, which the bounds leave out.
 
 ### Text measured by the page
 
-The size of a text depends on the fonts of the page, so the library cannot tell it, but a page can. The option `measureText` of both functions gives the box of a `<text>` (A53):
+The size of a text depends on the fonts of the page, so the library cannot tell it, but a page can. The option `measureText` of both functions gives the box of a `<text>` (A53, [With text](../website/src/content/docs/guides/layout.md#with-text)).
 
-```ts
-// `nodes` is a Map from the elements to their nodes on the page.
-getElementBounds(root, group, {
-  measureText: (text) => nodes.get(text)?.getBBox(),
-});
-```
-
-- **In the coordinates of the text**, as `getBBox()` gives them, without its own `transform`. The library applies the matrices.
 - **Called** for each `<text>` that is not empty and may be drawn. With `painted`, not for one that paints nothing.
 - **Not tight.** The letters are not known, only their box, so the bounds of a rotated text are those of the rotated box. The box itself is that of the lines, with room above and below the letters, and a letter of some fonts reaches out of it.
 - **With `painted`**, half the width of the widest stroke in the text is added on each side, for the whole box. This is an estimate, not exact as for shapes: a sharp corner of a stroke may reach farther. A text with nothing painted, by `fill`, `stroke` or `visibility`, also of each `<tspan>`, does not count.
@@ -488,47 +440,24 @@ getElementBounds(root, group, {
 
 ### Fit the viewBox
 
-`fitViewBox(document, options?)` sets the `viewBox` to what is painted, so that no empty space is left around the drawing (A40):
+`fitViewBox(document, options?)` sets the `viewBox` to what is painted, so that no empty space is left around the drawing (A40, [Fit the viewBox](../website/src/content/docs/guides/layout.md#fit-the-viewbox)).
 
-```ts
-// <svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12"/></svg>
-fitViewBox(document); // true: viewBox="4 6 16 12"
-fitViewBox(document, { padding: 1 }); // true: viewBox="3 5 18 14"
-```
-
-- **`width` and `height` stay**, so an icon keeps its size on the page, and its drawing is larger and in the middle.
 - **It only trims.** What was cut at the edge of the old `viewBox` stays out of sight. A page shows free space beside a `viewBox` of other proportions, where such a part would appear, so on an axis where the drawing is cut, the `viewBox` keeps the old proportions or wider ones and may leave some empty space. This holds when the drawing is shown in the proportions of the old `viewBox`. A part of less than a thousandth of the size is ignored. A document without a `viewBox` gets one around the whole drawing.
-- **`padding`** is in the units of the `viewBox`, and may take it past its old edge.
 - **Rounded outwards**, to 10⁻⁴ of the larger side or finer, so nothing is cut.
-- **`true` when it fits**, also when it did before. **`false` when it changed nothing** because that might spoil the drawing:
-  - the painted bounds are unknown, as with a text, or nothing is painted or visible;
-  - markers, filters, animations or a `<script>`, which may draw outside of the bounds;
-  - a percentage of the `viewBox`, also a default one, such as `x2` of a gradient in `userSpaceOnUse` or the size of a nested `<svg>`;
-  - `preserveAspectRatio` of `none`, which would stretch the drawing, or `slice`, which would cut it.
+- **`true` when it fits**, also when it did before. **`false`** when trimming might spoil the drawing: the painted bounds are unknown, or something may draw outside of them, depends on the size of the `viewBox`, also by a default such as `x2` of a gradient in `userSpaceOnUse`, or would be stretched or cut.
 - **Tests.** Drawn in the three browsers, fitted icons of Bootstrap, Simple Icons and Tabler lose nothing and show nothing that was cut.
 
 ## References
 
-`findReferences(parent, id)` lists what refers to an id (A46): the shapes a gradient fills, the `<use>` of a symbol, the content a mask covers. An editor needs it to know what a change of an element affects and whether the element can go:
+Behavior and examples: [Ids and sprites](../website/src/content/docs/guides/ids-and-sprites.md).
 
-```ts
-// <linearGradient id="a"/><path fill="url(#a)"/>
-findReferences(document, "a");
-// { references: [{ element: path, attribute: "fill" }], complete: true }
-```
+`findReferences(parent, id)` lists what refers to an id (A46). An editor needs it to know what a change of an element affects and whether the element can go.
 
 - **One entry for an attribute**, also when it refers to the id twice, in document order. For a `<style>` that refers to it, `attribute` is left out. What is a reference is described for `prefixIds` below; both use the same code.
 - **`complete`** is `false` in the cases in which `prefixIds` changes nothing, such as a `<script>`: the list has what can be read, but an empty one does not mean that nothing uses the id. The result is an object, so that this is not missed.
-- **The id does not have to exist**, so broken references are found as well.
-- **Only direct references.** When a path uses a gradient `b` that links to `a`, only `b` refers to `a`; call it again for `b`. References from inside the element itself are listed like others.
 - **One call reads the whole tree.** To count the references of every id in a large document, that is one pass for each.
 
-`prefixIds(parent, prefix)` puts a prefix before every `id` in a document or element and before every reference to one of them (A36), so several SVGs can stand in one HTML page, where ids are shared and `url(#a)` finds the first `a`:
-
-```ts
-prefixIds(document, "icon1_"); // true
-// <linearGradient id="icon1_a"/><path fill="url(#icon1_a)"/>
-```
+`prefixIds(parent, prefix)` puts a prefix before every `id` in a document or element and before every reference to one of them (A36), so several SVGs can stand in one HTML page, where ids are shared and `url(#a)` finds the first `a`.
 
 - **What is a reference.** `href` and `xlink:href`, also as the values of an animation of that attribute; `url(#…)` in any attribute and in `<style>`; `#a` in a selector; the id before the dot in `begin` and `end`; ARIA relations, and HTML attributes such as `for` inside `<foreignObject>`. `removeUnusedIds` finds references with the same code ([Context passes](OPTIMIZE.md#context-passes)).
 - **Only known ids.** A reference changes only when an element of the tree passed in has the id. `sprite.svg#a`, a reference to nothing and, when an element is passed, one to an id outside it stay as they are. In a `<style>`, `#abc` is a selector before a `{` and a color before a `;` or `}`, so a color never changes.
@@ -537,17 +466,11 @@ prefixIds(document, "icon1_"); // true
 - **The prefix** is an ASCII letter or `_`, then letters, digits, `_` and `-`, or a `TypeError` is thrown. It needs no escapes in CSS or URLs. No separator is added.
 - **`_` is a better separator than `-`.** In `begin="a-b.click"` SMIL reads `-` as a minus. Tested in the three browsers: Firefox needs `a\-b.click`, and Chromium and WebKit do not find the id either way. So a prefix with `-` gives `false` when an animation waits for an id that would change.
 - **Every call adds the prefix**, also to an id that starts with it. Skipping those would give `a` and `x_a` the same id, `x_a`.
-- **Not changed:** classes and `@keyframes` names, which `prefixClasses` changes. Links from outside, `file.svg#a`, and scripts of the page that look for an old id no longer find it.
 - **Tests.** In the corpus, every reference that found an element finds the prefixed one. The browser tests draw the corpus after prefixing and match 500 random ids per run, escaped with `CSS.escape()`, against the changed selector.
 
-`prefixClasses(parent, prefix)` does the same for the names in style sheets (A45). Illustrator calls the classes of every file `.cls-1`, `.cls-2` and so on, and a `<style>` applies to the whole page, so the second SVG restyles the first:
+`prefixClasses(parent, prefix)` does the same for the names in style sheets (A45). Illustrator calls the classes of every file `.cls-1`, `.cls-2` and so on, and a `<style>` applies to the whole page, so the second SVG restyles the first.
 
-```ts
-prefixClasses(document, "icon1_"); // true
-// <style>.icon1_cls-1{fill:red}</style><path class="icon1_cls-1 icon"/>
-```
-
-- **Only classes that a `<style>` of the tree selects** change, in selectors, in `class` and in the values of an animation of `class`. `icon` above stays, since the page may style it. A selector changes also when no element has its class, or it would match elements of the page.
+- **Only classes that a `<style>` of the tree selects** change; the page may style others. A selector changes also when no element has its class, or it would match elements of the page.
 - **`@keyframes` names** change too, with `animation` and `animation-name` in style sheets and `style` attributes. A name without `@keyframes` in the tree stays.
 - **All or nothing**, as with `prefixIds`: `false` with a `<script>`, an event handler attribute, a `javascript:` link, `@import`, `<?xml-stylesheet?>`, or an attribute selector that compares `class` or `style`, such as `[class^="a"]`. When there are `@keyframes`, also with a `var()` or another function that may give an animation its name, and with a name that is a keyword of `animation`, such as `ease`.
 - **Selectors without a class**, such as `path` or `*`, still match in the whole page. Limiting them to the SVG would take a class or an id more in each selector, which changes which rule wins. Names of fonts, layers and custom properties do not change either.
@@ -556,24 +479,11 @@ prefixClasses(document, "icon1_"); // true
 
 ## Sprites
 
-`createSprite(icons)` puts icons into one document, each as a `<symbol>` (A47), so a page loads them once and draws one with `<use>`:
-
-```ts
-const sprite = createSprite([
-  { id: "home", document: home },
-  { id: "logo", document: logo },
-]);
-// <svg xmlns="…"><symbol id="home" viewBox="0 0 24 24" fill="none">…</symbol>…</svg>
-```
-
-```html
-<svg width="24" height="24"><use href="sprite.svg#home" /></svg>
-```
+`createSprite(icons)` puts icons into one document, each as a `<symbol>` (A47), so a page loads them once and draws one with `<use>` ([Sprites](../website/src/content/docs/guides/ids-and-sprites.md#sprites)).
 
 - **The root becomes the symbol** with its attributes, so a `fill`, a `stroke` or a class there still applies to the content. `id`, `x`, `y`, `width`, `height` and `version` do not move, and neither do `width` and `height` in its `style`: the page sets the size. Without a `viewBox`, the symbol gets one from a size in absolute units. When something in the icon refers to the id of its root, a `<g>` around the content keeps it.
 - **Names get a prefix** with `prefixIds` and `prefixClasses` ([References](#references)): `home_` for `home`. `-` becomes `_`, a digit gets a `_` before it, and a number is added where the ids or prefixes of two icons could meet, as with the icons `a` and `a_b`. Do not rely on the prefixed names.
 - **Ids of icons** are ASCII letters, digits, `_` and `-`, which need no escape in a link, or a `TypeError` is thrown, as for a repeated id. An array keeps the order of the icons, which an object does not for keys such as `"123"`.
 - **Icons that cannot be isolated throw** an `Error` with the id of the icon and the reason, rather than change others: those that `prefixIds` or `prefixClasses` cannot change, and those with a `<style>` that has a selector without a class or an id outside of functions, such as `path`, `*` or `:not(.a)`, or that selects the root, as `svg` and `:root` do. Rules in `@media` are read as well. A `transform`, `clip-path`, `mask` or `filter` on the root throws too: there it works on the box of the root in pixels of the page, and tests in the three browsers show another picture on a symbol. One that a class of the root sets is not found.
-- **In an HTML page**, hide the sprite with `width="0" height="0" style="position:absolute"` on its root. With `display:none`, gradients in it may not be drawn. `createSprite` does not add this, since a file does not need it.
-- **Not optimized.** Call `optimizeDocument` for each icon before.
+- **In an HTML page**, the sprite has to be hidden by hand: `createSprite` does not add the attributes for it, since a file does not need them.
 - **Tests.** In the browsers, the icons of the corpus, in groups of ten, and icons with the same ids and classes are drawn from a sprite and compared with the files.
