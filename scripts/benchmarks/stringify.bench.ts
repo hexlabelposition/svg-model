@@ -1,7 +1,12 @@
-import { parse, stringify } from "svg-model";
-import { parseSync as svgsonParse, stringify as svgsonStringify } from "svgson";
+import * as svgModel from "svg-model";
+import * as svgson from "svgson";
 import { test } from "vitest";
 import { inputs } from "./inputs";
+
+// Vitest reads an imported name from its module on every use, which would be
+// measured too, so the functions are read once here.
+const { parse, stringify } = svgModel;
+const { parseSync: svgsonParse, stringify: svgsonStringify } = svgson;
 
 // svg-parser has no serializer, so stringify is compared with svgson only.
 // Each library writes the tree its own parser produced.
