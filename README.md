@@ -1,29 +1,73 @@
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/hexlabelposition/svg-model/main/website/public/favicon.svg" alt="" width="96" height="96" />
+
 # svg-model
 
-Parse, edit, measure and optimize SVG as plain objects, in any JavaScript runtime. No dependencies, and a bundle contains only the functions you import.
+Parse, edit, measure and optimize SVG as plain objects, in any JavaScript runtime.
+
+[![npm](https://img.shields.io/npm/v/svg-model)](https://www.npmjs.com/package/svg-model)
+[![CI](https://github.com/hexlabelposition/svg-model/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hexlabelposition/svg-model/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/npm/l/svg-model)](./LICENSE)
 
 **[Documentation](https://hexlabelposition.github.io/svg-model/)** · [Getting started](https://hexlabelposition.github.io/svg-model/getting-started/) · [Benchmarks](https://hexlabelposition.github.io/svg-model/benchmarks/)
+
+</div>
+
+> **0.x:** until 1.0, any minor release may change the API.
+
+No DOM and no dependencies: a document is a tree of plain objects, and a bundle contains only the functions you import.
 
 ```sh
 npm install svg-model
 ```
 
+## How to use
+
+Take an icon from an editor, make it follow the text color, optimize it and trim the empty space around it:
+
 ```ts
-import { optimizeDocument, parse, replaceColor, stringify } from "svg-model";
+import {
+  fitViewBox,
+  getElementBounds,
+  getRoot,
+  optimizeDocument,
+  parse,
+  replaceColor,
+  stringify,
+} from "svg-model";
 
-const icon = parse(
-  '<svg viewBox="0 0 24 24"><path fill="red" d="M 4 4 L 20 4 L 20 20 Z"/></svg>',
-);
+const icon = parse(`
+  <svg viewBox="0 0 24 24">
+    <!-- Exported from an editor -->
+    <rect width="24" height="24" fill="none"/>
+    <path fill="#FF0000" d="M 12,4 C 16.418,4 20,7.582 20,12 L 4,12 C 4,7.582 7.582,4 12,4 Z"/>
+  </svg>
+`);
 
-replaceColor(icon, "red", "currentColor");
+// Edit: elements and attributes are plain objects
+const svg = getRoot(icon);
+svg.attributes.class = "icon";
+replaceColor(icon, "red", "currentColor"); // 1
+
+// Measure: without a browser
+getElementBounds(svg, svg, { painted: true });
+// { x: 4, y: 4, width: 16, height: 8 }
+
+// Optimize, then trim the empty space
 optimizeDocument(icon);
+fitViewBox(icon); // true
 
 stringify(icon);
-// <svg viewBox="0 0 24 24"><path fill="currentColor" d="m4 4h16v16z"/></svg>
+// <svg viewBox="4 4 16 8" class="icon"><path fill="currentColor" d="m12 4c4.418 0 8 3.582 8 8H4c0-4.418 3.582-8 8-8z"/></svg>
 ```
 
-> **0.x:** until 1.0, any minor release may change the API.
+## Learn more
 
-To work on svg-model itself, start with [CONTRIBUTING](./CONTRIBUTING.md) and [ARCHITECTURE](./ARCHITECTURE.md). To report a vulnerability, see [SECURITY](./SECURITY.md).
+- [Architecture](./ARCHITECTURE.md)
+- [Contributing](./CONTRIBUTING.md)
+- [Security](./SECURITY.md)
+
+## License
 
 [MIT](./LICENSE)
