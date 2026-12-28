@@ -113,6 +113,12 @@ describe("applyTransforms", () => {
         "with an inherited fill with url()",
         element("svg", {}, [element("g", { fill: "url(#a) red" }, [path()])]),
       ],
+      [
+        "with a fill with url() that an invalid value does not replace",
+        element("svg", { fill: "url(#a)" }, [
+          path({ fill: "#000 !important" }),
+        ]),
+      ],
       ["with markers", element("svg", { "marker-end": "url(#m)" }, [path()])],
       ["with a clip", element("svg", {}, [path({ "clip-path": "url(#c)" })])],
       ["with a mask", element("svg", {}, [path({ mask: "url(#m)" })])],

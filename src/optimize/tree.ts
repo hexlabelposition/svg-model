@@ -6,6 +6,7 @@ import {
 } from "../ast";
 import { parseStyle, readProperty } from "../attributes";
 import { hasUnknownReferences } from "../references";
+import { splitImportant } from "../shared";
 
 /**
  * Elements whose children are drawn in their own coordinates, through their
@@ -61,12 +62,18 @@ export const isLinked = (
 /**
  * Returns the value an element declares for a property, in its `style`
  * attribute or as a presentation attribute, the first winning, or `undefined`
- * when it declares none.
+ * when it declares none. Browsers ignore an attribute with `!important`, which
+ * only a declaration may have.
  */
-export const declaredValue = (
+export function declaredValue(
   element: SvgElement,
   property: string,
-): string | undefined => readProperty(element, property)?.text.trim();
+): string | undefined {
+  const found = readProperty(element, property);
+  if (found === undefined) return undefined;
+  const { text, inStyle } = found;
+  return !inStyle && splitImportant(text).important ? undefined : text.trim();
+}
 
 /** Whether an element's `style` attribute sets a property that moves it. */
 export const isStyledToMove = (element: SvgElement): boolean => {
