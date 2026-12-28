@@ -8,14 +8,14 @@ sidebar:
 These functions tell where an element ends up in the drawing, without a browser. The examples use one document:
 
 ```ts
-import { find, getRoot, isElement, parse } from "svg-model";
+import * as som from "svg-model";
 
-const doc = parse(
+const doc = som.parse(
   '<svg viewBox="0 0 100 100"><g transform="translate(5 6)"><rect transform="scale(2)" width="10" height="10"/></g></svg>',
 );
-const svg = getRoot(doc);
-const group = find(svg, isElement)!;
-const rect = find(group, isElement)!;
+const svg = som.getRoot(doc);
+const group = som.find(svg, som.isElement)!;
+const rect = som.find(group, som.isElement)!;
 ```
 
 ## Matrix of an element
@@ -23,9 +23,10 @@ const rect = find(group, isElement)!;
 `getElementMatrix` returns the matrix from an element to the root, through every `transform` and nested `<svg>` on the way:
 
 ```ts
-import { getElementMatrix } from "svg-model";
+import * as som from "svg-model";
+// or: import { getElementMatrix } from "svg-model";
 
-getElementMatrix(svg, rect); // { a: 2, b: 0, c: 0, d: 2, e: 5, f: 6 }
+som.getElementMatrix(svg, rect); // { a: 2, b: 0, c: 0, d: 2, e: 5, f: 6 }
 ```
 
 The `transform` and `viewBox` of the root itself are not part of it, so the result does not depend on the size of the drawing on a page.
@@ -33,10 +34,13 @@ The `transform` and `viewBox` of the root itself are not part of it, so the resu
 A `transform` in a `style` attribute counts too, and so do `translate`, `rotate`, `scale`, `transform-origin` and `transform-box: fill-box`, with absolute units such as `px`, `mm` and `deg`:
 
 ```ts
-const turned = parse(
+const turned = som.parse(
   '<svg><rect style="transform: translate(10px, 5px) rotate(90deg)"/></svg>',
 );
-getElementMatrix(getRoot(turned), find(getRoot(turned), isElement)!);
+som.getElementMatrix(
+  som.getRoot(turned),
+  som.find(som.getRoot(turned), som.isElement)!,
+);
 // { a: 0, b: 1, c: -1, d: 0, e: 10, f: 5 }
 ```
 
@@ -55,10 +59,11 @@ Animations and scripts are not taken into account.
 `getElementBounds` returns the box of a shape, or of everything in a group, in the coordinates of the root:
 
 ```ts
-import { getElementBounds } from "svg-model";
+import * as som from "svg-model";
+// or: import { getElementBounds } from "svg-model";
 
-getElementBounds(svg, rect); // { x: 5, y: 6, width: 20, height: 20 }
-getElementBounds(svg, group); // { x: 5, y: 6, width: 20, height: 20 }
+som.getElementBounds(svg, rect); // { x: 5, y: 6, width: 20, height: 20 }
+som.getElementBounds(svg, group); // { x: 5, y: 6, width: 20, height: 20 }
 ```
 
 For the bounds in the coordinates of the element, as `getBBox()` gives them, pass it as the root too: `getElementBounds(rect, rect)`.
@@ -77,7 +82,7 @@ They are `undefined` when the matrix is, and also when something in the element 
 ```ts
 // The stroke is 1 unit wide, scaled by 2:
 rect.attributes.stroke = "red";
-getElementBounds(svg, rect, { painted: true });
+som.getElementBounds(svg, rect, { painted: true });
 // { x: 4, y: 5, width: 22, height: 22 }
 ```
 
@@ -91,7 +96,7 @@ The size of a text depends on the font, so a group with a text has no bounds, un
 
 ```ts no-run
 // `nodes` is a Map from the elements to their nodes on the page:
-getElementBounds(svg, group, {
+som.getElementBounds(svg, group, {
   measureText: (text) => nodes.get(text)?.getBBox(),
 });
 ```
@@ -103,9 +108,10 @@ Return the box in the coordinates of the text, without its `transform`, as `getB
 Each call searches the root for the element. For many elements, `getElementMatrices` and `getElementBoundsMap` do all of them in one pass:
 
 ```ts
-import { getElementBoundsMap } from "svg-model";
+import * as som from "svg-model";
+// or: import { getElementBoundsMap } from "svg-model";
 
-const bounds = getElementBoundsMap(svg);
+const bounds = som.getElementBoundsMap(svg);
 bounds.get(rect); // { x: 5, y: 6, width: 20, height: 20 }
 ```
 
@@ -116,25 +122,26 @@ An element without a matrix or bounds is not in the map. The map describes the d
 `fitViewBox` removes the empty space around a drawing, with its strokes counted:
 
 ```ts
-import { fitViewBox } from "svg-model";
+import * as som from "svg-model";
+// or: import { fitViewBox } from "svg-model";
 
-const icon = parse(
+const icon = som.parse(
   '<svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12"/></svg>',
 );
 
-fitViewBox(icon); // true
-getRoot(icon).attributes.viewBox; // "4 6 16 12"
+som.fitViewBox(icon); // true
+som.getRoot(icon).attributes.viewBox; // "4 6 16 12"
 ```
 
 `padding` leaves some space on each side, in the units of the `viewBox`, and may go past its old edge:
 
 ```ts
-const padded = parse(
+const padded = som.parse(
   '<svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12"/></svg>',
 );
 
-fitViewBox(padded, { padding: 1 }); // true
-getRoot(padded).attributes.viewBox; // "3 5 18 14"
+som.fitViewBox(padded, { padding: 1 }); // true
+som.getRoot(padded).attributes.viewBox; // "3 5 18 14"
 ```
 
 - **`width` and `height` stay,** so an icon keeps its size on the page and its drawing gets larger.

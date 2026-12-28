@@ -10,11 +10,14 @@ sidebar:
 `findReferences` lists what uses an element, such as the shapes a gradient fills:
 
 ```ts
-import { findReferences, parse } from "svg-model";
+import * as som from "svg-model";
+// or: import { findReferences } from "svg-model";
 
-const doc = parse('<svg><linearGradient id="a"/><path fill="url(#a)"/></svg>');
+const doc = som.parse(
+  '<svg><linearGradient id="a"/><path fill="url(#a)"/></svg>',
+);
 
-const { references, complete } = findReferences(doc, "a");
+const { references, complete } = som.findReferences(doc, "a");
 references.map(({ element, attribute }) => [element.name, attribute]);
 // [["path", "fill"]]
 complete; // true
@@ -31,24 +34,26 @@ complete; // true
 SVGs in one HTML page share their ids, so the gradient of one can end up in another. A prefix for each keeps them apart:
 
 ```ts
-import { prefixIds, stringify } from "svg-model";
+import * as som from "svg-model";
+// or: import { prefixIds } from "svg-model";
 
-prefixIds(doc, "icon1_"); // true
-stringify(doc);
+som.prefixIds(doc, "icon1_"); // true
+som.stringify(doc);
 // <svg><linearGradient id="icon1_a"/><path fill="url(#icon1_a)"/></svg>
 ```
 
 `prefixClasses` does the same for classes such as `.cls-1`, which Illustrator writes in every file, and for `@keyframes`. A class that no `<style>` in the document selects stays as it is, since the page may style it:
 
 ```ts
-import { prefixClasses } from "svg-model";
+import * as som from "svg-model";
+// or: import { prefixClasses } from "svg-model";
 
-const logo = parse(
+const logo = som.parse(
   '<svg><style>.cls-1{fill:red}</style><path class="cls-1 icon"/></svg>',
 );
 
-prefixClasses(logo, "icon1_"); // true
-stringify(logo);
+som.prefixClasses(logo, "icon1_"); // true
+som.stringify(logo);
 // <svg><style>.icon1_cls-1{fill:red}</style><path class="icon1_cls-1 icon"/></svg>
 ```
 
@@ -66,22 +71,23 @@ Both return `false` and change nothing when they cannot update every reference: 
 `createSprite` puts icons into one file, each as a `<symbol>` with its names prefixed. The icons you pass do not change:
 
 ```ts
-import { createSprite } from "svg-model";
+import * as som from "svg-model";
+// or: import { createSprite } from "svg-model";
 
-const sprite = createSprite([
+const sprite = som.createSprite([
   {
     id: "home",
-    document: parse('<svg viewBox="0 0 24 24"><path d="M3 9h18"/></svg>'),
+    document: som.parse('<svg viewBox="0 0 24 24"><path d="M3 9h18"/></svg>'),
   },
   {
     id: "plus",
-    document: parse(
+    document: som.parse(
       '<svg viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/></svg>',
     ),
   },
 ]);
 
-stringify(sprite);
+som.stringify(sprite);
 // <svg xmlns="http://www.w3.org/2000/svg"><symbol id="home" viewBox="0 0 24 24"><path d="M3 9h18"/></symbol><symbol id="plus" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/></symbol></svg>
 ```
 

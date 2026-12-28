@@ -16,7 +16,7 @@ Parse, edit, measure and optimize SVG as plain objects, in any JavaScript runtim
 
 > **0.x:** until 1.0, any minor release may change the API.
 
-No DOM and no dependencies: a document is a tree of plain objects, and a bundle contains only the functions you import.
+No DOM and no dependencies: a document is a tree of plain objects, and a bundle contains only the functions you use.
 
 ```sh
 npm install svg-model
@@ -27,17 +27,9 @@ npm install svg-model
 Take an icon from an editor, make it follow the text color, optimize it and trim the empty space around it:
 
 ```ts
-import {
-  fitViewBox,
-  getElementBounds,
-  getRoot,
-  optimizeDocument,
-  parse,
-  replaceColor,
-  stringify,
-} from "svg-model";
+import * as som from "svg-model";
 
-const icon = parse(`
+const icon = som.parse(`
   <svg viewBox="0 0 24 24">
     <!-- Exported from an editor -->
     <rect width="24" height="24" fill="none"/>
@@ -46,19 +38,19 @@ const icon = parse(`
 `);
 
 // Edit: elements and attributes are plain objects
-const svg = getRoot(icon);
+const svg = som.getRoot(icon);
 svg.attributes.class = "icon";
-replaceColor(icon, "red", "currentColor"); // 1
+som.replaceColor(icon, "red", "currentColor"); // 1
 
 // Measure: without a browser
-getElementBounds(svg, svg, { painted: true });
+som.getElementBounds(svg, svg, { painted: true });
 // { x: 4, y: 4, width: 16, height: 8 }
 
 // Optimize, then trim the empty space
-optimizeDocument(icon);
-fitViewBox(icon); // true
+som.optimizeDocument(icon);
+som.fitViewBox(icon); // true
 
-stringify(icon);
+som.stringify(icon);
 // <svg viewBox="4 4 16 8" class="icon"><path fill="currentColor" d="m12 4c4.418 0 8 3.582 8 8H4c0-4.418 3.582-8 8-8z"/></svg>
 ```
 

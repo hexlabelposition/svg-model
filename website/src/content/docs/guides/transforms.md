@@ -10,15 +10,16 @@ sidebar:
 `parseTransform` reads a `transform` attribute in the syntax browsers apply there, and `stringifyTransform` writes the list back:
 
 ```ts
-import { parseTransform, stringifyTransform } from "svg-model";
+import * as som from "svg-model";
+// or: import { parseTransform, stringifyTransform } from "svg-model";
 
-const list = parseTransform("translate(10,20) rotate(90)")!;
+const list = som.parseTransform("translate(10,20) rotate(90)")!;
 list;
 // [{ type: "translate", x: 10, y: 20 }, { type: "rotate", angle: 90 }]
 
-stringifyTransform(list); // "translate(10 20) rotate(90)"
+som.stringifyTransform(list); // "translate(10 20) rotate(90)"
 
-parseTransform("rotate(45deg)"); // undefined: units work only in CSS
+som.parseTransform("rotate(45deg)"); // undefined: units work only in CSS
 ```
 
 | Function                               | Fields                       |
@@ -34,9 +35,10 @@ Arguments that are left out are left out of the result too. The syntax of the CS
 `minifyTransform` writes a list as short as possible, with the same matrix:
 
 ```ts
-import { minifyTransform } from "svg-model";
+import * as som from "svg-model";
+// or: import { minifyTransform } from "svg-model";
 
-minifyTransform(parseTransform("matrix(1, 0, 0, 1, 10, 20)")!);
+som.minifyTransform(som.parseTransform("matrix(1, 0, 0, 1, 10, 20)")!);
 // "translate(10 20)"
 ```
 
@@ -45,12 +47,13 @@ minifyTransform(parseTransform("matrix(1, 0, 0, 1, 10, 20)")!);
 `getTransformMatrix` combines a list into one matrix, with the fields of a `DOMMatrix`:
 
 ```ts
-import { getTransformMatrix } from "svg-model";
+import * as som from "svg-model";
+// or: import { getTransformMatrix } from "svg-model";
 
-const matrix = getTransformMatrix(list);
+const matrix = som.getTransformMatrix(list);
 matrix; // { a: 0, b: 1, c: -1, d: 0, e: 10, f: 20 }
 
-stringifyTransform([{ type: "matrix", ...matrix }]); // "matrix(0 1 -1 0 10 20)"
+som.stringifyTransform([{ type: "matrix", ...matrix }]); // "matrix(0 1 -1 0 10 20)"
 ```
 
 The last function in a list applies first: `translate(10 20) rotate(90)` rotates, then moves. Right angles are exact, without noise such as `6e-17`. For the identity, call `getTransformMatrix([])`.
@@ -58,14 +61,15 @@ The last function in a list applies first: `translate(10 20) rotate(90)` rotates
 `multiplyMatrix(m, n)` applies `n` first and then `m`, `invertMatrix` undoes a matrix, and `transformPoint` maps a point:
 
 ```ts
-import { invertMatrix, multiplyMatrix, transformPoint } from "svg-model";
+import * as som from "svg-model";
+// or: import { invertMatrix, multiplyMatrix, transformPoint } from "svg-model";
 
 const translate = { a: 1, b: 0, c: 0, d: 1, e: 10, f: 0 };
 const scale = { a: 2, b: 0, c: 0, d: 2, e: 0, f: 0 };
 
-const both = multiplyMatrix(translate, scale); // scales, then moves
-transformPoint(both, { x: 1, y: 1 }); // { x: 12, y: 2 }
-transformPoint(invertMatrix(both)!, { x: 12, y: 2 }); // { x: 1, y: 1 }
+const both = som.multiplyMatrix(translate, scale); // scales, then moves
+som.transformPoint(both, { x: 1, y: 1 }); // { x: 12, y: 2 }
+som.transformPoint(som.invertMatrix(both)!, { x: 12, y: 2 }); // { x: 1, y: 1 }
 ```
 
 `invertMatrix` returns `undefined` for a matrix without an inverse, such as that of `scale(0)`.
@@ -75,10 +79,11 @@ transformPoint(invertMatrix(both)!, { x: 12, y: 2 }); // { x: 1, y: 1 }
 `transformPath` draws path data through a matrix, arcs included:
 
 ```ts
-import { parsePath, stringifyPath, transformPath } from "svg-model";
+import * as som from "svg-model";
+// or: import { transformPath } from "svg-model";
 
-const path = parsePath("M0 0 h10 a5 5 0 0 1 0 10")!;
-stringifyPath(transformPath(path, matrix));
+const path = som.parsePath("M0 0 h10 a5 5 0 0 1 0 10")!;
+som.stringifyPath(som.transformPath(path, matrix));
 // "M10 20 L10 30 A5 5 0 0 1 0 30"
 ```
 

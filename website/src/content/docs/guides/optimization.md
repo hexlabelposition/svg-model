@@ -10,14 +10,15 @@ sidebar:
 `optimizeDocument` makes a document smaller and keeps its picture:
 
 ```ts
-import { optimizeDocument, parse, stringify } from "svg-model";
+import * as som from "svg-model";
+// or: import { optimizeDocument } from "svg-model";
 
-const doc = parse(
+const doc = som.parse(
   `<svg version="1.1" viewBox="0 0 24 24"><path fill="none" d="M0 0h24v24H0z"/>` +
     `<path fill="#ff0000" d="M 2,2 C 4.761,2 7,4.239 7,7 H 2 Z"/></svg>`,
 );
-optimizeDocument(doc);
-stringify(doc);
+som.optimizeDocument(doc);
+som.stringify(doc);
 // <svg viewBox="0 0 24 24"><path fill="red" d="m2 2a5 5 0 015 5H2z"/></svg>
 ```
 
@@ -48,16 +49,17 @@ Behind the preset is a set of passes, each its own function. They keep the pictu
 For another set, call the ones you need, and only they get into your bundle:
 
 ```ts
-import { minifyColors, minifyPaths, removeComments } from "svg-model";
+import * as som from "svg-model";
+// or: import { minifyColors, minifyPaths, removeComments } from "svg-model";
 
-const icon = parse(
+const icon = som.parse(
   `<svg viewBox="0 0 24 24"><!-- Generator: editor -->` +
     `<path fill="#FF0000" d="M 10 20 L 10 30 L 15.5 30 Z"/></svg>`,
 );
-removeComments(icon);
-minifyColors(icon);
-minifyPaths(icon);
-stringify(icon);
+som.removeComments(icon);
+som.minifyColors(icon);
+som.minifyPaths(icon);
+som.stringify(icon);
 // <svg viewBox="0 0 24 24"><path fill="red" d="m10 20v10h5.5z"/></svg>
 ```
 
@@ -92,12 +94,13 @@ These keep the picture too, but remove what a page, an editor or a reader of the
 | `removeUnusedIds`  | Ids that nothing in the document refers to                          |
 
 ```ts
-import { removeUnusedIds } from "svg-model";
+import * as som from "svg-model";
+// or: import { removeUnusedIds } from "svg-model";
 
-const drawing = parse('<svg><path id="path12" d="M0 0h9v9"/></svg>');
-removeUnusedIds(drawing);
-optimizeDocument(drawing);
-stringify(drawing);
+const drawing = som.parse('<svg><path id="path12" d="M0 0h9v9"/></svg>');
+som.removeUnusedIds(drawing);
+som.optimizeDocument(drawing);
+som.stringify(drawing);
 // <svg><path d="M0 0h9v9"/></svg>
 ```
 
@@ -108,14 +111,15 @@ stringify(drawing);
 The functions for one path take the precision from you, as rounding is never implicit:
 
 ```ts
-import { minifyPath, parsePath, roundPath, simplifyPath } from "svg-model";
+import * as som from "svg-model";
+// or: import { minifyPath, roundPath, simplifyPath } from "svg-model";
 
-const path = parsePath("M10.0042 20.0018 L10.0042 30.5 L20 30.5 Z")!;
-minifyPath(roundPath(path, 2)); // "m10 20v10.5h10z"
+const path = som.parsePath("M10.0042 20.0018 L10.0042 30.5 L20 30.5 Z")!;
+som.minifyPath(som.roundPath(path, 2)); // "m10 20v10.5h10z"
 
 // Curves within 0.01 of an arc become arcs:
-const curve = parsePath("M0 0 C2.761 0 5 2.239 5 5")!;
-minifyPath(simplifyPath(curve, 0.01)); // "m0 0a5 5 0 015 5"
+const curve = som.parsePath("M0 0 C2.761 0 5 2.239 5 5")!;
+som.minifyPath(som.simplifyPath(curve, 0.01)); // "m0 0a5 5 0 015 5"
 ```
 
 - **`roundPath`** rounds positions, so errors do not add up along a path of relative commands. The radius of an arc is kept where rounding would change its shape.
@@ -125,10 +129,11 @@ minifyPath(simplifyPath(curve, 0.01)); // "m0 0a5 5 0 015 5"
 `getPathPrecision` gives the decimal places that suit a drawing, as `roundPaths` uses them:
 
 ```ts
-import { getPathPrecision, getTransformMatrix } from "svg-model";
+import * as som from "svg-model";
+// or: import { getPathPrecision } from "svg-model";
 
 const viewBox = { x: 0, y: 0, width: 24, height: 24 };
-getPathPrecision(viewBox, getTransformMatrix([])); // 3
+som.getPathPrecision(viewBox, som.getTransformMatrix([])); // 3
 ```
 
 The second argument is the matrix from the path to the root, since a path in `scale(10)` needs more places. `getElementMatrix`, described in [Layout](../layout/#matrix-of-an-element), gives it.

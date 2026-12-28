@@ -10,9 +10,9 @@ Colors in SVG are written in many places: in attributes, `style` attributes, `<s
 The examples on this page use one icon:
 
 ```ts
-import { parse } from "svg-model";
+import * as som from "svg-model";
 
-const icon = parse(
+const icon = som.parse(
   '<svg><style>.a { fill: #F00 }</style><path fill="red" stroke="rgb(0 0 255)"/></svg>',
 );
 ```
@@ -22,9 +22,10 @@ const icon = parse(
 `extractColors` lists every use of a color, with its `value` as written:
 
 ```ts
-import { extractColors } from "svg-model";
+import * as som from "svg-model";
+// or: import { extractColors } from "svg-model";
 
-extractColors(icon).map((use) => use.value);
+som.extractColors(icon).map((use) => use.value);
 // ["#F00", "red", "rgb(0 0 255)"]
 ```
 
@@ -50,11 +51,14 @@ A color is found where it is written, not where it shows:
 `#F00` and `red` are the same color in two notations. To show a palette, bring the colors to one form with `normalizeColor` and `stringifyColor`:
 
 ```ts
-import { extractColors, normalizeColor, stringifyColor } from "svg-model";
+import * as som from "svg-model";
+// or: import { normalizeColor, stringifyColor } from "svg-model";
 
-const colors = extractColors(icon).flatMap(({ color }) =>
-  color ? [stringifyColor(normalizeColor(color))] : [],
-);
+const colors = som
+  .extractColors(icon)
+  .flatMap(({ color }) =>
+    color ? [som.stringifyColor(som.normalizeColor(color))] : [],
+  );
 
 [...new Set(colors)];
 // ["#f00", "#00f"]
@@ -65,11 +69,12 @@ const colors = extractColors(icon).flatMap(({ color }) =>
 `replaceColor` changes every color that looks the same, whatever notation it is written in, and returns how many it replaced:
 
 ```ts
-import { replaceColor, stringify } from "svg-model";
+import * as som from "svg-model";
+// or: import { replaceColor } from "svg-model";
 
-replaceColor(icon, "red", "currentColor"); // 2
+som.replaceColor(icon, "red", "currentColor"); // 2
 
-stringify(icon);
+som.stringify(icon);
 // <svg><style>.a { fill: currentColor }</style><path fill="currentColor" stroke="rgb(0 0 255)"/></svg>
 ```
 
@@ -103,11 +108,12 @@ Not read are `color()`, `color-mix()`, `calc()`, `var()` and system colors such 
 `parseColor` and `stringifyColor` read and write a single color, and `minifyColor` gives its shortest form:
 
 ```ts
-import { minifyColor, parseColor } from "svg-model";
+import * as som from "svg-model";
+// or: import { minifyColor, parseColor } from "svg-model";
 
-parseColor("#f00"); // { type: "hex", red: 255, green: 0, blue: 0, alpha: 1 }
-minifyColor(parseColor("rgb(255, 0, 0)")!); // "red"
-minifyColor(parseColor("#f008")!); // undefined: transparent
+som.parseColor("#f00"); // { type: "hex", red: 255, green: 0, blue: 0, alpha: 1 }
+som.minifyColor(som.parseColor("rgb(255, 0, 0)")!); // "red"
+som.minifyColor(som.parseColor("#f008")!); // undefined: transparent
 ```
 
 `minifyColor` gives only forms that every SVG 1.1 renderer reads. It returns `undefined` for transparent colors, `currentColor`, and `lab()`, `lch()`, `oklab()` and `oklch()`.
@@ -115,6 +121,6 @@ minifyColor(parseColor("#f008")!); // undefined: transparent
 `normalizeColor` converts a color to sRGB with 8 bits for each channel. A color outside of sRGB is clamped, as browsers do on an sRGB screen, so keep the original for wide-gamut screens. `currentColor` stays as it is:
 
 ```ts
-stringifyColor(normalizeColor(parseColor("oklch(0.7 0.4 150)")!)); // "#00d600"
-stringifyColor(normalizeColor(parseColor("rgb(300, 0, 0)")!)); // "#f00"
+som.stringifyColor(som.normalizeColor(som.parseColor("oklch(0.7 0.4 150)")!)); // "#00d600"
+som.stringifyColor(som.normalizeColor(som.parseColor("rgb(300, 0, 0)")!)); // "#f00"
 ```

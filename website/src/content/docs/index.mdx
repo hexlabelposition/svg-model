@@ -38,16 +38,16 @@ hero:
 import { Card, CardGrid } from "@astrojs/starlight/components";
 
 ```ts
-import { optimizeDocument, parse, replaceColor, stringify } from "svg-model";
+import * as som from "svg-model";
 
-const icon = parse(
+const icon = som.parse(
   '<svg viewBox="0 0 24 24"><path fill="red" d="M 4 4 L 20 4 L 20 20 Z"/></svg>',
 );
 
-replaceColor(icon, "red", "currentColor");
-optimizeDocument(icon);
+som.replaceColor(icon, "red", "currentColor");
+som.optimizeDocument(icon);
 
-stringify(icon);
+som.stringify(icon);
 // <svg viewBox="0 0 24 24"><path fill="currentColor" d="m4 4h16v16z"/></svg>
 ```
 
@@ -64,6 +64,6 @@ stringify(icon);
     `parse` → `stringify`.
   </Card>
   <Card title="Small bundles" icon="rocket">
-    No dependencies, and a bundle contains only the functions you import.
+    No dependencies, and a bundle contains only the functions you use.
   </Card>
 </CardGrid>
