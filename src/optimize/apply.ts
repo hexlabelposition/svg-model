@@ -148,14 +148,14 @@ function applyIn(
  * @example
  * ```ts
  * // <svg><path transform="translate(10 0)" d="M0 0 L10 10"/></svg>
- * applyTransforms(document);
+ * applyTransformsToPaths(document);
  * // <svg><path d="m10 0 10 10"/></svg>
  * ```
  *
  * @throws {TypeError} If the document does not have exactly one root
  *   element, as in `getRoot`.
  */
-export function applyTransforms(document: SvgDocument): void {
+export function applyTransformsToPaths(document: SvgDocument): void {
   const root = getRoot(document);
   const sheets = styleSheets(document);
   if (sheets === undefined || mentions(sheets, styledWords)) return;

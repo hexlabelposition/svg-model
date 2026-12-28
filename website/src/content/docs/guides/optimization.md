@@ -38,7 +38,7 @@ Behind the preset is a set of passes, each its own function. They keep the pictu
 | `removeInvisibleElements`    | Removes what draws nothing: empty squares, hidden layers, empty groups |
 | `removeRedundantAttributes`  | Removes attributes and `style` declarations that change nothing        |
 | `minifyAllColors`            | Writes colors in their shortest form                                   |
-| `applyTransforms`            | Applies `transform` to path data where that is shorter                 |
+| `applyTransformsToPaths`     | Applies `transform` to path data where that is shorter                 |
 | `roundAllPaths`              | Rounds paths, by the size of the drawing                               |
 | `simplifyAllPaths`           | Writes curves as arcs, quadratic curves or lines where they match      |
 | `minifyAllPaths`             | Writes path data in as few characters as possible                      |
@@ -70,7 +70,7 @@ A pass leaves alone what it cannot be sure about. With a `<script>`, an event ha
 - **`removeInvisibleElements`** keeps transparent elements, which animations often show, and anything that something refers to. It also keeps shapes with a `<title>` or an ARIA attribute.
 - **`removeRedundantAttributes`** keeps every property that a `<style>` mentions or an animation sets.
 - **`minifyAllColors`** keeps transparent colors and `lab()`, `lch()`, `oklab()` and `oklch()`, which have no form that every SVG 1.1 renderer reads.
-- **`applyTransforms`** keeps the `transform` of a path with a stroke, markers, a gradient or a clip path, since these would change.
+- **`applyTransformsToPaths`** keeps the `transform` of a path with a stroke, markers, a gradient or a clip path, since these would change.
 - **`roundAllPaths`** and **`simplifyAllPaths`** keep paths whose scale is not known, such as those in `<defs>`, `<symbol>` or a nested `<svg>`. `simplifyAllPaths` also keeps paths with a stroke or markers.
 - **`removeFormattingWhitespace`** keeps the spaces in `<text>`, `<title>`, `<desc>`, `<style>` and `<foreignObject>`, and under `xml:space="preserve"`.
 

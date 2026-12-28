@@ -1,7 +1,7 @@
 import type { SvgDocument } from "../ast";
 import { getRoot } from "../ast";
 import { minifyAllColors } from "../colors";
-import { applyTransforms } from "./apply";
+import { applyTransformsToPaths } from "./apply";
 import { removeComments } from "./comments";
 import { removeInvisibleElements } from "./invisible";
 import { removeUnusedNamespaces } from "./namespaces";
@@ -15,7 +15,7 @@ import { removeFormattingWhitespace } from "./whitespace";
 /**
  * The safe preset: makes a document smaller with every pass that draws the
  * same picture, in this order: `removeComments`, `removeInvisibleElements`,
- * `removeRedundantAttributes`, `minifyAllColors`, `applyTransforms`,
+ * `removeRedundantAttributes`, `minifyAllColors`, `applyTransformsToPaths`,
  * `roundAllPaths`, `simplifyAllPaths`, `minifyAllPaths`, `minifyAllTransforms`,
  * `removeUnusedNamespaces` and `removeFormattingWhitespace`.
  *
@@ -54,7 +54,7 @@ export function optimizeDocument(document: SvgDocument): void {
   removeRedundantAttributes(document);
   minifyAllColors(document);
   // Before rounding, which follows the transforms that are left.
-  applyTransforms(document);
+  applyTransformsToPaths(document);
   // What these write is as short as it gets, so `minifyAllPaths` skips it.
   const minified: MinifiedPaths = new Set();
   roundDrawnPaths(document, minified);

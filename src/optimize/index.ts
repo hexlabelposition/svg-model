@@ -1,4 +1,4 @@
-export { applyTransforms } from "./apply";
+export { applyTransformsToPaths } from "./apply";
 export { removeComments } from "./comments";
 export { optimizeDocument } from "./document";
 export { minifyAllPaths } from "./paths";

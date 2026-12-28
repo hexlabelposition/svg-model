@@ -57,7 +57,7 @@ import {
   stringifyPath,
   stringifyTransform,
   transformPath,
-  applyTransforms,
+  applyTransformsToPaths,
   type SvgColor,
   type SvgColorUse,
   type SvgDocument,
@@ -961,7 +961,7 @@ function checkClasses(input: string): string | undefined {
 }
 
 /**
- * Returns a description of the first failed check of applyTransforms, or
+ * Returns a description of the first failed check of applyTransformsToPaths, or
  * `undefined` when it gives a document that round-trips, in which each
  * path it changed has lost its transform and has the path data of the old
  * one drawn through it, and every other element is as it was.
@@ -970,7 +970,7 @@ function checkApplied(input: string): string | undefined {
   try {
     const document = parse(input);
     const copy = clone(document);
-    applyTransforms(copy);
+    applyTransformsToPaths(copy);
     const output = stringify(copy);
     const reparsed = parse(output);
     if (stringify(reparsed) !== output) return "applied output is not stable";

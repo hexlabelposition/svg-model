@@ -89,4 +89,4 @@ som.stringifyPath(som.transformPath(path, matrix));
 
 The result is [normalized](../paths/#normalize), and arcs stay arcs, unless the matrix flattens the path to a line. The stroke is not scaled, since it is not part of the path. Numbers are not rounded.
 
-To do so for every path of a document, use `applyTransforms`, described in [Optimization](../optimization/). For the matrix of an element through all its ancestors, see [Layout](../layout/).
+To do so for every path of a document, use `applyTransformsToPaths`, described in [Optimization](../optimization/). For the matrix of an element through all its ancestors, see [Layout](../layout/).

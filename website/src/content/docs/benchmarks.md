@@ -23,7 +23,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 
 - **Spec data** is the largest part: `isSvgElementName`, `isSvgAttributeName` and `getPresentationValue` carry the generated element and attribute objects, with the value types that the typed reads need.
 - **Colors** are mostly the named color table, which `parseColor` reads and `stringifyColor` checks names against.
-- **Path functions** that measure or rewrite path data, `getPathBounds`, `getPathLength`, `getPointAtLength`, `measurePath`, `minifyPath`, `pathToCubics`, `reversePath`, `splitPath` and `transformPath`, include `normalizePath`, and `transformPath` also `getTransformMatrix`. `roundAllPaths` adds the path and transform functions, `parseStyle` and the reads of `viewBox` and lengths it uses, and `applyTransforms` mostly `transformPath` and `minifyPath`.
+- **Path functions** that measure or rewrite path data, `getPathBounds`, `getPathLength`, `getPointAtLength`, `measurePath`, `minifyPath`, `pathToCubics`, `reversePath`, `splitPath` and `transformPath`, include `normalizePath`, and `transformPath` also `getTransformMatrix`. `roundAllPaths` adds the path and transform functions, `parseStyle` and the reads of `viewBox` and lengths it uses, and `applyTransformsToPaths` mostly `transformPath` and `minifyPath`.
 
 | Export                       | Minified, kB | Gzipped, kB |
 | ---------------------------- | ------------ | ----------- |
@@ -133,7 +133,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `getPathPrecision`           | 0.3          | 0.3         |
 | `roundAllPaths`              | 19.7         | 7.8         |
 | `simplifyAllPaths`           | 20.6         | 8.3         |
-| `applyTransforms`            | 18.2         | 7.3         |
+| `applyTransformsToPaths`     | 18.2         | 7.3         |
 | `removeMetadata`             | 0.6          | 0.3         |
 | `removeEditorData`           | 2.2          | 1.0         |
 | `removeUnusedIds`            | 4.0          | 1.9         |

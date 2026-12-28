@@ -114,7 +114,7 @@ export {
   type FitViewBoxOptions,
 } from "./layout";
 export {
-  applyTransforms,
+  applyTransformsToPaths,
   getPathPrecision,
   minifyAllPaths,
   minifyAllTransforms,

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { SvgDocument, SvgElement, SvgNode } from "../ast";
-import { applyTransforms } from "./apply";
+import { applyTransformsToPaths } from "./apply";
 
 function element(
   name: string,
@@ -21,7 +21,7 @@ const applied = "m10 0 10 10";
 
 /** Applies the transforms of a root and returns the first path under it. */
 function apply(root: SvgElement): SvgElement | undefined {
-  applyTransforms(document(root));
+  applyTransformsToPaths(document(root));
   const find = (node: SvgElement): SvgElement | undefined =>
     node.name === "path"
       ? node
@@ -36,7 +36,7 @@ const path = (
   children: SvgNode[] = [],
 ) => element("path", { transform, d, ...attributes }, children);
 
-describe("applyTransforms", () => {
+describe("applyTransformsToPaths", () => {
   test("applies a translation and removes the attribute", () => {
     expect(apply(element("svg", {}, [path()]))?.attributes).toEqual({
       d: applied,
@@ -178,7 +178,7 @@ describe("applyTransforms", () => {
       ],
     ])("%s", (_, root) => {
       const before = structuredClone(root);
-      applyTransforms(document(root));
+      applyTransformsToPaths(document(root));
       expect(root).toEqual(before);
     });
   });
@@ -214,7 +214,7 @@ describe("applyTransforms", () => {
 
     test("with a linked style sheet", () => {
       const root = element("svg", {}, [path()]);
-      applyTransforms({
+      applyTransformsToPaths({
         type: "document",
         children: [
           { type: "instruction", target: "xml-stylesheet", value: 'href="a"' },

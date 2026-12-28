@@ -544,7 +544,7 @@ Each pass is its own exported function; there is no `optimize(document, options)
 
 `optimizeDocument` runs the safe passes. It is a function on top of them, so the passes stay separate.
 
-- **The order.** `applyTransforms` comes before `roundAllPaths`, which rounds by the transforms that are left, and `simplifyAllPaths` after it, since rounding later would undo what it saves. The order of the first four made no difference on the corpus.
+- **The order.** `applyTransformsToPaths` comes before `roundAllPaths`, which rounds by the transforms that are left, and `simplifyAllPaths` after it, since rounding later would undo what it saves. The order of the first four made no difference on the corpus.
 - **No options.** They would not make a bundle smaller, since it would hold every pass.
 - **Context passes come first,** when they are called at all, so that the preset removes the groups and namespaces they leave empty or unused.
 - **On the original.** A second run may change a path a little more. On the icon sets, nothing changes after the third run, and the sides of the drawings had moved by at most 1.6 × 10⁻⁴ of the larger side.
@@ -586,7 +586,7 @@ A pass is **safe** when the file, shown on its own, as in `<img>` or a CSS `back
 - **Comments that start with `!`** stay, such as `<!--! license -->`, as in JavaScript and CSS minifiers.
 - **Colors in SVG 1.1 notations only.** `#rgba`, `transparent` and `rebeccapurple` are CSS Color 3 and 4, which SVG 1.1 renderers do not read, so `minifyColor` never writes them. It leaves `lab()` and the like alone, since browsers keep more of them than a hex color can.
 - **Where the matrix is unknown, nothing is rounded,** as in `<defs>`, a nested `<svg>`, or a path that a `<use>` may draw again at any scale.
-- **`applyTransforms` only where it is shorter,** usually for a translation or a scale, rarely for a rotation, whose sines are long. A path is left alone when anything depends on its coordinates: a transform scales the stroke and places paint servers, markers, clips, masks and filters.
+- **`applyTransformsToPaths` only where it is shorter,** usually for a translation or a scale, rarely for a rotation, whose sines are long. A path is left alone when anything depends on its coordinates: a transform scales the stroke and places paint servers, markers, clips, masks and filters.
 - **Linked gradients and patterns.** One with an `href` takes the transform of the element it links to when it has none of its own, so an identity there is written `scale(1)` rather than removed.
 - **Texts are joined** where a removed comment or element stood between two, as `parse` would read the output, so it round-trips.
 
