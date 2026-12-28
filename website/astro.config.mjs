@@ -3,7 +3,13 @@ import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
 import starlightThemeNext from "starlight-theme-next";
 
+// Where GitHub Pages serves the site. With a domain of its own, `base` is "/".
+const site = "https://hexlabelposition.github.io";
+const base = "/svg-model/";
+
 export default defineConfig({
+  site,
+  base,
   integrations: [
     starlight({
       title: "svg-model",
@@ -16,12 +22,12 @@ export default defineConfig({
           tag: "link",
           attrs: {
             rel: "apple-touch-icon",
-            href: "/apple-touch-icon.png",
+            href: `${base}apple-touch-icon.png`,
           },
         },
         {
           tag: "link",
-          attrs: { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
+          attrs: { rel: "icon", href: `${base}favicon.ico`, sizes: "32x32" },
         },
       ],
       plugins: [starlightThemeNext()],

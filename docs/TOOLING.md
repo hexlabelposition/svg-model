@@ -29,6 +29,7 @@ How svg-model is built, tested and released, and which dependencies it may use. 
 - Tests on Node.js 22, 24 and 26 (minimum, active LTS, current).
 - Tests on Bun 1.2.23 and latest, and on Deno 2.
 - Tests in Chromium, Firefox and WebKit.
+- The documentation site is built and published to GitHub Pages by the website workflow, when a GitHub release is published, except a pre-release, or when it is run by hand.
 - Markdown formatting check, in the docs workflow. Changes to Markdown alone skip CI and run only this; changes to `LICENSE` alone run nothing.
 - The checks of the code are in `checks.yml`, which the CI and release workflows call. CI skips commits whose message starts with `chore: release v`: the release workflow checks them, and publishes only if the checks pass. A release commit pushed without its tag is not checked; run CI on it by hand.
 
@@ -45,7 +46,7 @@ To release, check that CI on `main` is green: a pushed tag publishes, and an npm
    npm stage approve <stage-id>
    ```
 
-3. When the version is on npm, replace the generated notes of the draft and publish it: what is new, how it is tested, the sizes of new exports and whether a bundle of `parse` alone changes, ending with the generated **Full Changelog** link:
+3. When the version is on npm, replace the generated notes of the draft and publish it, which also updates the documentation site: what is new, how it is tested, the sizes of new exports and whether a bundle of `parse` alone changes, ending with the generated **Full Changelog** link:
 
    ```sh
    bun run size --compare <previous version>
