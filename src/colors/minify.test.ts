@@ -2,7 +2,7 @@ import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import type { SvgElement, SvgNode } from "../ast";
 import { parseColor, stringifyColor, type SvgColor } from "./color";
-import { minifyColor, minifyColors } from "./minify";
+import { minifyColor, minifyAllColors } from "./minify";
 import { normalizeColor } from "./normalize";
 
 function element(
@@ -80,7 +80,7 @@ describe("minifyColor", () => {
   });
 });
 
-describe("minifyColors", () => {
+describe("minifyAllColors", () => {
   test("rewrites attributes, style attributes and style sheets", () => {
     const svg = element("svg", { fill: "#FFFFFF" }, [
       element("style", {}, [{ type: "text", value: ".a { fill: #FF0000 }" }]),
@@ -89,7 +89,7 @@ describe("minifyColors", () => {
         style: "fill: #000000 !important; stroke: none",
       }),
     ]);
-    minifyColors(svg);
+    minifyAllColors(svg);
     expect(svg).toEqual(
       element("svg", { fill: "#fff" }, [
         element("style", {}, [{ type: "text", value: ".a { fill: red }" }]),
@@ -107,7 +107,7 @@ describe("minifyColors", () => {
       values: "#FF0000; url(#g) #000000 ;#123;none",
       to: "#FFFFFF",
     });
-    minifyColors(animate);
+    minifyAllColors(animate);
     expect(animate.attributes).toEqual({
       attributeName: "fill",
       values: "red; url(#g) #000 ;#123;none",
@@ -123,7 +123,7 @@ describe("minifyColors", () => {
       "stop-color": "rgba(0,0,0,.5)",
     });
     const before = structuredClone(path);
-    minifyColors(path);
+    minifyAllColors(path);
     expect(path).toEqual(before);
   });
 });

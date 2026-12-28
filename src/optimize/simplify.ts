@@ -20,32 +20,32 @@ const directed: readonly string[] = [
  * with `simplifyPath`, so that no outline moves by more than 10⁻⁴ of the
  * larger side of the drawing, and keeps the result where it is shorter.
  *
- * The drawing and the tolerance of each path are found as in `roundPaths`, and
+ * The drawing and the tolerance of each path are found as in `roundAllPaths`, and
  * the same paths are left alone: those in a document with a `<script>`, whose
  * scale is not known, or that a `<use>` may draw again. So are paths with a
  * stroke or markers, set on them or inherited, which show small changes of
  * direction, paths with an animation, and every path of a document with a
  * `<style>` that mentions strokes or markers.
  *
- * Call it once, after `roundPaths`: rounding moves the outline by up to 10⁻⁴
+ * Call it once, after `roundAllPaths`: rounding moves the outline by up to 10⁻⁴
  * too, and rounding after it would undo some of what it saves
  * (ARCHITECTURE.md#simplifying).
  *
  * @example
  * ```ts
  * // <svg viewBox="0 0 24 24"><path d="M2 2C4.761 2 7 4.239 7 7H2z"/></svg>
- * simplifyPaths(document);
+ * simplifyAllPaths(document);
  * // <svg viewBox="0 0 24 24"><path d="m2 2a5 5 0 015 5H2z"/></svg>
  * ```
  *
  * @throws {TypeError} If the document does not have exactly one root
  *   element, as in `getRoot`.
  */
-export function simplifyPaths(document: SvgDocument): void {
+export function simplifyAllPaths(document: SvgDocument): void {
   simplifyDrawnPaths(document, new Set());
 }
 
-/** Does what `simplifyPaths` does, and adds the path data it writes to a set. */
+/** Does what `simplifyAllPaths` does, and adds the path data it writes to a set. */
 export function simplifyDrawnPaths(
   document: SvgDocument,
   minified: MinifiedPaths,

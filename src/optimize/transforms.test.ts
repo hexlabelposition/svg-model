@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { SvgElement, SvgNode } from "../ast";
-import { minifyTransforms } from "./transforms";
+import { minifyAllTransforms } from "./transforms";
 
 function element(
   name: string,
@@ -10,14 +10,14 @@ function element(
   return { type: "element", name, attributes, children };
 }
 
-describe("minifyTransforms", () => {
+describe("minifyAllTransforms", () => {
   test("minifies every transform attribute", () => {
     const svg = element("svg", {}, [
       element("g", { transform: "matrix(1, 0, 0, 1, 10, 20)" }),
       element("linearGradient", { gradientTransform: "scale(2, 2)" }),
       element("pattern", { patternTransform: "rotate(45, 0, 0)" }),
     ]);
-    minifyTransforms(svg);
+    minifyAllTransforms(svg);
     expect(svg).toEqual(
       element("svg", {}, [
         element("g", { transform: "translate(10 20)" }),
@@ -33,7 +33,7 @@ describe("minifyTransforms", () => {
       transform: "translate(0 0)",
       d: "M0 0",
     });
-    minifyTransforms(path);
+    minifyAllTransforms(path);
     expect(Object.keys(path.attributes)).toEqual(["id", "d"]);
   });
 
@@ -46,7 +46,7 @@ describe("minifyTransforms", () => {
         patternTransform: "rotate(0)",
         transform: "rotate(0)",
       });
-      minifyTransforms(gradient);
+      minifyAllTransforms(gradient);
       expect(gradient.attributes).toEqual({
         [link]: "#a",
         gradientTransform: "scale(1)",
@@ -61,7 +61,7 @@ describe("minifyTransforms", () => {
       gradientTransform: "scale(2)",
     };
     const node = element("g", { ...attributes });
-    minifyTransforms(node);
+    minifyAllTransforms(node);
     expect(node.attributes).toEqual(attributes);
   });
 });

@@ -1,11 +1,11 @@
 export { applyTransforms } from "./apply";
 export { removeComments } from "./comments";
 export { optimizeDocument } from "./document";
-export { minifyPaths } from "./paths";
-export { minifyTransforms } from "./transforms";
+export { minifyAllPaths } from "./paths";
+export { minifyAllTransforms } from "./transforms";
 export { getPathPrecision } from "./precision";
-export { roundPaths } from "./round";
-export { simplifyPaths } from "./simplify";
+export { roundAllPaths } from "./round";
+export { simplifyAllPaths } from "./simplify";
 export { removeEditorData } from "./editor";
 export { removeUnusedIds } from "./ids";
 export { removeInvisibleElements } from "./invisible";

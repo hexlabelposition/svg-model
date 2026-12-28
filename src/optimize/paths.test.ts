@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { SvgElement, SvgNode } from "../ast";
-import { minifyPaths } from "./paths";
+import { minifyAllPaths } from "./paths";
 
 function element(
   name: string,
@@ -10,7 +10,7 @@ function element(
   return { type: "element", name, attributes, children };
 }
 
-describe("minifyPaths", () => {
+describe("minifyAllPaths", () => {
   test("minifies the path data of paths and glyphs", () => {
     const svg = element("svg", {}, [
       element("path", { d: "M 10 20 L 10 30 L 15.5 30 Z" }),
@@ -19,7 +19,7 @@ describe("minifyPaths", () => {
         element("missing-glyph", { d: "M 0 0 L 0.5 0.5" }),
       ]),
     ]);
-    minifyPaths(svg);
+    minifyAllPaths(svg);
     expect(svg).toEqual(
       element("svg", {}, [
         element("path", { d: "m10 20v10h5.5z" }),
@@ -33,7 +33,7 @@ describe("minifyPaths", () => {
 
   test("minifies the element itself", () => {
     const path = element("path", { d: "M 1 2 L 3 4" });
-    minifyPaths(path);
+    minifyAllPaths(path);
     expect(path.attributes.d).toBe("m1 2 2 2");
   });
 
@@ -44,7 +44,7 @@ describe("minifyPaths", () => {
     ["another element", element("animateMotion", { d: "M 1 2 L 3 4" })],
   ])("leaves %s", (_, node) => {
     const before = structuredClone(node);
-    minifyPaths(node);
+    minifyAllPaths(node);
     expect(node).toEqual(before);
   });
 });

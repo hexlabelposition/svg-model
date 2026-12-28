@@ -1,6 +1,6 @@
 import type { SvgDocument } from "../ast";
 import { getRoot } from "../ast";
-import { minifyColors } from "../colors";
+import { minifyAllColors } from "../colors";
 import { applyTransforms } from "./apply";
 import { removeComments } from "./comments";
 import { removeInvisibleElements } from "./invisible";
@@ -9,14 +9,14 @@ import { minifyOtherPaths, type MinifiedPaths } from "./paths";
 import { removeRedundantAttributes } from "./redundant";
 import { roundDrawnPaths } from "./round";
 import { simplifyDrawnPaths } from "./simplify";
-import { minifyTransforms } from "./transforms";
+import { minifyAllTransforms } from "./transforms";
 import { removeFormattingWhitespace } from "./whitespace";
 
 /**
  * The safe preset: makes a document smaller with every pass that draws the
  * same picture, in this order: `removeComments`, `removeInvisibleElements`,
- * `removeRedundantAttributes`, `minifyColors`, `applyTransforms`,
- * `roundPaths`, `simplifyPaths`, `minifyPaths`, `minifyTransforms`,
+ * `removeRedundantAttributes`, `minifyAllColors`, `applyTransforms`,
+ * `roundAllPaths`, `simplifyAllPaths`, `minifyAllPaths`, `minifyAllTransforms`,
  * `removeUnusedNamespaces` and `removeFormattingWhitespace`.
  *
  * The outlines of paths move by at most about 2 × 10⁻⁴ of the larger side of
@@ -52,15 +52,15 @@ export function optimizeDocument(document: SvgDocument): void {
   removeInvisibleElements(document);
   // What it leaves in `style` and attributes is what the next ones read.
   removeRedundantAttributes(document);
-  minifyColors(document);
+  minifyAllColors(document);
   // Before rounding, which follows the transforms that are left.
   applyTransforms(document);
-  // What these write is as short as it gets, so `minifyPaths` skips it.
+  // What these write is as short as it gets, so `minifyAllPaths` skips it.
   const minified: MinifiedPaths = new Set();
   roundDrawnPaths(document, minified);
   simplifyDrawnPaths(document, minified);
   minifyOtherPaths(document, minified);
-  minifyTransforms(document);
+  minifyAllTransforms(document);
   removeUnusedNamespaces(document);
   removeFormattingWhitespace(document);
 }

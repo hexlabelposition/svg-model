@@ -76,7 +76,7 @@ export interface DrawnPath {
 
 /**
  * Finds the paths of a document that are drawn once, at a scale that is
- * known, as `roundPaths` describes. A document with a `<style>` that
+ * known, as `roundAllPaths` describes. A document with a `<style>` that
  * mentions one of `words` has none.
  */
 export function findDrawnPaths(

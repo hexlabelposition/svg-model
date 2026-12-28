@@ -89,11 +89,11 @@ const colorText = (value: string, url: string | undefined): string =>
  * @example
  * ```ts
  * // <svg><path fill="#FF0000" style="stroke: rgb(0, 0, 0)"/></svg>
- * minifyColors(document);
+ * minifyAllColors(document);
  * // <svg><path fill="red" style="stroke: #000"/></svg>
  * ```
  */
-export function minifyColors(parent: SvgParent): void {
+export function minifyAllColors(parent: SvgParent): void {
   scanColors(parent, (use) => {
     if (use.color === undefined) return undefined;
     const shortest = minifyColor(use.color);

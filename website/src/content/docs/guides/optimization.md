@@ -37,12 +37,12 @@ Behind the preset is a set of passes, each its own function. They keep the pictu
 | `removeComments`             | Removes comments, except those that start with `!`                     |
 | `removeInvisibleElements`    | Removes what draws nothing: empty squares, hidden layers, empty groups |
 | `removeRedundantAttributes`  | Removes attributes and `style` declarations that change nothing        |
-| `minifyColors`               | Writes colors in their shortest form                                   |
+| `minifyAllColors`            | Writes colors in their shortest form                                   |
 | `applyTransforms`            | Applies `transform` to path data where that is shorter                 |
-| `roundPaths`                 | Rounds paths, by the size of the drawing                               |
-| `simplifyPaths`              | Writes curves as arcs, quadratic curves or lines where they match      |
-| `minifyPaths`                | Writes path data in as few characters as possible                      |
-| `minifyTransforms`           | Writes transforms in their shortest form                               |
+| `roundAllPaths`              | Rounds paths, by the size of the drawing                               |
+| `simplifyAllPaths`           | Writes curves as arcs, quadratic curves or lines where they match      |
+| `minifyAllPaths`             | Writes path data in as few characters as possible                      |
+| `minifyAllTransforms`        | Writes transforms in their shortest form                               |
 | `removeUnusedNamespaces`     | Removes namespace declarations that nothing uses                       |
 | `removeFormattingWhitespace` | Removes line breaks and indentation                                    |
 
@@ -50,15 +50,15 @@ For another set, call the ones you need, and only they get into your bundle:
 
 ```ts
 import * as som from "svg-model";
-// or: import { minifyColors, minifyPaths, removeComments } from "svg-model";
+// or: import { minifyAllColors, minifyAllPaths, removeComments } from "svg-model";
 
 const icon = som.parse(
   `<svg viewBox="0 0 24 24"><!-- Generator: editor -->` +
     `<path fill="#FF0000" d="M 10 20 L 10 30 L 15.5 30 Z"/></svg>`,
 );
 som.removeComments(icon);
-som.minifyColors(icon);
-som.minifyPaths(icon);
+som.minifyAllColors(icon);
+som.minifyAllPaths(icon);
 som.stringify(icon);
 // <svg viewBox="0 0 24 24"><path fill="red" d="m10 20v10h5.5z"/></svg>
 ```
@@ -69,9 +69,9 @@ A pass leaves alone what it cannot be sure about. With a `<script>`, an event ha
 
 - **`removeInvisibleElements`** keeps transparent elements, which animations often show, and anything that something refers to. It also keeps shapes with a `<title>` or an ARIA attribute.
 - **`removeRedundantAttributes`** keeps every property that a `<style>` mentions or an animation sets.
-- **`minifyColors`** keeps transparent colors and `lab()`, `lch()`, `oklab()` and `oklch()`, which have no form that every SVG 1.1 renderer reads.
+- **`minifyAllColors`** keeps transparent colors and `lab()`, `lch()`, `oklab()` and `oklch()`, which have no form that every SVG 1.1 renderer reads.
 - **`applyTransforms`** keeps the `transform` of a path with a stroke, markers, a gradient or a clip path, since these would change.
-- **`roundPaths`** and **`simplifyPaths`** keep paths whose scale is not known, such as those in `<defs>`, `<symbol>` or a nested `<svg>`. `simplifyPaths` also keeps paths with a stroke or markers.
+- **`roundAllPaths`** and **`simplifyAllPaths`** keep paths whose scale is not known, such as those in `<defs>`, `<symbol>` or a nested `<svg>`. `simplifyAllPaths` also keeps paths with a stroke or markers.
 - **`removeFormattingWhitespace`** keeps the spaces in `<text>`, `<title>`, `<desc>`, `<style>` and `<foreignObject>`, and under `xml:space="preserve"`.
 
 Pass the whole document. For a single element, a pass does not know what it inherits or what refers to it, and does less.
@@ -126,7 +126,7 @@ som.minifyPath(som.simplifyPath(curve, 0.01)); // "m0 0a5 5 0 015 5"
 - **`simplifyPath`** replaces segments one for one and does not merge them. Call it after rounding, and once: each call may move the outline by the tolerance again.
 - **`minifyPath`** changes no number, only how the path is written.
 
-`getPathPrecision` gives the decimal places that suit a drawing, as `roundPaths` uses them:
+`getPathPrecision` gives the decimal places that suit a drawing, as `roundAllPaths` uses them:
 
 ```ts
 import * as som from "svg-model";

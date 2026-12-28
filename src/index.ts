@@ -71,7 +71,7 @@ export {
 export {
   extractColors,
   minifyColor,
-  minifyColors,
+  minifyAllColors,
   normalizeColor,
   parseColor,
   replaceColor,
@@ -116,8 +116,8 @@ export {
 export {
   applyTransforms,
   getPathPrecision,
-  minifyPaths,
-  minifyTransforms,
+  minifyAllPaths,
+  minifyAllTransforms,
   optimizeDocument,
   removeComments,
   removeEditorData,
@@ -127,8 +127,8 @@ export {
   removeRedundantAttributes,
   removeUnusedIds,
   removeUnusedNamespaces,
-  roundPaths,
-  simplifyPaths,
+  roundAllPaths,
+  simplifyAllPaths,
 } from "./optimize";
 export {
   extractSvgs,

@@ -8,7 +8,7 @@ import {
   parsePath,
   roundPath,
   simplifyPath,
-  simplifyPaths,
+  simplifyAllPaths,
   stringify,
   type SvgNormalizedPathSegment,
   type SvgPathSegment,
@@ -192,10 +192,10 @@ describe("simplifyPath", () => {
   });
 });
 
-describe("simplifyPaths", () => {
+describe("simplifyAllPaths", () => {
   const run = (content: string, attributes = 'viewBox="0 0 24 24"'): string => {
     const document = parse(`<svg ${attributes}>${content}</svg>`);
-    simplifyPaths(document);
+    simplifyAllPaths(document);
     return stringify(document).replace(/^<svg[^>]*>|<\/svg>$/g, "");
   };
   const curve = "M2 2C4.761 2 7 4.239 7 7H2z";

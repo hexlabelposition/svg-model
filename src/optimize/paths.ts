@@ -41,15 +41,15 @@ function minifyElement(element: SvgElement, minified: MinifiedPaths): void {
  * @example
  * ```ts
  * // <svg><path d="M 10 20 L 10 30 L 15.5 30 Z"/></svg>
- * minifyPaths(document);
+ * minifyAllPaths(document);
  * // <svg><path d="m10 20v10h5.5z"/></svg>
  * ```
  */
-export function minifyPaths(parent: SvgParent): void {
+export function minifyAllPaths(parent: SvgParent): void {
   minifyOtherPaths(parent, new Set());
 }
 
-/** Does what `minifyPaths` does, but for the paths that are known to be short. */
+/** Does what `minifyAllPaths` does, but for the paths that are known to be short. */
 export function minifyOtherPaths(
   parent: SvgParent,
   minified: MinifiedPaths,

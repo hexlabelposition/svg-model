@@ -24,10 +24,10 @@ import {
   isComment,
   isText,
   isElement,
-  minifyColors,
+  minifyAllColors,
   minifyPath,
-  minifyPaths,
-  minifyTransforms,
+  minifyAllPaths,
+  minifyAllTransforms,
   normalizeColor,
   normalizePath,
   optimizeDocument,
@@ -49,8 +49,8 @@ import {
   prefixIds,
   removeUnusedNamespaces,
   replaceColor,
-  roundPaths,
-  simplifyPaths,
+  roundAllPaths,
+  simplifyAllPaths,
   roundPath,
   shapeToPath,
   stringify,
@@ -90,7 +90,7 @@ import { checkPositions } from "./positions";
 // finite matrix. The optimization passes (ARCHITECTURE.md#optimization) give a
 // document that is no longer, round-trips, has no comments but `<!--! … -->`
 // ones, and whose elements have the same paths, transform matrices, colors and
-// text other than whitespace. Rounding every path with roundPaths gives a
+// text other than whitespace. Rounding every path with roundAllPaths gives a
 // document that round-trips, and in a document without transforms, moves no
 // point of a path by more than 10⁻⁴ of the larger side of the viewBox. The
 // context passes give a document that round-trips, in which every `href` and
@@ -576,9 +576,9 @@ function checkOptimized(input: string): string | undefined {
     const document = parse(input);
     const copy = clone(document);
     removeComments(copy);
-    minifyColors(copy);
-    minifyPaths(copy);
-    minifyTransforms(copy);
+    minifyAllColors(copy);
+    minifyAllPaths(copy);
+    minifyAllTransforms(copy);
     removeFormattingWhitespace(copy);
     const output = stringify(copy);
     if (output.length > stringify(document).length) return "output is longer";
@@ -643,16 +643,16 @@ function checkPreset(input: string): string | undefined {
 
 /**
  * Returns a description of the first failed rounding check, or `undefined`
- * when roundPaths gives a document that round-trips and, in a document
+ * when roundAllPaths gives a document that round-trips and, in a document
  * without transforms, the same elements with each path within 10⁻⁴ of the
- * viewBox of where it was, and simplifyPaths after it keeps every outline
+ * viewBox of where it was, and simplifyAllPaths after it keeps every outline
  * within the same distance.
  */
 function checkRounded(input: string): string | undefined {
   try {
     const document = parse(input);
     const copy = clone(document);
-    roundPaths(copy);
+    roundAllPaths(copy);
     const output = stringify(copy);
     const reparsed = parse(output);
     if (stringify(reparsed) !== output) return "rounded output is not stable";
@@ -708,14 +708,14 @@ function checkRounded(input: string): string | undefined {
           Math.abs(a.x + a.width - b.x - b.width),
           Math.abs(a.y + a.height - b.y - b.height),
         );
-        // Between the points roundPaths compares, a little more is possible.
+        // Between the points roundAllPaths compares, a little more is possible.
         if (moved > 1.5 * tolerance) {
           return `arc moved by ${String(moved)}: ${original.slice(0, 40)}`;
         }
       }
     }
 
-    simplifyPaths(copy);
+    simplifyAllPaths(copy);
     const simplified = stringify(copy);
     if (stringify(parse(simplified)) !== simplified) {
       return "simplified output is not stable";

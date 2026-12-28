@@ -112,18 +112,18 @@ function roundArcs(
  * @example
  * ```ts
  * // <svg viewBox="0 0 24 24"><path d="M1.23456 2 L3 4"/><g transform="scale(10)"><path d="M1.23456 2"/></g></svg>
- * roundPaths(document);
+ * roundAllPaths(document);
  * // <svg viewBox="0 0 24 24"><path d="m1.235 2L3 4"/><g transform="scale(10)"><path d="m1.2346 2"/></g></svg>
  * ```
  *
  * @throws {TypeError} If the document does not have exactly one root
  *   element, as in `getRoot`.
  */
-export function roundPaths(document: SvgDocument): void {
+export function roundAllPaths(document: SvgDocument): void {
   roundDrawnPaths(document, new Set());
 }
 
-/** Does what `roundPaths` does, and adds the path data it writes to a set. */
+/** Does what `roundAllPaths` does, and adds the path data it writes to a set. */
 export function roundDrawnPaths(
   document: SvgDocument,
   minified: MinifiedPaths,

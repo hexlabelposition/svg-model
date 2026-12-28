@@ -55,11 +55,11 @@ function minifyElement(element: SvgElement): void {
  * @example
  * ```ts
  * // <svg><g transform="matrix(1, 0, 0, 1, 10, 20)"><path transform="rotate(0)"/></g></svg>
- * minifyTransforms(document);
+ * minifyAllTransforms(document);
  * // <svg><g transform="translate(10 20)"><path/></g></svg>
  * ```
  */
-export function minifyTransforms(parent: SvgParent): void {
+export function minifyAllTransforms(parent: SvgParent): void {
   if (parent.type === "element") minifyElement(parent);
   walk(parent, (node) => {
     if (node.type === "element") minifyElement(node);

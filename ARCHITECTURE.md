@@ -538,13 +538,13 @@ Each pass is its own exported function; there is no `optimize(document, options)
 
 - **Tree-shaking.** A bundle gets only the passes it imports ([Public API](#public-api)). A single function with flags would pull in every pass.
 - **No options.** Each function takes only its data. The number of decimal places of `roundPath` is data: there is no default it could fall back to.
-- **Values and documents.** Passes on values return new ones and live in the module of the value, such as `minifyPath` in `paths`. Passes on documents mutate the tree and live in `optimize`, except `minifyColors`, which needs the color scanner of `colors`.
+- **Values and documents.** Passes on values return new ones and live in the module of the value, such as `minifyPath` in `paths`. Passes on documents mutate the tree and live in `optimize`, except `minifyAllColors`, which needs the color scanner of `colors`.
 
 ### The preset
 
 `optimizeDocument` runs the safe passes. It is a function on top of them, so the passes stay separate.
 
-- **The order.** `applyTransforms` comes before `roundPaths`, which rounds by the transforms that are left, and `simplifyPaths` after it, since rounding later would undo what it saves. The order of the first four made no difference on the corpus.
+- **The order.** `applyTransforms` comes before `roundAllPaths`, which rounds by the transforms that are left, and `simplifyAllPaths` after it, since rounding later would undo what it saves. The order of the first four made no difference on the corpus.
 - **No options.** They would not make a bundle smaller, since it would hold every pass.
 - **Context passes come first,** when they are called at all, so that the preset removes the groups and namespaces they leave empty or unused.
 - **On the original.** A second run may change a path a little more. On the icon sets, nothing changes after the third run, and the sides of the drawings had moved by at most 1.6 × 10⁻⁴ of the larger side.
@@ -565,7 +565,7 @@ A pass is **safe** when the file, shown on its own, as in `<img>` or a CSS `back
 - **No accumulated error.** `roundPath` rounds absolute positions and writes relative commands as their exact differences ([Paths](#paths)). Rounding relative numbers on their own would add up: a hundred `l0.004` rounded to two decimals move the end of the path by 0.4.
 - **What is not rounded.** The rotation of an arc, since an error in degrees moves a point by the radius times that error, and radii where rounding would change the shape.
 - **10⁻⁴ of the larger side of the drawing** is the most `getPathPrecision` lets a point move, through the matrix of the path. That is 3 places for a 24×24 icon, where 2 would move a reflected control point by up to 0.015, and at most 0.2 px in a drawing shown 2000 px wide. The caller still passes the result to `roundPath`, so rounding is never implicit.
-- **Arcs may need more.** The ends of an arc stay within that distance, but its middle may not: the center of a half circle moves by about the square root of the error of its radius. With 3 places, 38 of the 3466 Simple Icons had an arc off by more than 1.5 times the tolerance, the worst by 35 times. So `roundPaths` compares points of every arc and gives the path more places where it needs them.
+- **Arcs may need more.** The ends of an arc stay within that distance, but its middle may not: the center of a half circle moves by about the square root of the error of its radius. With 3 places, 38 of the 3466 Simple Icons had an arc off by more than 1.5 times the tolerance, the worst by 35 times. So `roundAllPaths` compares points of every arc and gives the path more places where it needs them.
 
 ### Path data
 
@@ -578,7 +578,7 @@ A pass is **safe** when the file, shown on its own, as in `<img>` or a CSS `back
 
 - **Within the tolerance, in both directions.** No point of the new outline is farther from the old one, and none of the old one from the new one.
 - **One segment for one.** Segments are not merged, and each ends where it did, so errors do not add up along the path.
-- **The tolerance of a document** is that of `roundPaths`. After both, an outline is within about 2 × 10⁻⁴ of where it was: 0.4 px in a drawing shown 2000 px wide.
+- **The tolerance of a document** is that of `roundAllPaths`. After both, an outline is within about 2 × 10⁻⁴ of where it was: 0.4 px in a drawing shown 2000 px wide.
 - **Not with strokes and markers.** The direction at the end of a short curve may change more than its place does, which turns a marker and the end of a wide stroke.
 
 ### Values in documents

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { SvgDocument, SvgElement, SvgNode } from "../ast";
 import { getPathBounds } from "../geometry";
 import { parsePath } from "../paths";
-import { roundPaths } from "./round";
+import { roundAllPaths } from "./round";
 
 function element(
   name: string,
@@ -21,7 +21,7 @@ const d = "M1.23456 2.34567 L3 4";
 
 /** Rounds the paths of an `<svg>` and returns its root. */
 function round(root: SvgElement): SvgElement {
-  roundPaths(document(root));
+  roundAllPaths(document(root));
   return root;
 }
 
@@ -39,7 +39,7 @@ function paths(node: SvgElement): (string | undefined)[] {
 const icon = (...children: SvgNode[]) =>
   element("svg", { viewBox: "0 0 24 24" }, children);
 
-describe("roundPaths", () => {
+describe("roundAllPaths", () => {
   test("rounds to the places of the drawing and minifies", () => {
     expect(paths(round(icon(element("path", { d }))))).toEqual([
       "m1.235 2.346L3 4",

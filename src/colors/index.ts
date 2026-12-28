@@ -14,7 +14,7 @@ export {
   type SvgRgbColor,
 } from "./color";
 export type { SvgColorName } from "./named";
-export { minifyColor, minifyColors } from "./minify";
+export { minifyColor, minifyAllColors } from "./minify";
 export { normalizeColor } from "./normalize";
 export { extractColors } from "./extract";
 export { replaceColor } from "./replace";

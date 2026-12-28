@@ -23,7 +23,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 
 - **Spec data** is the largest part: `isSvgElementName`, `isSvgAttributeName` and `getPresentationValue` carry the generated element and attribute objects, with the value types that the typed reads need.
 - **Colors** are mostly the named color table, which `parseColor` reads and `stringifyColor` checks names against.
-- **Path functions** that measure or rewrite path data, `getPathBounds`, `getPathLength`, `getPointAtLength`, `measurePath`, `minifyPath`, `pathToCubics`, `reversePath`, `splitPath` and `transformPath`, include `normalizePath`, and `transformPath` also `getTransformMatrix`. `roundPaths` adds the path and transform functions, `parseStyle` and the reads of `viewBox` and lengths it uses, and `applyTransforms` mostly `transformPath` and `minifyPath`.
+- **Path functions** that measure or rewrite path data, `getPathBounds`, `getPathLength`, `getPointAtLength`, `measurePath`, `minifyPath`, `pathToCubics`, `reversePath`, `splitPath` and `transformPath`, include `normalizePath`, and `transformPath` also `getTransformMatrix`. `roundAllPaths` adds the path and transform functions, `parseStyle` and the reads of `viewBox` and lengths it uses, and `applyTransforms` mostly `transformPath` and `minifyPath`.
 
 | Export                       | Minified, kB | Gzipped, kB |
 | ---------------------------- | ------------ | ----------- |
@@ -89,7 +89,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `extractColors`              | 12.6         | 5.0         |
 | `replaceColor`               | 16.9         | 6.6         |
 | `minifyColor`                | 7.5          | 3.3         |
-| `minifyColors`               | 17.1         | 6.7         |
+| `minifyAllColors`            | 17.1         | 6.7         |
 | **Paths and geometry**       |              |             |
 | `parsePath`                  | 1.5          | 0.7         |
 | `stringifyPath`              | 1.0          | 0.5         |
@@ -128,11 +128,11 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `transformPath`              | 5.9          | 2.6         |
 | **Optimization passes**      |              |             |
 | `removeComments`             | 0.6          | 0.3         |
-| `minifyPaths`                | 6.9          | 2.7         |
-| `minifyTransforms`           | 5.1          | 2.2         |
+| `minifyAllPaths`             | 6.9          | 2.7         |
+| `minifyAllTransforms`        | 5.1          | 2.2         |
 | `getPathPrecision`           | 0.3          | 0.3         |
-| `roundPaths`                 | 19.7         | 7.8         |
-| `simplifyPaths`              | 20.6         | 8.3         |
+| `roundAllPaths`              | 19.7         | 7.8         |
+| `simplifyAllPaths`           | 20.6         | 8.3         |
 | `applyTransforms`            | 18.2         | 7.3         |
 | `removeMetadata`             | 0.6          | 0.3         |
 | `removeEditorData`           | 2.2          | 1.0         |
@@ -156,8 +156,8 @@ Over the 35,737 `d` attributes of the fixtures and icon sets, 7.47 million chara
 Sizes are measured against the files as written, in bytes, as `bun run optimize:compare` measures them.
 
 - Parsing and writing back alone makes the fixtures 13.2% shorter and Tabler Icons 4.1%, whose start tags put each attribute on its own line: `stringify` writes whitespace inside tags as single spaces. The numbers below include this.
-- `roundPaths`, which writes each rounded path with `minifyPath`, makes Payment Icons 47.6% shorter, the fixtures 17.0%, Tabler Icons 9.1%, Simple Icons 4.4% and Bootstrap Icons 3.4%. Payment Icons are drawings some 780 units wide with up to 15 places. Rounding itself counts only there, on the fixtures and on Simple Icons, written with 4 places in a 24×24 `viewBox`; Bootstrap Icons and Tabler Icons already have the places it keeps.
-- `simplifyPaths`, after `roundPaths` and with the other safe passes, adds 8.8 percentage points on Simple Icons, whose curves were exported as cubic ones, 8.1 on Payment Icons, 0.3 on the fixtures, 0.9 on Bootstrap Icons and 0.3 on Tabler Icons, most of which are strokes.
+- `roundAllPaths`, which writes each rounded path with `minifyPath`, makes Payment Icons 47.6% shorter, the fixtures 17.0%, Tabler Icons 9.1%, Simple Icons 4.4% and Bootstrap Icons 3.4%. Payment Icons are drawings some 780 units wide with up to 15 places. Rounding itself counts only there, on the fixtures and on Simple Icons, written with 4 places in a 24×24 `viewBox`; Bootstrap Icons and Tabler Icons already have the places it keeps.
+- `simplifyAllPaths`, after `roundAllPaths` and with the other safe passes, adds 8.8 percentage points on Simple Icons, whose curves were exported as cubic ones, 8.1 on Payment Icons, 0.3 on the fixtures, 0.9 on Bootstrap Icons and 0.3 on Tabler Icons, most of which are strokes.
 - `removeInvisibleElements` adds 8.7 percentage points on Tabler Icons, whose files each have an empty square of 24×24, 0.2 on the fixtures and 0.1 on Payment Icons. The other two sets have nothing invisible.
 - `removeRedundantAttributes` adds 11.4 percentage points on the fixtures, most of which are Inkscape files with every initial value written in `style`, and 0.5 on Payment Icons. The other icon sets have nothing redundant.
 - The other passes that draw the same, without these four and `removeFormattingWhitespace`, make Payment Icons 23.7% shorter, the fixtures 17.8%, Tabler Icons 9.1%, Bootstrap Icons 3.4% and Simple Icons 1.5%, mostly in path data, since the other icon sets are already minified.
