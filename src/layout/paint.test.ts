@@ -1,7 +1,8 @@
 import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import type { SvgElement, SvgNode } from "../ast";
+import { find, isElement, type SvgElement, type SvgNode } from "../ast";
 import type { SvgBounds } from "../geometry";
+import { normalizePath, parsePath } from "../paths";
 import { getElementBounds, getElementBoundsMap } from "./bounds";
 
 const element = (
@@ -344,6 +345,11 @@ const scaleLimit = (node: SvgElement, factor: number): SvgElement => {
   return { ...node, attributes, children };
 };
 
+/** Returns the path of a drawing. */
+const findPath = (root: SvgElement) =>
+  find(root, (node) => isElement(node) && node.name === "path") as
+    SvgElement | undefined;
+
 /** A corner of 3.007 at a limit of 3, which Firefox may draw as a miter. */
 const nearLimit: [SvgElement] = [
   svg(
@@ -353,6 +359,43 @@ const nearLimit: [SvgElement] = [
     }),
   ),
 ];
+
+/** A curve with a cusp that the browsers leave flat. */
+const flatCusp: [SvgElement] = [
+  svg(
+    path("M6 2C14 -2 4 4 -8 4Q0 0 0 0", {
+      "stroke-width": "5",
+      "stroke-miterlimit": "1",
+    }),
+  ),
+];
+
+/**
+ * Tells whether a cubic curve of path data has a cusp, a point where it stops
+ * and turns back, and does not lie on a line. The bounds count the end there as
+ * round, but Firefox and Chromium draw some of them flat: those where the lines
+ * from the ends of the curve to its control points do not cross.
+ */
+function hasCusp(d: string): boolean {
+  let [x, y] = [0, 0];
+  for (const segment of normalizePath(parsePath(d) ?? [])) {
+    if (segment.type === "Z") continue;
+    if (segment.type === "C") {
+      const { x1, y1, x2, y2 } = segment;
+      // With a, b and c from each point to the next, the curve stops at t where
+      // (1 - t)²a + 2t(1 - t)b + t²c = 0. The products are exact for integers.
+      const [ax, ay] = [x1 - x, y1 - y];
+      const [bx, by] = [x2 - x1, y2 - y1];
+      const [cx, cy] = [segment.x - x2, segment.y - y2];
+      const ac = ax * cy - ay * cx;
+      const bc = bx * cy - by * cx;
+      const ab = ax * by - ay * bx;
+      if (bc * ac < 0 && ab * ac < 0 && 4 * bc * ab === ac * ac) return true;
+    }
+    ({ x, y } = segment);
+  }
+  return false;
+}
 
 /** Short lines and curves that end or turn back within half the stroke. */
 const turningBack = [
@@ -444,10 +487,14 @@ describe("painted bounds in browsers", () => {
           // browsers drew the worst 1.7 pixels outside.
           expect(Math.max(...outside), message).toBeLessThan(2);
           if (!content.includes("dasharray")) {
-            expect(Math.min(...inside), message).toBeGreaterThan(-5);
+            // The transforms stretch the stroke by less than 1.5.
+            const { d = "", "stroke-width": width } =
+              findPath(root)?.attributes ?? {};
+            const round = hasCusp(d) ? (Number(width) / 2) * scale * 1.5 : 0;
+            expect(Math.min(...inside), message).toBeGreaterThan(-5 - round);
           }
         }),
-        { numRuns: 300, examples: [...turningBack, nearLimit] },
+        { numRuns: 300, examples: [...turningBack, nearLimit, flatCusp] },
       );
     },
   );
