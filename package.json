@@ -46,7 +46,7 @@
     "build": "tsdown",
     "prepack": "bun run build",
     "typecheck": "tsc -p tsconfig.lib.json && tsc -p tsconfig.test.json && tsc -p tsconfig.scripts.json",
-    "lint": "eslint",
+    "lint": "eslint --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check . '!**/*.md'",
     "docs:check": "prettier --check '**/*.md'",
