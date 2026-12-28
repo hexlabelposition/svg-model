@@ -21,6 +21,16 @@ stringifyTransform(list); // "translate(10 20) rotate(90)"
 parseTransform("rotate(45deg)"); // undefined: units work only in CSS
 ```
 
+| Function                               | Fields                       |
+| -------------------------------------- | ---------------------------- |
+| `matrix(a b c d e f)`                  | `a`, `b`, `c`, `d`, `e`, `f` |
+| `translate(x)`, `translate(x y)`       | `x`, `y`                     |
+| `scale(x)`, `scale(x y)`               | `x`, `y`                     |
+| `rotate(angle)`, `rotate(angle cx cy)` | `angle`, `cx`, `cy`          |
+| `skewX(angle)`, `skewY(angle)`         | `angle`                      |
+
+Arguments that are left out are left out of the result too. The syntax of the CSS property, such as `translateX(10px)` or `none`, is not read, and browsers ignore it in the attribute as well. An invalid list is `undefined` as a whole, and an empty one is `[]`.
+
 `minifyTransform` writes a list as short as possible, with the same matrix:
 
 ```ts
@@ -42,6 +52,8 @@ matrix; // { a: 0, b: 1, c: -1, d: 0, e: 10, f: 20 }
 
 stringifyTransform([{ type: "matrix", ...matrix }]); // "matrix(0 1 -1 0 10 20)"
 ```
+
+The last function in a list applies first: `translate(10 20) rotate(90)` rotates, then moves. Right angles are exact, without noise such as `6e-17`. For the identity, call `getTransformMatrix([])`.
 
 `multiplyMatrix(m, n)` applies `n` first and then `m`, `invertMatrix` undoes a matrix, and `transformPoint` maps a point:
 
@@ -69,5 +81,7 @@ const path = parsePath("M0 0 h10 a5 5 0 0 1 0 10")!;
 stringifyPath(transformPath(path, matrix));
 // "M10 20 L10 30 A5 5 0 0 1 0 30"
 ```
+
+The result is [normalized](../paths/#normalize), and arcs stay arcs, unless the matrix flattens the path to a line. The stroke is not scaled, since it is not part of the path. Numbers are not rounded.
 
 To do so for every path of a document, use `applyTransforms`, described in [Optimization](../optimization/). For the matrix of an element through all its ancestors, see [Layout](../layout/).

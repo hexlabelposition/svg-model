@@ -1,6 +1,6 @@
 # Modules
 
-The design of the modules that work on attribute values: spec data, colors, paths, geometry, transforms, shapes, layout and references to ids. The rules every module follows are in [ARCHITECTURE](ARCHITECTURE.md); the optimization passes are in [OPTIMIZE](OPTIMIZE.md).
+The design of the modules that work on attribute values: spec data, colors, paths, geometry, transforms, shapes, layout and references to ids. This document has the reasons, the algorithms and the tests; what the functions do for their users is in the [guides](../website/src/content/docs/guides/). The rules every module follows are in [ARCHITECTURE](ARCHITECTURE.md); the optimization passes are in [OPTIMIZE](OPTIMIZE.md).
 
 ## Spec data
 
@@ -91,26 +91,13 @@ The colors module finds, normalizes and replaces colors (v0.3). It works with co
 
 ### Color values
 
-`parseColor(text)` reads one color and `stringifyColor(color)` writes it. Both work on strings ([Module structure](ARCHITECTURE.md#module-structure), rule 3).
-
-| Notation       | Examples                                                         | `SvgColor`                                           |
-| -------------- | ---------------------------------------------------------------- | ---------------------------------------------------- |
-| Hex            | `#f00`, `#f008`, `#ff0000`, `#ff000080`                          | `{ type: "hex", red, green, blue, alpha }`           |
-| `rgb()`        | `rgb(255, 0, 0)`, `rgba(100%, 0%, 0%, .5)`, `rgb(255 0 0 / 50%)` | `{ type: "rgb", red, green, blue, alpha }`           |
-| `hsl()`        | `hsl(120, 100%, 25%)`, `hsl(0.5turn 100 25 / .5)`                | `{ type: "hsl", hue, saturation, lightness, alpha }` |
-| `hwb()`        | `hwb(120 20% 0%)`, `hwb(0.5turn 20 0 / .5)`                      | `{ type: "hwb", hue, whiteness, blackness, alpha }`  |
-| `lab()`        | `lab(50% 40 -20)`, `lab(50 32% -16% / .5)`                       | `{ type: "lab", lightness, a, b, alpha }`            |
-| `lch()`        | `lch(50% 40 120)`, `lch(50 40% 120deg / .5)`                     | `{ type: "lch", lightness, chroma, hue, alpha }`     |
-| `oklab()`      | `oklab(70% 0.1 -0.05)`, `oklab(0.7 25% 0 / .5)`                  | `{ type: "oklab", lightness, a, b, alpha }`          |
-| `oklch()`      | `oklch(70% 0.1 150)`, `oklch(0.7 25% 150deg / .5)`               | `{ type: "oklch", lightness, chroma, hue, alpha }`   |
-| Named          | `red`, `RebeccaPurple`, `transparent`                            | `{ type: "named", name }`                            |
-| `currentColor` | `currentColor`, `currentcolor`                                   | `{ type: "currentColor" }`                           |
+`parseColor(text)` reads one color and `stringifyColor(color)` writes it. Both work on strings ([Module structure](ARCHITECTURE.md#module-structure), rule 3). The notations and their fields are in [Supported notations](../website/src/content/docs/guides/colors.md#supported-notations).
 
 - **The notation is kept.** A color is parsed into the notation it is written in, so `stringifyColor` writes `#f00` back as hex and `red` as `red`. Converting between notations and comparing colors, so that `#f00` matches `red`, is a separate step, `normalizeColor`.
 - **Values are converted only to one scale per field, not clamped.** `rgb()` channels are on the 0-255 scale (`50%` is `127.5`), hues in degrees (`0.5turn` is `180`), the saturation and lightness of `hsl()` and the whiteness and blackness of `hwb()` in percent, alpha from 0 to 1 (`50%` is `0.5`, the hex `80` is `128 / 255`). Values outside the range, such as `rgb(300, 0, 0)`, are kept: CSS clamps them only when it renders the color. `lab()` and `lch()` have a lightness from 0 to 100, `oklab()` and `oklch()` from 0 to 1; `100%` of `a` or `b` is `125` in `lab()`, of the chroma `150` in `lch()`, and of any of them `0.4` in `oklab()` and `oklch()`, as CSS Color 4 defines them.
 - **Grammar.** The syntax of CSS Color 4: the comma-separated syntax, where `rgb()` takes three numbers or three percentages, not a mix, and `hsl()` takes percentages; and the space-separated syntax with an optional `/` alpha, where numbers and percentages mix. `rgba()` and `hsla()` are the same functions. `hwb()`, `lab()`, `lch()`, `oklab()` and `oklch()` have only the space-separated syntax. Numbers follow CSS `<number>` ([Attributes module](ARCHITECTURE.md#attributes-module)). Keywords and function names are ASCII case-insensitive; SVG whitespace around the color is ignored.
 - **`none` is read as `0`** in the space-separated syntax, the alpha included, as CSS Color 4 renders it and Chromium and Firefox draw it. WebKit draws an `lch()` or `oklch()` color whose hue is `none` as a gray, whatever its chroma. `none` differs from `0` only where CSS mixes two colors, as in an animation, so `stringifyColor` writes `0` for it. A color that no function rewrites keeps its `none` in the document.
-- **Not read:** other color functions (`color()`, `color-mix()`), system colors such as `Canvas`, `calc()` and SVG 1.1 `icc-color(…)`. They return `undefined`, so `replaceColor` leaves them as they are. They can be added later without an API change.
+- **Not read:** other color functions, system colors, `calc()` and SVG 1.1 `icc-color(…)`. They return `undefined`, so `replaceColor` leaves them as they are. They can be added later without an API change.
 - **Writing.** Hex is lowercase and as short as possible (`#f00`, alpha digits only when the alpha is not `1`), with the alpha rounded to one of its 256 steps. `rgb()` and `hsl()` use the comma-separated syntax, which SVG 1.1 renderers read too, as `rgba()` and `hsla()` when the alpha is not `1`; the others are space-separated, `lab(50% 40 -20 / 0.5)`. `stringifyColor` throws a `TypeError` for a value that would not read back: a non-finite number, a hex channel that is not an integer from 0 to 255, a hex alpha outside 0-1, or an unknown name.
 - **Named colors** are a literal table in `named.ts` from name to hex digits (`transparent` is `00000000`). A test checks the names against `@webref/css` `<named-color>`, and a browser test checks the values against what a canvas makes of each name in Chromium, Firefox and WebKit.
 
@@ -119,60 +106,40 @@ The colors module finds, normalizes and replaces colors (v0.3). It works with co
 `normalizeColor(color)` converts a color to one form, so that colors which look the same compare equal: a hex color with integer channels from 0 to 255 and an alpha rounded to one of 256 steps, or `currentColor`. `stringifyColor` then writes it as a string, so `stringifyColor(normalizeColor(parseColor(text)))` is `#f00` for `red`, `#FF0000`, `rgb(100% 0% 0%)` and `hsl(0 100% 50%)` alike.
 
 - **sRGB only.** `rgb()`, `hsl()`, `hwb()`, hex and named colors are sRGB, so the result loses nothing a browser keeps: browsers store these colors with 8-bit channels too, and serialize `rgb(127.5, 0, 0)` as `rgb(128, 0, 0)`.
-- **Colors outside of sRGB (A51).** `lab()`, `lch()`, `oklab()` and `oklch()` can write colors that only a wide-gamut screen shows. Each channel is clamped to sRGB, as for `rgb(300, 0, 0)`, so `oklch(0.7 0.4 150)` is a green without red. CSS Color 4 describes a mapping that lowers the chroma instead, but browsers clamp, and the result is the color they draw on an sRGB canvas. The color is then no longer the one a wider screen shows: keep the `SvgColor` to write it back. `replaceColor` compares these results, and `minifyColor` gives no spelling for these four notations.
+- **Colors outside of sRGB (A51).** Each channel is clamped to sRGB, as for `rgb(300, 0, 0)`. CSS Color 4 describes a mapping that lowers the chroma instead, but browsers clamp, and the result is the color they draw on an sRGB canvas. `replaceColor` compares these results, and `minifyColor` gives no spelling for `lab()`, `lch()`, `oklab()` and `oklch()`.
 - **As CSS renders it.** Named colors take their CSS value, `hsl()` is converted with the algorithm in CSS Color 4, the hue wraps around, and values outside the range are clamped: `rgb(300, 0, 0)` is `#f00`, `hsl(0, 200%, 150%)` is `#fff`. Browser tests compare the conversions of `hsl()` and the newer functions with the browsers, colors outside of sRGB included, allowing one step where engines round half-way channels differently.
-- **`currentColor` stays.** Its value is the inherited `color` property, which the color alone does not tell (see "What is not resolved"). It equals only itself.
+- **`currentColor` stays.** Its value is the inherited `color` property, which the color alone does not tell. It equals only itself.
 - **Idempotent.** A normalized color normalizes to itself and reads back from `stringifyColor` unchanged. `normalizeColor` returns a new object and throws a `TypeError` for a value that is not finite or an unknown name, as `stringifyColor` does.
 - **Bundle size** ([Bundle sizes](../website/src/content/docs/benchmarks.md#bundle-sizes)): most of `parseColor` and `normalizeColor` is the named color table, which `stringifyColor` also uses to check names. A bundle of `parse` alone does not change.
 
 ### Where colors are read
 
-| Source                    | Example                                     | Read and replaced                                       |
-| ------------------------- | ------------------------------------------- | ------------------------------------------------------- |
-| Presentation attribute    | `fill="#f00"`                               | Yes                                                     |
-| `style` attribute         | `style="fill: #f00"`                        | Yes, every declaration, including overridden duplicates |
-| `<style>` element         | `.st0 { fill: #f00; }`                      | Yes, in declaration values only, never in selectors     |
-| Paint server reference    | `fill="url(#g)"`                            | The reference is reported, not followed                 |
-| Fallback after `url(…)`   | `fill="url(#g) #f00"`                       | Yes, the fallback color                                 |
-| Gradient stops            | `<stop stop-color="#f00"/>`                 | Yes, as an attribute of the `stop` element              |
-| Animation values          | `<animate attributeName="fill" to="#f00"/>` | Yes, in `from`, `to` and `values`                       |
-| Other attributes and text | `<text>#f00</text>`, `data-*`               | No                                                      |
+Colors are read in presentation attributes, `style`, `<style>` sheets and animations, as described in [Find colors](../website/src/content/docs/guides/colors.md#find-colors).
 
 - **Color properties are a fixed list:** `color`, `fill`, `stroke`, `stop-color`, `flood-color` and `lighting-color`, the presentation attributes with the `color` or `paint` value type ([Spec data](#spec-data)) in both versions. A test checks the list against the spec data, so `colors` depends on `attributes` only and pulls no spec data into a bundle ([Module structure](ARCHITECTURE.md#module-structure), rule 2).
 - **By syntax (A21).** A color property is read on any element, and a value that does not parse as a color or paint is skipped, not reported as an error: `fill="freeze"` on `<animate>` is an animation attribute, not a paint, and is left alone.
 - **`style` attributes** are scanned with the same tokenizer as `parseStyle` ([Attributes module](ARCHITECTURE.md#attributes-module)). Replacing a color rewrites only the value of that declaration; `!important`, other declarations, comments and spacing stay as they are.
-- **Animations (A52).** On `<animate>`, `<animateColor>` and `<set>` whose `attributeName` is a color property, `from`, `to` and each of the `values` are read, so a replaced color does not come back when the animation runs. A use has the source `"animation"`, the animation as its element and the animated property. `by`, and every value with `additive="sum"`, is left alone: it is added to another color and is not one that shows.
+- **Animations (A52).** `from`, `to` and `values` are read on `<animate>`, `<animateColor>` and `<set>`, so a replaced color does not come back when the animation runs. `by`, and every value with `additive="sum"`, is left alone: it is added to another color and is not one that shows.
 - **`<style>` elements** are common in editor exports: Illustrator writes `.st0{fill:#D1DAE5;}` and applies it with `class`. Their text is split into rules with the same tokenizer, and colors are read and replaced in declaration values only, inside at-rules such as `@media` too. A selector like `#fff` is an ID, not a color, and is never touched. CDATA sections and text nodes are rewritten in place, so a round trip keeps them (A6). A `<style>` element whose `type` is set and is not `text/css` is skipped.
 
 ### What is not resolved
 
-- **No selector matching.** Which elements a rule in `<style>` applies to is not computed: `extractColors` reports the color once, at the `<style>` element, not at every element it matches. `replaceColor` therefore recolors a document whichever way it is styled.
-- **No inheritance or initial values.** `<g fill="red">` is one color on the `g`, not a color on each child. An element with no `fill` is not reported as black, the initial value.
-- **`url(#…)` is not followed.** A paint server is a separate element whose stop colors are found where they are written. Replacing a stop color changes every shape that uses the gradient, as it would in an editor; recoloring one shape only means copying the gradient first.
-- **`currentColor` is a value of its own.** It is parsed and reported as `currentColor`, not as the `color` it inherits, and is replaced only when it is the color being replaced. `normalizeColor` keeps it as it is.
+- **No selector matching.** `extractColors` reports a rule once, at the `<style>` element, so `replaceColor` recolors a document whichever way it is styled.
+- **No inheritance or initial values,** which need the cascade.
+- **`url(#…)` is not followed.** Recoloring one shape that uses a gradient means copying the gradient first.
+- **`currentColor` is a value of its own,** not the `color` it inherits.
 - **CSS-wide keywords** (`inherit`, `initial`, `unset`, `revert`) and `none` are not colors; `none` is reported as a paint but never replaced by a color.
 
 These rules keep `extractColors` and `replaceColor` consistent: every color `extractColors` reports is one `replaceColor` can change, in the place it reports it.
 
 ### Finding and replacing
 
-`extractColors(parent)` lists the colors and paints written in a document or element, and `replaceColor(parent, from, to)` replaces one color everywhere it is written. Both take a document or an element, and an element is scanned itself, not only its descendants, so `extractColors(getRoot(document))` includes `<svg fill="…">`.
+`extractColors(parent)` lists the colors and paints written in a document or element, and `replaceColor(parent, from, to)` replaces one color everywhere it is written ([Replace a color](../website/src/content/docs/guides/colors.md#replace-a-color)). An element is scanned itself, not only its descendants, so `extractColors(getRoot(document))` includes `<svg fill="…">`.
 
-```ts
-// <svg><style>.a { fill: #F00 }</style><path fill="url(#g) red" stroke="none"/></svg>
-extractColors(document);
-// [
-//   { element: style, property: "fill", source: "stylesheet", value: "#F00", color: { type: "hex", … } },
-//   { element: path, property: "fill", source: "attribute", value: "url(#g) red", color: { type: "named", name: "red" }, url: "#g" },
-//   { element: path, property: "stroke", source: "attribute", value: "none" },
-// ]
-replaceColor(document, "red", "#00f"); // 2
-```
-
-- **Uses, not distinct colors.** `extractColors` returns one `SvgColorUse` per place, in document order: `element`, `property`, `source` (`"attribute"`, `"style"`, `"stylesheet"` or `"animation"`), `value` as written without `!important`, and `color` and `url` when the value has them. Distinct colors are `normalizeColor` and `stringifyColor` over the result; a helper for that would only wrap one line.
+- **Uses, not distinct colors.** Distinct colors are `normalizeColor` and `stringifyColor` over the result; a helper for that would only wrap one line.
 - **Paints without a color are reported.** `none`, `context-fill`, `context-stroke` and `url(…)` without a fallback color are uses without `color`, so the result also tells which shapes are unpainted or use a paint server. `color`, `stop-color`, `flood-color` and `lighting-color` take a color only, so `none` there is skipped as invalid.
-- **Matching is by normalized color.** `replaceColor` compares `stringifyColor(normalizeColor(…))`, so `#f00`, `red`, `rgb(100% 0% 0%)` and `hsl(0 100% 50%)` match each other, but not `#f008`, which has another alpha. `from` and `to` are `SvgColor` values or strings; a string that does not parse as a color throws a `TypeError`, so `none` or a value with `;` can never be written. A string `to` is written as given, trimmed, an `SvgColor` with `stringifyColor`.
-- **Only the color is rewritten.** In an attribute, the whitespace around it stays; in a declaration, `!important`, other declarations, comments and spacing stay; after `url(…)`, only the fallback changes; in the `values` of an animation, the other values and the spacing stay. A declaration value with a comment inside, such as `fill: red /* x */`, is not a color and is left alone.
+- **Matching is by normalized color,** through `stringifyColor(normalizeColor(…))`. A string that does not parse as a color throws a `TypeError`, so `none` or a value with `;` can never be written. A string `to` is written as given, trimmed.
+- **Only the color is rewritten.** A declaration value with a comment inside, such as `fill: red /* x */`, is not a color and is left alone.
 - **The count is returned.** `replaceColor` returns how many colors it replaced, which the caller cannot see otherwise (A17).
 - **`<style>` elements** are recognized by the unprefixed name `style`, as `getPresentationValue` ignores prefixed elements; color attributes are read on any element (A21). The text is split into rules by `scanStylesheet` in `shared`: at-rules that hold rules (`@media`, `@supports`, `@container`, `@layer`, `@scope`, `@starting-style`, `@document`, `@keyframes`, with or without a vendor prefix) are read recursively, the block of any other at-rule is read as declarations, and nested CSS rules inside a declaration block are skipped. Each text and CDATA child is read on its own, so a rule split by an XML comment is not read.
 - **Corpus.** For every fixture and icon, replacing each color the document has with one it does not have changes exactly the uses `extractColors` reports for it, nothing else moves, and the result still round-trips ([Tools](TOOLING.md#tools)).
@@ -180,22 +147,11 @@ replaceColor(document, "red", "#00f"); // 2
 
 ## Paths
 
-The paths module reads, writes and normalizes path data, the value of `d` (v0.4). `parsePath(text)` and `stringifyPath(path)` work on strings ([Module structure](ARCHITECTURE.md#module-structure), rule 3); normalization converts relative commands to absolute and shorthand commands to full ones. This section records the data model and parsing, how numbers are kept and how path data is written (A23), and normalization.
+The paths module reads, writes and normalizes path data, the value of `d` (v0.4). `parsePath(text)` and `stringifyPath(path)` work on strings ([Module structure](ARCHITECTURE.md#module-structure), rule 3). Behavior and examples: [Paths and shapes](../website/src/content/docs/guides/paths.md). This section records the data model and parsing, how numbers are kept and how path data is written (A23), and normalization.
 
 ### Data model
 
-`parsePath(text)` returns an array of `SvgPathSegment`, one plain object per command, discriminated by `type`, the command letter as written:
-
-```ts
-parsePath("M10,20l5-5 10 0a5 5 0 015 5Z");
-// [
-//   { type: "M", x: 10, y: 20 },
-//   { type: "l", x: 5, y: -5 },
-//   { type: "l", x: 10, y: 0 },
-//   { type: "a", rx: 5, ry: 5, rotation: 0, largeArc: false, sweep: true, x: 5, y: 5 },
-//   { type: "Z" },
-// ]
-```
+`parsePath(text)` returns an array of `SvgPathSegment`, one plain object per command, discriminated by `type`, the command letter as written.
 
 - **Named fields, not value arrays.** The SVG 2 `getPathData()` draft uses `{ type, values: [...] }`; named fields (`x1`, `y1`, `x2`, `y2`, `x`, `y`, `rx`, `ry`, `rotation`) let TypeScript check each command and read like the colors ([Colors](#colors)). Each command has its own type, such as `SvgCubicCurveTo` or `SvgArcTo`, with both letters: `"C" | "c"`.
 - **Arc flags are booleans**, `largeArc` and `sweep`, written as `0` and `1`. Arc radii are kept as written, including a negative sign, which renderers ignore.
@@ -205,7 +161,6 @@ parsePath("M10,20l5-5 10 0a5 5 0 015 5Z");
 ### Parsing
 
 - **Grammar.** SVG 1.1 and SVG 2 path data: the first command is `M` or `m`; arguments are separated by SVG whitespace, a comma, or both, or by nothing when the next number starts with a sign or `.` (`M0-1`, `l.5.5`); a comma may stand between sets of arguments but not before the first one or after the last one; `Z` takes no arguments; an arc flag is one `0` or `1`, so `a5 5 0 015 5` reads. Numbers follow CSS `<number>` with the scanner of the typed reads ([Attributes module](ARCHITECTURE.md#attributes-module)): `.5` and `1e3`, but not `5.`, which SVG 1.1 allowed and browsers reject; a number too large to be finite is invalid. The SVG 2 draft's bearing command `B` is not read, as no browser implements it.
-- **Empty is valid.** Empty text or whitespace only is an empty path, `[]`, which SVG defines as rendering nothing.
 - **Invalid is `undefined`, as a whole.** Browsers draw the commands before an error, but a path cut at the error would lose the rest when written back, so `parsePath` returns `undefined`, as the typed reads do (A21). A function that reads the valid prefix can be added for geometry if it needs one.
 - **Corpus.** Every one of the 35,737 `d` attributes in the fixtures and icon sets parses, reads back from `stringifyPath` unchanged, and is written the same way again ([Tools](TOOLING.md#tools)). Property-based tests check the same for random paths, and that any valid spelling of a random path, with or without repeated letters, separators and exponents, reads as that path.
 - **Bundle size** ([Bundle sizes](../website/src/content/docs/benchmarks.md#bundle-sizes)): a bundle of `parse` alone does not change.
@@ -249,53 +204,35 @@ stringifyPath(normalizePath(parsePath("M10 20 h5 v5 s5 5 10 0 t10 0 z")!));
 
 ### Splitting into subpaths
 
-`splitPath(path)` returns the subpaths of a path (A48), each a normalized path of its own, so an editor can select, move or animate them one by one:
-
-```ts
-splitPath(parsePath("M0 0 h4 v4 z m1 1 h2")!).map(stringifyPath);
-// ["M0 0 L4 0 L4 4 Z", "M1 1 L3 1"]
-```
+`splitPath(path)` returns the subpaths of a path (A48), each a normalized path of its own ([Split and reverse](../website/src/content/docs/guides/paths.md#split-and-reverse)).
 
 - **Independent.** Each subpath starts with an absolute `M`, and shorthand commands are written in full, so it means the same without the ones before it.
 - **After `Z`.** A command other than a moveto after `Z` starts a new subpath where the closed one started, so it gets an `M` there: `M1 2 h4 v4 z h-3` gives `M1 2 L5 2 L5 6 Z` and `M1 2 L-2 2`.
 - **Nothing is left out.** A moveto that draws nothing is a subpath of its own, so `splitPath(path).flat()` draws the same as the path. To drop these, keep the subpaths with more than one segment. An empty path gives `[]`.
-- **Holes.** Fill rules apply to a whole path: in an element of its own, a subpath that was a hole is filled in. `splitPath` does not group outlines with their holes.
 - **Tests.** Property tests check on random paths that each subpath has one `M`, first, and at most one `Z`, last, and that joined they are the normalized path with only the movetos after `Z` added.
 
 ### Reversing
 
-`reversePath(path)` returns a normalized path that draws the same line from its end to its start (A49), for the direction of a dash animation, of text on a path or of a hole:
-
-```ts
-stringifyPath(reversePath(parsePath("M0 0 h4 q2 0 2 2")!)); // "M6 2 Q6 0 4 0 L0 0"
-stringifyPath(reversePath(parsePath("M0 0 h4 v4 z")!)); // "M0 0 L4 4 L4 0 Z"
-```
+`reversePath(path)` returns a normalized path that draws the same line from its end to its start (A49), for the direction of a dash animation, of text on a path or of a hole.
 
 - **The whole path.** Subpaths come in the opposite order, so the point at a distance from the start is the one that was at that distance from the end. `splitPath(path).flatMap(reversePath)` reverses each subpath and keeps their order.
 - **Closed subpaths** keep `Z` and the point they start at. The line that `Z` drew comes first, and the new `Z` draws the first line. When the first segment is a curve, it is written before a `Z` that draws nothing. A line to the start written before `Z` stays one.
 - **Exact.** Points are swapped, not computed. An arc keeps its radii, rotation and `largeArc`, and changes `sweep`.
-- **Fill.** Reversing a whole path does not change its fill. Reversing some of its subpaths can under `fill-rule="nonzero"`, where the direction of a subpath decides whether it is a hole.
-- **Markers.** `marker-start` and `marker-end` change places on an open path, and markers with `orient="auto"` turn around.
 - **Tests.** Property tests check on random paths that a path reversed twice is the path again, with the movetos of `splitPath`, and that points at the same distance from opposite ends are the same. In the corpus, every reversed path has the same length and bounds.
 
 ## Geometry
 
-The geometry module measures path data (v0.5). It works on path segments, not on elements ([Module structure](ARCHITECTURE.md#module-structure), rule 3): `getPathBounds(parsePath(d)!)`. This section records how bounds are measured (A24) and how length is measured (A25).
+The geometry module measures path data (v0.5). It works on path segments, not on elements ([Module structure](ARCHITECTURE.md#module-structure), rule 3). Behavior and examples: [Measure](../website/src/content/docs/guides/paths.md#measure). This section records how bounds are measured (A24) and how length is measured (A25).
 
 ### Bounds
 
-`getPathBounds(path)` returns an `SvgBounds`, `{ x, y, width, height }` like `SvgViewBox` ([Attributes module](ARCHITECTURE.md#attributes-module)), or `undefined` for an empty path:
-
-```ts
-getPathBounds(parsePath("M0 0 C0 -10 10 -10 10 0")!);
-// { x: 0, y: -7.5, width: 10, height: 7.5 }
-```
+`getPathBounds(path)` returns an `SvgBounds`, `{ x, y, width, height }` like `SvgViewBox`, or `undefined` for an empty path.
 
 - **Exact, not the control points.** A curve counts up to the points where it turns on each axis, the roots of its derivative, and an arc up to the extremes of its ellipse that lie on it. This is what `getBBox()` returns in browsers, and what layout needs; the box of the control points is larger for most curves.
 - **Arcs as SVG draws them.** An arc is converted to its center form as SVG 2 appendix B.2.4 defines it: negative radii are used as positive, radii too small to reach the end point are scaled up, and an arc with a zero radius is a straight line. An extreme counts only strictly inside the arc, since an end point is already known exactly.
 - **Only what is drawn.** A moveto that no command follows draws nothing and is left out; a path that draws nothing, such as `M10 20`, has zero-size bounds at its last point, as in browsers. Segments of zero length count: the path passes through their point.
 - **Browsers differ on degenerate paths.** In Chromium and Firefox, `getBBox()` leaves a moveto at the end of a path out of a path of lines but counts it in a path with curves, and counts segments of zero length in Chromium for lines only and in Firefox not at all. svg-model follows the geometry rather than these engine details, and the browser tests leave such paths out.
-- **Not included:** the stroke, markers and `transform`. A stroke depends on width, joins, caps and the miter limit. Bounds of a transformed path are the bounds of `transformPath`'s result ([Transforms](#transforms)), not the transformed box.
+- **Not included:** the stroke, markers and `transform`. Bounds of a transformed path are the bounds of `transformPath`'s result ([Transforms](#transforms)), not the transformed box.
 - **The center is the middle of the bounds.** `{ x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 }`; a function for it would only wrap one line, as for distinct colors ([Colors](#colors)).
 - **Numbers are not rounded.** End points come from `normalizePath` and are exact decimals ([Paths](#paths)); extremes are computed in doubles and keep their rounding error, about 10⁻¹⁵ of the value. Rounding is left to the caller, as everywhere (A23).
 - **Tests.** Unit tests cover each command and the cases above; property tests compare 500 random paths per run with `getBBox()` in Chromium, Firefox and WebKit to within 0.5% of the path's size, which allows for 32-bit floats and for browsers drawing arcs as cubic curves: Chromium is off by up to about 0.1% on thin ellipses, where svg-model matches 10⁶ points sampled along the arc, while a missed extreme is off by far more. Arcs in these paths have radii within a factor of 10. Every path in the corpus has finite bounds that contain the end point of each segment.
@@ -303,11 +240,7 @@ getPathBounds(parsePath("M0 0 C0 -10 10 -10 10 0")!);
 
 ### Length
 
-`getPathLength(path)` returns the length of path data, the sum of the lengths of the segments it draws, as `getTotalLength()` measures it:
-
-```ts
-getPathLength(parsePath("M0 0 L3 4 Z")!); // 10
-```
+`getPathLength(path)` returns the sum of the lengths of the segments a path draws, as `getTotalLength()` measures it.
 
 - **The true curves.** Lines and circular arcs are measured exactly. Curves and elliptical arcs have no closed form, so their speed, the length of the derivative, is integrated with an adaptive 8-point Gauss-Legendre rule to a relative error below 10⁻¹⁰; on the cases with a known length, a parabola and an ellipse, the result is within 10⁻¹⁵. Arcs follow SVG as for bounds: radii scaled up when too small, a zero radius as a line, an arc to its start as nothing.
 - **Narrow dips.** Where a curve nearly stops and turns back, its speed dips to almost zero over a tiny parameter range, and the halving quadrature can agree with itself while missing the dip; property tests found such a curve off by 4 × 10⁻⁹. The parameter of the smallest speed is found in closed form for a quadratic curve and as a root of a cubic for a cubic one, and the interval is split around it on a grid that grows by a factor of 4 from the width of the dip. Every interval is then far from the dip on its own scale, and the quadrature converges.
@@ -319,91 +252,58 @@ getPathLength(parsePath("M0 0 L3 4 Z")!); // 10
 
 ### Point at a length
 
-`getPointAtLength(path, distance)` returns an `SvgPathPoint`, `{ x, y, angle }`: the point at a distance along the path and the direction of the path there (A34), or `undefined` for an empty path:
-
-```ts
-getPointAtLength(parsePath("M0 0 H10 V10")!, 15); // { x: 10, y: 5, angle: 90 }
-```
+`getPointAtLength(path, distance)` returns an `SvgPathPoint`, `{ x, y, angle }`: the point at a distance along the path and the direction of the path there (A34).
 
 - **The angle is in degrees**, as `rotate()` and `SvgRotateFunction` take it, from -180 to 180, so `translate(x y) rotate(angle)` places an object along the path. It comes with the point, since finding the parameter is the costly part and both need it.
-- **Outside the path.** A distance below 0 gives the start and one beyond the length the end, as in browsers. `NaN` throws a `TypeError`.
 - **Where segments meet**, the point and the angle are those of the segment that ends there, also across a moveto; at distance 0, those of the first segment that draws something. Lengths are summed as in `getPathLength`, so its result is exactly the end of the path.
 - **Finding the parameter.** Lines and circular arcs are drawn at a constant speed. On other curves the distance is inverted with Newton's method inside a bracket, on the same intervals around dips that the length is integrated on (Length, above), to the same tolerance.
 - **Where a curve stops**, as at an end with its control point on it, the first derivative is zero, and the direction comes from the next one that is not. At a cusp it is the direction in which the curve arrives.
 - **Nothing drawn.** A path without length, such as `M10 20`, gives its last point with the angle 0. Segments of zero length and a moveto at the end are skipped.
-- **Many points.** Each call measures the path from its start up to the distance. To find many points on one path, measure it once ([Measuring once](#measuring-once)).
 - **Tests.** Property tests cut random curves at a parameter by de Casteljau's algorithm and find that point from the length of the first part, to within 10⁻⁸ of the length; compare the angle with a short step along the path; and compare 500 random paths per run with `getPointAtLength()` in browsers to within 0.2% of the length.
 
 ### Measuring once
 
-`measurePath(path)` measures a path once and returns an `SvgPathMeasure`, its length and a function that finds points on it (A35):
-
-```ts
-const { length, getPointAtLength } = measurePath(parsePath("M0 0 H10 V10")!);
-length; // 20
-getPointAtLength(15); // { x: 10, y: 5, angle: 90 }
-```
+`measurePath(path)` measures a path once and returns an `SvgPathMeasure`, its length and a function that finds points on it (A35).
 
 - **Same results.** The length and the points are exactly those of `getPathLength` and `getPointAtLength`, which share the code; a property test compares them for equality.
 - **Cost.** `measurePath` measures every segment. A call then finds its segment by binary search and searches only that segment for the parameter: 500 points on a path of 292 segments take 0.14 ms instead of 32 ms. For one point, `getPointAtLength(path, distance)` is enough: it stops at the segment that holds the distance.
-- **A snapshot.** The measure keeps its own copy of the segments and does not follow later changes of the path; measure a changed path again. There is no hidden cache by path object, which would go stale when the path is changed in place.
-- **An empty path** has the length 0, and its points are `undefined`.
+- **A snapshot.** The measure keeps its own copy of the segments. There is no hidden cache by path object, which would go stale when the path is changed in place.
 
 ### Converting to cubic curves
 
-`pathToCubics(path)` returns `SvgCubicPathSegment[]`, only absolute `M` and `C`, and `Z` (A50), for morphing one path into another, or for a canvas or a font:
-
-```ts
-stringifyPath(pathToCubics(parsePath("M0 0 h3 q3 0 3 3 z")!));
-// "M0 0 C1 0 2 0 3 0 C5 0 6 1 6 3 Z"
-```
+`pathToCubics(path)` returns `SvgCubicPathSegment[]`, only absolute `M` and `C`, and `Z` (A50) ([Convert to cubic curves](../website/src/content/docs/guides/paths.md#convert-to-cubic-curves)).
 
 - **Lines** become curves with control points at thirds, so the curve moves along the line at a constant speed.
 - **Quadratic curves** are raised to cubic ones, which draw the same points at the same parameters, up to the rounding of doubles.
 - **Arcs are approximated.** A cubic curve cannot draw an ellipse. An arc is divided into equal parts of a quarter turn or less, and the curve of each touches it at both ends and in the middle. The largest distance is 0.027% of the radius, for a full quarter: 0.003 units for a radius of 10. There is no option for it (A15). An arc with a zero radius is a line, and one that ends where it starts is left out, as SVG does not draw it.
 - **`Z` stays.** The path stays closed, with a join there, and the line that `Z` draws has no curve of its own.
-- **Morphing** also needs the same number of curves in both paths and matching starting points. `pathToCubics` does not add curves for that.
 - **Numbers** are not rounded (A23); call `roundPath` on the result. The end points of the segments stay as `normalizePath` gives them.
 - **Tests.** Property tests compare quadratic curves at the same parameter, and check on random arcs that every curve stays within 0.03% of the radius and has its middle on the arc. In the corpus, the length and bounds of every converted path are within 0.1% of its own.
 
 ## Transforms
 
-The transforms module reads, writes and composes the values of `transform`, `gradientTransform` and `patternTransform` (v0.6). Like the paths module, it works on strings and plain objects, not on elements ([Module structure](ARCHITECTURE.md#module-structure), rule 3): `parseTransform(el.attributes.transform)`. This section records the matrix model and the grammar (A26), and how path data, arcs included, is transformed (A27).
+The transforms module reads, writes and composes the values of `transform`, `gradientTransform` and `patternTransform` (v0.6). Like the paths module, it works on strings and plain objects, not on elements ([Module structure](ARCHITECTURE.md#module-structure), rule 3). Behavior and examples: [Transforms](../website/src/content/docs/guides/transforms.md). This section records the matrix model and the grammar (A26), and how path data, arcs included, is transformed (A27).
 
 ### Matrix model
 
-`SvgMatrix` is a plain object `{ a, b, c, d, e, f }`, the six values of `matrix(a b c d e f)` under the names `DOMMatrix` and `SVGMatrix` use. It maps a point `(x, y)` to `(a·x + c·y + e, b·x + d·y + f)`:
-
-```ts
-getTransformMatrix(parseTransform("translate(10 20) scale(2)")!);
-// { a: 2, b: 0, c: 0, d: 2, e: 10, f: 20 }
-```
+`SvgMatrix` is a plain object `{ a, b, c, d, e, f }`, the six values of `matrix(a b c d e f)` under the names `DOMMatrix` and `SVGMatrix` use. It maps a point `(x, y)` to `(a·x + c·y + e, b·x + d·y + f)`.
 
 - **2D only.** SVG transforms are 2D affine maps, and six numbers are all such a map needs. `DOMMatrix` is not a plain object (A4) and does not exist in Node.js (A5).
-- **Written left to right, applied right to left.** A list is the product of its functions in the order written, so the last one applies to a point first, as SVG defines it: `translate(10 20) scale(2)` scales, then translates. `multiplyMatrix(m, n)` returns `m × n`, which applies `n` first, as `DOMMatrix.multiply` does.
-- **Functions.** `getTransformMatrix(list)`, `multiplyMatrix(m, n)`, `invertMatrix(m)`, which returns `undefined` when the determinant is 0 or not finite, and `transformPoint(m, point)` with an `SvgPoint`, `{ x, y }`. There is no exported identity: an exported object can be mutated by any caller, which is shared state ([Public API](ARCHITECTURE.md#public-api)), and `getTransformMatrix([])` returns a new one. Writing a matrix is `stringifyTransform([{ type: "matrix", ...m }])`; a function for it would only wrap one line, as for the center of bounds ([Geometry](#geometry)).
+- **Written left to right, applied right to left.** A list is the product of its functions in the order written, as SVG defines it, and `multiplyMatrix(m, n)` returns `m × n`, which applies `n` first, as `DOMMatrix.multiply` does.
+- **No exported identity.** An exported object can be mutated by any caller, which is shared state ([Public API](ARCHITECTURE.md#public-api)), and `getTransformMatrix([])` returns a new one. Writing a matrix is `stringifyTransform([{ type: "matrix", ...m }])`; a function for it would only wrap one line, as for the center of bounds ([Geometry](#geometry)).
 - **Exact right angles.** Angles are reduced to one turn in degrees, where `%` is exact, before they are converted to radians, and multiples of 90° give exact sines and cosines, 0 and ±1; for skews, multiples of 45° give exact tangents. Otherwise `rotate(90)` would leave noise, since `Math.cos(Math.PI / 2)` is 6 × 10⁻¹⁷. A skew by 90° keeps the tangent of the double nearest π/2, about 1.6 × 10¹⁶, as browsers compute it, rather than an infinity. Other values are computed in doubles and not rounded (A23), and `-0` is written as `0`.
 - **Only the list.** `transform-origin`, `transform-box`, the transforms of ancestors, `viewBox` and nested `svg` elements move an element too, but they are not part of the value, so they are not applied, as the colors module does not resolve inheritance ([Colors](#colors)). The matrix from an element to the root is that of `getElementMatrix` ([Layout](#layout)).
 
 ### Grammar
 
-`parseTransform(text)` returns an array of `SvgTransformFunction`, one plain object per function, discriminated by `type`, the function name, or `undefined` if the text is not a transform list:
-
-```ts
-parseTransform("translate(10,20) rotate(45 5 5)");
-// [
-//   { type: "translate", x: 10, y: 20 },
-//   { type: "rotate", angle: 45, cx: 5, cy: 5 },
-// ]
-```
+`parseTransform(text)` returns an array of `SvgTransformFunction`, one plain object per function, discriminated by `type`, the function name, or `undefined` if the text is not a transform list.
 
 - **SVG 1.1, as browsers apply it.** SVG 2 gives the `transform` attribute the syntax of the CSS `transform` property, extended by the SVG 1.1 one, but Chromium, Firefox and WebKit apply only the SVG 1.1 syntax in the attributes: `rotate(45deg)`, `translate(10px)`, `translateX(10)`, `skew(10)`, `none` and `ROTATE(45)` are ignored there as a whole, and work only in `style`. `parseTransform` reads what browsers draw, so a list it reads is never a transform browsers leave out, and baking one into path data never changes the picture.
-- **Functions.** `matrix(a b c d e f)`, `translate(x [y])`, `scale(x [y])`, `rotate(angle [cx cy])`, `skewX(angle)` and `skewY(angle)`, each its own type (`SvgTranslateFunction`, …). Names are case-sensitive. Every argument is a plain number: lengths in user units, angles in degrees.
 - **Separators.** Arguments are separated by whitespace, a comma, or both, or by nothing when the next number starts with a sign or `.` (`translate(-10-20)`, `translate(1.5.5)`); functions by whitespace, one comma, or nothing (`translate(10)scale(2)`). Whitespace may stand before `(` and inside the parentheses. A comma must stand between two arguments or two functions, not at the start or the end. The SVG 1.1 grammar allows several commas between functions, which only Firefox reads; Chromium and WebKit do not, and neither does svg-model.
 - **Numbers** follow CSS `<number>`, with the scanner of the typed reads and of path data ([Attributes module](ARCHITECTURE.md#attributes-module), [Paths](#paths)): `.5` and `1e3`, but not `5.`, which browsers reject too; a number too large to be finite is invalid.
 - **Optional arguments are kept as written.** `translate(10)` has no `y` and `rotate(45)` no center, so a list writes back as it was read. The defaults, a `y` of 0 for `translate`, `y = x` for `scale` and the origin for `rotate`, are applied when composing.
-- **Empty and invalid.** Empty text or whitespace only is an empty list, the identity, as SVG 1.1 defines it. An invalid list is `undefined` as a whole, as for path data (A21); browsers ignore an invalid `transform` as a whole too.
-- **The CSS property is not read.** `transform` in `style` uses the CSS syntax, with units, more functions and `none`, and percentages that need the reference box of `transform-box`. Reading it is a separate function with its own types, added when it is needed.
+- **Empty and invalid.** An empty list is the identity, as SVG 1.1 defines it. An invalid one is `undefined` as a whole, as for path data (A21); browsers ignore an invalid `transform` as a whole too.
+- **The CSS property is not read.** `transform` in `style` uses the CSS syntax, with units, more functions and `none`, and percentages that need the reference box of `transform-box`. The matrices of elements read it ([CSS transforms](#css-transforms)).
 
 ### Output format
 
@@ -426,21 +326,7 @@ translate(10,20)rotate(45,5,5)   →   translate(10 20) rotate(45 5 5)
 
 ### Transforming path data
 
-`transformPath(path, matrix)` returns the path data drawn through the matrix, as if the path had it as its `transform`:
-
-```ts
-stringifyPath(
-  transformPath(parsePath("M0 0 h10 a5 5 0 0 1 0 10")!, {
-    a: 0,
-    b: 1,
-    c: -1,
-    d: 0,
-    e: 0,
-    f: 0,
-  }),
-);
-// "M0 0 L0 10 A5 5 0 0 1 -10 10"
-```
+`transformPath(path, matrix)` returns the path data drawn through the matrix, as if the path had it as its `transform` ([Transform a path](../website/src/content/docs/guides/transforms.md#transform-a-path)).
 
 - **Normalized.** Relative commands and `H` and `V` cannot keep their form under a rotation, so the path is normalized first ([Paths](#paths)) and the result is `SvgNormalizedPathSegment[]`. Lines and Bézier curves map exactly by mapping their end and control points.
 - **Arcs stay arcs (A27).** An affine map turns an ellipse into an ellipse, so an arc maps to an arc exactly; converting it to curves would change the geometry ([Paths](#paths)). The new radii and rotation are the singular values and the direction of the matrix's linear part applied to the axes of the ellipse. `largeArc` is kept, since the map keeps the share of the ellipse an arc covers, and `sweep` flips when the determinant is negative, since a reflection reverses the direction.
@@ -459,12 +345,7 @@ The `transforms` folder holds `parseTransform`, `stringifyTransform`, the transf
 
 ## Shapes
 
-`shapeToPath(element)` converts a shape to the path that draws it (A33), so the functions on path data work for shapes too:
-
-```ts
-// <circle cx="5" cy="5" r="3"/>
-getPathBounds(shapeToPath(circle)!); // { x: 2, y: 2, width: 6, height: 6 }
-```
+`shapeToPath(element)` converts a shape to the path that draws it (A33), so the functions on path data work for shapes too ([Shapes](../website/src/content/docs/guides/paths.md#shapes)):
 
 | Element               | Path                                                                         |
 | --------------------- | ---------------------------------------------------------------------------- |
@@ -475,12 +356,11 @@ getPathBounds(shapeToPath(circle)!); // { x: 2, y: 2, width: 6, height: 6 }
 | `path`                | `d` as `normalizePath` gives it, so one call takes any of these elements     |
 
 - **The start and direction of SVG 2.** Dashes, and positions along the outline, count from the start, so they are part of what the shape draws.
-- **Three results.** Segments; `[]` when the values are known and the shape draws nothing: a missing, zero or negative size or radius, no points, no `d`; and `undefined` for any other element, a prefixed one such as `svg:rect` included, an invalid value, or one the element alone does not tell. As in `parsePath`, an invalid value makes the whole result `undefined`, although browsers fall back to another value or draw the points before the error.
+- **Three results.** Segments; `[]` when the values are known and the shape draws nothing; and `undefined` when the element alone does not tell, for a prefixed element such as `svg:rect` too. As in `parsePath`, an invalid value makes the whole result `undefined`, although browsers fall back to another value or draw the points before the error.
 - **Lengths.** Absolute units are converted to user units, 96 to an inch. Percentages, units relative to the font, viewport or container, `calc()` and `var()` give `undefined`.
 - **Radii.** An `auto` or missing `rx` or `ry` is the other one, on `ellipse` as on `rect`, and so is a negative one on `rect`. On `rect` they are then limited to half the width and half the height, and a zero one makes the corners square.
 - **`points`.** As in path data, a number that starts with a sign or `.` needs no separator before it (`10-5`), which `parseNumberList` does not read. An odd count of numbers is invalid.
 - **`style` wins over attributes** for the geometry properties, such as `style="r: 5px"`, where CSS requires a unit for any number but 0. `x1`, `y1`, `x2`, `y2` and `points` are not properties and are read from attributes only. A `d` in `style` is a CSS `path()`, which is not read, and gives `undefined`.
-- **Not included:** `<style>` sheets, `transform`, `pathLength`, the stroke and markers. The element is not changed.
 - **Numbers.** Sums are exact decimals, as in normalization ([Paths](#paths)).
 - **Tests.** Property tests compare 300 random shapes per run with their paths in browsers: `getBBox()`, `getTotalLength()` and points along the outline. The shapes are at least 60 units in size, because Chromium measures small ellipses and rounded corners as polygons, 10% shorter than 2πr at a radius of 1. Every shape in the corpus converts, except those with relative lengths.
 

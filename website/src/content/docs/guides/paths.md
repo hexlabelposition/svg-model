@@ -26,7 +26,24 @@ stringifyPath(path); // "M10 20 l5 -5 l10 0 Z"
 parsePath("M10 20 L"); // undefined: invalid path data
 ```
 
-The `!` in the examples tells TypeScript that the path data is valid. For data you do not control, check for `undefined`.
+The `!` in the examples tells TypeScript that the path data is valid. For data you do not control, check for `undefined`. Browsers draw what comes before an error; `parsePath` gives nothing, so that the rest is not lost when you write the path back.
+
+Each set of arguments is a command of its own, so `M0 0 10 10` reads as `M0 0` and `L10 10`. An empty text is an empty path, `[]`. The fields are:
+
+| Command     | Fields                                                |
+| ----------- | ----------------------------------------------------- |
+| `M` `L` `T` | `x`, `y`                                              |
+| `H`         | `x`                                                   |
+| `V`         | `y`                                                   |
+| `C`         | `x1`, `y1`, `x2`, `y2`, `x`, `y`                      |
+| `S`         | `x2`, `y2`, `x`, `y`                                  |
+| `Q`         | `x1`, `y1`, `x`, `y`                                  |
+| `A`         | `rx`, `ry`, `rotation`, `largeArc`, `sweep`, `x`, `y` |
+| `Z`         | None                                                  |
+
+Lowercase commands have the same fields, relative to the current point.
+
+Numbers are never rounded: a path that is read and written has exactly the numbers it had. To round, call `roundPath`, described in [Optimization](../optimization/#paths).
 
 To write a path in as few characters as possible, use `minifyPath`, described in [Optimization](../optimization/#paths).
 
@@ -42,6 +59,8 @@ stringifyPath(normalizePath(parsePath("M0.1 0 l0.2 0 h0.4")!));
 // "M0.1 0 L0.3 0 L0.7 0"
 ```
 
+The result has only `M`, `L`, `C`, `Q`, `A` and `Z`. Arcs stay arcs. The functions below that return a path return it in this form.
+
 ## Split and reverse
 
 `splitPath` gives each subpath as a path of its own, and `reversePath` draws a path from its end to its start:
@@ -55,6 +74,11 @@ splitPath(parsePath("M0 0 h4 v4 z m1 1 h2")!).map(stringifyPath);
 stringifyPath(reversePath(parsePath("M0 0 h4 q2 0 2 2")!));
 // "M6 2 Q6 0 4 0 L0 0"
 ```
+
+- **Holes.** A subpath that is a hole is filled when it becomes a path of its own. `splitPath` does not keep outlines and their holes together.
+- **Closed subpaths** stay closed when reversed, and start at the same point.
+- **The order of subpaths** is reversed too. To keep it, use `splitPath(path).flatMap(reversePath)`.
+- **Fill and markers.** Reversing the whole path does not change its fill, but reversing some subpaths may, with `fill-rule="nonzero"`. `marker-start` and `marker-end` change places.
 
 ## Measure
 
@@ -72,6 +96,12 @@ getPathLength(parsePath("M0 0 L3 4 Z")!); // 10
 getPointAtLength(parsePath("M0 0 H10 V10")!, 15); // { x: 10, y: 5, angle: 90 }
 ```
 
+- **Only the path.** The stroke, markers and `transform` are not counted. For these, see [Layout](../layout/).
+- **Place an object** along the path with `translate(x y) rotate(angle)`.
+- **A distance outside the path** gives its start or its end.
+- **An empty path** has the length 0, and `undefined` for its bounds and points.
+- **Browsers differ a little:** they measure arcs up to about 0.04% longer, since they draw them as curves.
+
 For many points on one path, measure it once:
 
 ```ts
@@ -81,6 +111,8 @@ const measure = measurePath(parsePath("M0 0 H10 V10")!);
 measure.length; // 20
 measure.getPointAtLength(5); // { x: 5, y: 0, angle: 0 }
 ```
+
+The measure does not follow later changes of the path.
 
 ## Convert to cubic curves
 
@@ -92,6 +124,8 @@ import { pathToCubics } from "svg-model";
 stringifyPath(pathToCubics(parsePath("M0 0 h3 q3 0 3 3 z")!));
 // "M0 0 C1 0 2 0 3 0 C5 0 6 1 6 3 Z"
 ```
+
+Morphing also needs the same number of curves in both paths and matching starting points, which `pathToCubics` does not add.
 
 ## Shapes
 
@@ -111,5 +145,13 @@ getPathBounds(shapeToPath(circle)!); // { x: 2, y: 2, width: 6, height: 6 }
 const relative = first('<svg><rect width="50%" height="6"/></svg>');
 shapeToPath(relative); // undefined: depends on the viewport
 ```
+
+It takes `<rect>`, `<circle>`, `<ellipse>`, `<line>`, `<polyline>`, `<polygon>` and `<path>`, and reads sizes in `style` too. The result is one of three:
+
+- **A path,** which starts where SVG says the outline of the shape starts, so dashes stay in place.
+- **`[]`** when the shape draws nothing, as with a `width` of 0.
+- **`undefined`** for any other element, an invalid value, or one that depends on the viewport or font, such as `50%` or `2em`.
+
+A `<style>` sheet, the `transform` and the stroke are not taken into account.
 
 For the bounds of an element where it is drawn, with every `transform` above it, see [Layout](../layout/).

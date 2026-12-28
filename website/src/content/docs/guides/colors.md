@@ -28,6 +28,23 @@ extractColors(icon).map((use) => use.value);
 // ["#F00", "red", "rgb(0 0 255)"]
 ```
 
+Each use has these fields:
+
+| Field      | What it is                                                                     |
+| ---------- | ------------------------------------------------------------------------------ |
+| `element`  | The element it is written on, a `<style>` for its rules                        |
+| `property` | `fill`, `stroke`, `color`, `stop-color`, `flood-color` or `lighting-color`     |
+| `source`   | `"attribute"`, `"style"`, `"stylesheet"` or `"animation"`                      |
+| `value`    | The value as written, without `!important`                                     |
+| `color`    | The color, if there is one: `none` and `url(#a)` have none                     |
+| `url`      | The paint server, such as `#a` for `url(#a)`. A color after it is its fallback |
+
+A color is found where it is written, not where it shows:
+
+- A rule in a `<style>` is one use, whatever elements it selects.
+- A `<g fill="red">` is one use on the `<g>`, not one on each child. An element without a `fill` is not reported as black.
+- The colors of a gradient are on its `<stop>` elements.
+
 ## List distinct colors
 
 `#F00` and `red` are the same color in two notations. To show a palette, bring the colors to one form with `normalizeColor` and `stringifyColor`:
@@ -58,9 +75,30 @@ stringify(icon);
 
 This makes an icon take the text color of the page around it.
 
+- **Transparency counts:** `red` does not match `#f008`.
+- **Only the color changes.** `!important`, other declarations, comments and spacing stay. After `url(#a)`, only the fallback changes.
+- **Gradients:** a new stop color shows in every shape that uses the gradient.
+- **In animations,** `from`, `to` and `values` change. `by` stays, and so do all of them with `additive="sum"`, since they are added to another color.
+- **Not a color:** `none` cannot be replaced or written, and a text that is not a color throws a `TypeError`.
+
 ## Supported notations
 
-Colors are read as hex, `rgb()`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`, names and `currentColor`. `normalizeColor` converts them to sRGB, and clamps a color outside of it as browsers do on an sRGB screen.
+| Notation       | Examples                                     | Fields besides `type`                     |
+| -------------- | -------------------------------------------- | ----------------------------------------- |
+| Hex            | `#f00`, `#ff000080`                          | `red`, `green`, `blue`, `alpha`           |
+| `rgb()`        | `rgb(255, 0, 0)`, `rgb(100% 0% 0% / 50%)`    | `red`, `green`, `blue`, `alpha`           |
+| `hsl()`        | `hsl(120, 100%, 25%)`, `hsl(0.5turn 100 25)` | `hue`, `saturation`, `lightness`, `alpha` |
+| `hwb()`        | `hwb(120 20% 0%)`                            | `hue`, `whiteness`, `blackness`, `alpha`  |
+| `lab()`        | `lab(50% 40 -20)`                            | `lightness`, `a`, `b`, `alpha`            |
+| `lch()`        | `lch(50% 40 120)`                            | `lightness`, `chroma`, `hue`, `alpha`     |
+| `oklab()`      | `oklab(70% 0.1 -0.05)`                       | `lightness`, `a`, `b`, `alpha`            |
+| `oklch()`      | `oklch(70% 0.1 150)`                         | `lightness`, `chroma`, `hue`, `alpha`     |
+| Named          | `red`, `RebeccaPurple`, `transparent`        | `name`                                    |
+| `currentColor` | `currentColor`                               | None                                      |
+
+Channels of `rgb()` are from 0 to 255, hues in degrees and `alpha` from 0 to 1, whatever units they are written in. Values outside the range, such as `rgb(300, 0, 0)`, are kept.
+
+Not read are `color()`, `color-mix()`, `calc()`, `var()` and system colors such as `Canvas`. `parseColor` returns `undefined` for them, and `replaceColor` leaves them as they are.
 
 `parseColor` and `stringifyColor` read and write a single color, and `minifyColor` gives its shortest form:
 
@@ -69,4 +107,14 @@ import { minifyColor, parseColor } from "svg-model";
 
 parseColor("#f00"); // { type: "hex", red: 255, green: 0, blue: 0, alpha: 1 }
 minifyColor(parseColor("rgb(255, 0, 0)")!); // "red"
+minifyColor(parseColor("#f008")!); // undefined: transparent
+```
+
+`minifyColor` gives only forms that every SVG 1.1 renderer reads. It returns `undefined` for transparent colors, `currentColor`, and `lab()`, `lch()`, `oklab()` and `oklch()`.
+
+`normalizeColor` converts a color to sRGB with 8 bits for each channel. A color outside of sRGB is clamped, as browsers do on an sRGB screen, so keep the original for wide-gamut screens. `currentColor` stays as it is:
+
+```ts
+stringifyColor(normalizeColor(parseColor("oklch(0.7 0.4 150)")!)); // "#00d600"
+stringifyColor(normalizeColor(parseColor("rgb(300, 0, 0)")!)); // "#f00"
 ```
