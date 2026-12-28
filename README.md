@@ -24,6 +24,6 @@ stringify(icon);
 
 > **0.x:** until 1.0, any minor release may change the API.
 
-To work on svg-model itself, start with [ARCHITECTURE](./docs/ARCHITECTURE.md) and [TOOLING](./docs/TOOLING.md). To report a vulnerability, see [SECURITY](./SECURITY.md).
+To work on svg-model itself, start with [CONTRIBUTING](./CONTRIBUTING.md) and [ARCHITECTURE](./ARCHITECTURE.md). To report a vulnerability, see [SECURITY](./SECURITY.md).
 
 [MIT](./LICENSE)

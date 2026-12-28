@@ -166,7 +166,7 @@ function toSymbol(document: SvgDocument, id: string): SvgElement {
  * Icons are not optimized; `optimizeDocument` can do that before. To put the
  * sprite into an HTML page, hide it with `width="0" height="0"` and
  * `style="position:absolute"`, since gradients in an element with
- * `display:none` may not be drawn (docs/MODULES.md#sprites).
+ * `display:none` may not be drawn (ARCHITECTURE.md#sprites).
  *
  * @example
  * ```ts

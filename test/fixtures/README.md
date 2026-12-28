@@ -3,7 +3,7 @@
 Small editor exports and SVGO regression inputs, checked by
 `test/corpus.test.ts` together with the icon sets below. Every source directory
 must contain SVG files. Each file must parse, round-trip without changing the
-document, and produce stable output ([ARCHITECTURE](../../docs/ARCHITECTURE.md#parsing-and-serialization)). Tests use local files
+document, and produce stable output ([ARCHITECTURE](../../ARCHITECTURE.md#parsing-and-serialization)). Tests use local files
 only.
 
 ## Sources and licenses
@@ -15,7 +15,7 @@ Fixtures are test data and are not included in the npm package.
 ### Icon sets
 
 Installed as devDependencies, pinned to exact versions so results change only
-when the code changes ([TOOLING](../../docs/TOOLING.md#dependency-policy)), and not checked in:
+when the code changes ([CONTRIBUTING](../../CONTRIBUTING.md#dependency-policy)), and not checked in:
 
 | Package                                                          | Icons in                                            | License |
 | ---------------------------------------------------------------- | --------------------------------------------------- | ------- |

@@ -34,9 +34,9 @@ function minifyElement(element: SvgElement, minified: MinifiedPaths): void {
  * `minifyPath`, where that is shorter than it is written.
  *
  * No number is rounded, so every path draws exactly as it did and the pass
- * is safe in the sense of docs/OPTIMIZE.md; round first, with `roundPath`,
- * to make paths shorter still. Path data that does not parse is left as it
- * is, and so are prefixed elements such as `<svg:path>`.
+ * is safe in the sense of ARCHITECTURE.md#what-is-safe; round first, with
+ * `roundPath`, to make paths shorter still. Path data that does not parse is
+ * left as it is, and so are prefixed elements such as `<svg:path>`.
  *
  * @example
  * ```ts

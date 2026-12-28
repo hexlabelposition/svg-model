@@ -29,7 +29,7 @@ const directed: readonly string[] = [
  *
  * Call it once, after `roundPaths`: rounding moves the outline by up to 10⁻⁴
  * too, and rounding after it would undo some of what it saves
- * (docs/OPTIMIZE.md#simplifying).
+ * (ARCHITECTURE.md#simplifying).
  *
  * @example
  * ```ts

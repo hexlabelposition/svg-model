@@ -40,7 +40,7 @@ export interface SvgPathMeasure {
  * it does not follow later changes of the segments.
  *
  * An empty path has the length 0 and no points, so `getPointAtLength` returns
- * `undefined` (docs/MODULES.md#measuring-once).
+ * `undefined` (ARCHITECTURE.md#measuring-once).
  *
  * @example
  * ```ts

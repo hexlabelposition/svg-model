@@ -17,7 +17,7 @@ const resolve = (value: number, origin: number, relative: boolean): number =>
  * normalized path normalizes to itself.
  *
  * Absolute coordinates are summed as decimals, without the binary noise of
- * doubles and without rounding (docs/MODULES.md#paths): a result has as many
+ * doubles and without rounding (ARCHITECTURE.md#paths): a result has as many
  * decimal places as its operands, so `M0.1 0 l0.2 0` becomes `M0.1 0 L0.3 0`,
  * not `L0.30000000000000004 0`. Numbers are not checked; `stringifyPath`
  * throws for one that is not finite.

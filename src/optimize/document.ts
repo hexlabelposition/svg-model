@@ -23,7 +23,7 @@ import { removeFormattingWhitespace } from "./whitespace";
  * the drawing, 0.2 px in one shown 1000 px wide. Run it on the original
  * rather than on its own output, since rounding again may add to that.
  *
- * The file shown on its own looks the same (docs/OPTIMIZE.md#what-is-safe),
+ * The file shown on its own looks the same (ARCHITECTURE.md#what-is-safe),
  * but a page or an editor may miss what is gone, such as hidden layers and
  * comments. What only they read is kept: call `removeMetadata`,
  * `removeEditorData` and `removeUnusedIds` before it to remove that too.

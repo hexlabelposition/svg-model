@@ -1,5 +1,5 @@
 // Builds `src/spec/generated/` from the pinned sources
-// (docs/MODULES.md#spec-data). With `--check`, compares the result with the
+// (ARCHITECTURE.md#spec-data). With `--check`, compares the result with the
 // committed files instead and fails if they differ.
 
 import bcd from "@mdn/browser-compat-data";

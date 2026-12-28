@@ -3,7 +3,7 @@ title: Benchmarks
 description: Speed, bundle sizes and what the optimization passes save, compared with svgson, svg-parser and SVGO.
 ---
 
-How each of these is measured is in [Tools](https://github.com/hexlabelposition/svg-model/blob/main/docs/TOOLING.md#tools). The numbers are updated when a release changes them.
+How each of these is measured is in [Tools](https://github.com/hexlabelposition/svg-model/blob/main/CONTRIBUTING.md#tools). The numbers are updated when a release changes them.
 
 ## Speed
 
@@ -176,4 +176,4 @@ Sizes are measured against the files as written, in bytes, as `bun run optimize:
 | Tabler Icons (6238)    | 3649 kB    | −20.6%             | −20.6%              | −17.6%                 |
 | Payment Icons (66)     | 684 kB     | −59.3%             | −61.7%              | −53.6%                 |
 
-Gzipped, svg-model saves 16.2%, 11.2%, 2.8%, 11.3% and 56.5%, all passes 48.3% of the fixtures and 58.9% of Payment Icons, and SVGO 54.2%, 9.7%, 1.3%, 5.9% and 50.3%. On the icon sets, svg-model is ahead, through path data and, on Tabler Icons, by removing the empty square, which SVGO keeps. On the fixtures, all passes write as few bytes as SVGO, and SVGO is ahead gzipped, partly through what svg-model defers ([Deferred](https://github.com/hexlabelposition/svg-model/blob/main/docs/OPTIMIZE.md#deferred)): it removes the XML declaration, shortens ids, converts shapes to paths and merges paths. Some of its default passes are context passes that its preset runs anyway: it removes `role="img"` from every Simple Icons file. On Bootstrap Icons, whose numbers already have few places, `minifyPath` writes fewer bytes than SVGO, and the result is now smaller gzipped too.
+Gzipped, svg-model saves 16.2%, 11.2%, 2.8%, 11.3% and 56.5%, all passes 48.3% of the fixtures and 58.9% of Payment Icons, and SVGO 54.2%, 9.7%, 1.3%, 5.9% and 50.3%. On the icon sets, svg-model is ahead, through path data and, on Tabler Icons, by removing the empty square, which SVGO keeps. On the fixtures, all passes write as few bytes as SVGO, and SVGO is ahead gzipped, partly through what svg-model defers ([Deferred](https://github.com/hexlabelposition/svg-model/blob/main/ARCHITECTURE.md#deferred-passes)): it removes the XML declaration, shortens ids, converts shapes to paths and merges paths. Some of its default passes are context passes that its preset runs anyway: it removes `role="img"` from every Simple Icons file. On Bootstrap Icons, whose numbers already have few places, `minifyPath` writes fewer bytes than SVGO, and the result is now smaller gzipped too.

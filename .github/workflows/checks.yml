@@ -29,7 +29,7 @@ jobs:
       - run: bun run format:check
       - run: bun run typecheck
       # Downloads the pinned spec sources and compares the output with
-      # src/spec/generated (docs/MODULES.md#spec-data).
+      # src/spec/generated (ARCHITECTURE.md#spec-data).
       - run: bun run spec:check
 
   # What users install: the bundled dist/ in the package, which the other
@@ -131,7 +131,7 @@ jobs:
     timeout-minutes: 15
     # The image has the browsers and their system packages preinstalled, so the
     # job does not depend on the Ubuntu apt mirrors. Its version must match the
-    # playwright package (docs/TOOLING.md#dependency-policy).
+    # playwright package (CONTRIBUTING.md#dependency-policy).
     container:
       image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:47b510dd9230bf0b9bfc9b20102241e577ea7a99334ab4c3ca19f19770e9b8ea
       options: --user 1001

@@ -6,7 +6,7 @@ import tseslint from "typescript-eslint";
 
 /**
  * Folders under `src/` and the modules each one may import
- * (docs/ARCHITECTURE.md#module-structure). Imports go only through a module's
+ * (ARCHITECTURE.md#module-structure). Imports go only through a module's
  * `index.ts`. A module may depend only on modules listed above it, which keeps
  * the graph free of cycles.
  */
@@ -117,7 +117,7 @@ export default defineConfig(
           checkUnknownLocals: true,
           default: "disallow",
           message:
-            "{{ from.file.path }} cannot import {{ dependency.source }} (docs/ARCHITECTURE.md#module-structure)",
+            "{{ from.file.path }} cannot import {{ dependency.source }} (ARCHITECTURE.md#module-structure)",
           policies: [
             // A module imports the modules listed in `modules`, through their index.ts.
             ...Object.entries(modules)
@@ -158,7 +158,7 @@ export default defineConfig(
         {
           selector: "ExportAllDeclaration",
           message:
-            "List the exports by name, so that internal ones do not become public (docs/ARCHITECTURE.md#public-api)",
+            "List the exports by name, so that internal ones do not become public (ARCHITECTURE.md#public-api)",
         },
       ],
     },

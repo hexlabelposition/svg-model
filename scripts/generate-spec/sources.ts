@@ -1,5 +1,5 @@
 /**
- * Pinned spec sources (docs/MODULES.md#spec-data). Updating a source is a
+ * Pinned spec sources (ARCHITECTURE.md#spec-data). Updating a source is a
  * separate commit that changes the pin and regenerates `src/spec/generated/`.
  */
 

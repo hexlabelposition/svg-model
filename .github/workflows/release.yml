@@ -123,7 +123,7 @@ jobs:
 
   # A draft: the staged version cannot be installed yet, so the release is
   # published by hand after the approval on npm, with its notes
-  # (docs/TOOLING.md).
+  # (CONTRIBUTING.md).
   github-release:
     name: Draft the GitHub release
     needs: publish

@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
-// Benchmarks (docs/ARCHITECTURE.md#parsing-and-serialization) measure the built
+// Benchmarks (ARCHITECTURE.md#parsing-and-serialization) measure the built
 // dist/, the same entry point consumers use, so `bun run bench` builds first.
 // Vitest runs them sequentially in one worker. Types come from src/
 // (tsconfig.scripts.json).

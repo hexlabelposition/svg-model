@@ -319,10 +319,10 @@ function enter(
  * `<style>` may make visible.
  *
  * The picture stays the same, so the pass is safe in the sense of
- * docs/OPTIMIZE.md. A page that shows a hidden element, or links to one from
- * outside, no longer finds it, and neither does an editor find hidden layers.
- * Pass the document: for an element, what its ancestors set is not known, and
- * less is removed.
+ * ARCHITECTURE.md#what-is-safe. A page that shows a hidden element, or links to
+ * one from outside, no longer finds it, and neither does an editor find hidden
+ * layers. Pass the document: for an element, what its ancestors set is not
+ * known, and less is removed.
  *
  * @example
  * ```ts

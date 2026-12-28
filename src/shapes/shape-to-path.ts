@@ -201,7 +201,7 @@ function pointsToPath(
  *
  * Geometry properties in the `style` attribute, such as `r: 5px`, win over
  * attributes. `<style>` sheets, `transform`, the stroke and markers are not
- * taken into account (docs/MODULES.md#shapes).
+ * taken into account (ARCHITECTURE.md#shapes).
  *
  * @example
  * ```ts

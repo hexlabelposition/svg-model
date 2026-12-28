@@ -33,7 +33,7 @@ type AttributesOf<V extends SvgVersion, E> = V extends SvgVersion
 
 /**
  * An SVG version the spec types cover: SVG 1.1 Second Edition or SVG 2
- * (docs/MODULES.md#spec-data).
+ * (ARCHITECTURE.md#spec-data).
  *
  * The spec types take it as their last parameter. Leaving it out means any
  * version: a name is accepted if one of the versions defines it.

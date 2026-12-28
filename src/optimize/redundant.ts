@@ -459,10 +459,10 @@ function clean(element: SvgElement, scope: Scope, context: Context): void {
  * style sheet or an attribute selector is left as it is.
  *
  * The picture stays the same, so the pass is safe in the sense of
- * docs/OPTIMIZE.md. In a page, an inline SVG inherits from the elements around
- * it, so there an icon without its `fill="#000"` takes the `fill` of the page.
- * Pass the document: for an element, what it inherits is not known, and less is
- * removed.
+ * ARCHITECTURE.md#what-is-safe. In a page, an inline SVG inherits from the
+ * elements around it, so there an icon without its `fill="#000"` takes the
+ * `fill` of the page. Pass the document: for an element, what it inherits is
+ * not known, and less is removed.
  *
  * @example
  * ```ts

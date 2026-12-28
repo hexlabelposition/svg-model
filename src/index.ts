@@ -1,5 +1,5 @@
 // The public API: every name is listed, so that what a module exports for other
-// modules does not become public (docs/ARCHITECTURE.md#public-api).
+// modules does not become public (ARCHITECTURE.md#public-api).
 export {
   clone,
   find,

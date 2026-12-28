@@ -268,8 +268,9 @@ interface Step {
  * `-`, before a second `.` or after an arc flag:
  * `m0 0 10 10L20 0h-.5a5 5 0 015 5z`. No number is rounded and a form is
  * chosen only when it reads back as exactly the same point, so `parsePath`
- * of the result normalizes to what the path normalizes to (docs/OPTIMIZE.md).
- * Round first with `roundPath` to make it shorter still.
+ * of the result normalizes to what the path normalizes to
+ * (ARCHITECTURE.md#path-data). Round first with `roundPath` to make it shorter
+ * still.
  *
  * `stringifyPath` writes the readable form, with every letter and one space
  * between numbers. An empty path is an empty string.

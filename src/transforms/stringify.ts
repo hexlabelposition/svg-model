@@ -49,7 +49,7 @@ function formatFunction(fn: SvgTransformFunction): string {
  * Functions are separated by one space and their arguments by one space, as in
  * `translate(10 20) rotate(45 5 5)`. Optional arguments are written when they
  * are given. Numbers are written in the shortest form that reads back as the
- * same number, without rounding (docs/MODULES.md#transforms). An empty list is
+ * same number, without rounding (ARCHITECTURE.md#transforms). An empty list is
  * an empty string.
  *
  * @example

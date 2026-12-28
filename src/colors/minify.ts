@@ -28,7 +28,7 @@ const wideNotations: ReadonlySet<SvgColor["type"]> = new Set([
  * An opaque color is written as the shorter of its hex form and a named color
  * with the same value: `#f00` for `rgb(255, 0, 0)`, `red` for `#ff0000`, `tan`
  * for `#d2b48c`. Channels are rounded to integers as CSS renders them
- * (docs/MODULES.md#colors), so `rgb(127.5, 0, 0)` is `maroon`. Names that only
+ * (ARCHITECTURE.md#colors), so `rgb(127.5, 0, 0)` is `maroon`. Names that only
  * CSS Color 3 and 4 define, `transparent` and `rebeccapurple`, are not written.
  * `lab()`, `lch()`, `oklab()` and `oklch()` have no spelling here, since browsers keep more of them
  * than a hex color can, on a wide-gamut screen and in an animation.
@@ -79,12 +79,12 @@ const colorText = (value: string, url: string | undefined): string =>
  * shorter than the color as written.
  *
  * Colors are rewritten where `extractColors` finds them
- * (docs/MODULES.md#colors): presentation attributes, `style` attributes and the
+ * (ARCHITECTURE.md#colors): presentation attributes, `style` attributes and the
  * declarations of `<style>` elements, the values of animations, and the
  * fallback color after `url(…)`.
  * Only the color changes; `!important`, other declarations, comments and
  * spacing stay as they are. Every color draws as it did, so the pass is safe in
- * the sense of docs/OPTIMIZE.md.
+ * the sense of ARCHITECTURE.md#what-is-safe.
  *
  * @example
  * ```ts

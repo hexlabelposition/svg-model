@@ -51,7 +51,7 @@ function formatSegment(segment: SvgPathSegment, index: number): string {
  * number, and one space between numbers and between segments, as in
  * `M10 20 L30 40 A5 5 0 0 1 50 60 Z`. Numbers are written in the shortest
  * form that reads back as the same number, without rounding, and arc flags
- * as `0` or `1` (docs/MODULES.md#paths). An empty path is an empty string.
+ * as `0` or `1` (ARCHITECTURE.md#paths). An empty path is an empty string.
  *
  * @example
  * ```ts

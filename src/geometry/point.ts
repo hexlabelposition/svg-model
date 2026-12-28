@@ -197,7 +197,7 @@ export function checkDistance(distance: number): void {
  *
  * Each call measures the path from its start; to find many points of one
  * path, measure it once with `measurePath`. Coordinates are not rounded
- * (docs/MODULES.md#point-at-a-length).
+ * (ARCHITECTURE.md#point-at-a-length).
  *
  * @example
  * ```ts

@@ -112,7 +112,7 @@ interface Tag {
  * What is elsewhere on the page is not part of the result: its styles, and
  * the symbols of another `<svg>` a `<use>` refers to. Of the HTML entities,
  * about 30 common ones such as `&nbsp;` are read; others stay as text
- * (docs/ARCHITECTURE.md#extracting-from-html-extractsvgs).
+ * (ARCHITECTURE.md#extracting-from-html-extractsvgs).
  *
  * @example
  * ```ts

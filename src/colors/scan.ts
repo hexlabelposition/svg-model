@@ -18,7 +18,7 @@ export type SvgColorProperty =
 /**
  * The color properties, and whether each takes a `<paint>` rather than only a
  * `<color>`. A test checks the list against the spec data, so the colors
- * module pulls no spec data into a bundle (docs/MODULES.md#colors).
+ * module pulls no spec data into a bundle (ARCHITECTURE.md#colors).
  */
 export const colorProperties: ReadonlyMap<string, boolean> = new Map([
   ["color", false],
@@ -97,7 +97,7 @@ interface Edit {
 /**
  * Visits every color and paint written in a document or element, the
  * element itself included, in document order, and writes the replacements
- * `replace` returns where each color is written (docs/MODULES.md#colors).
+ * `replace` returns where each color is written (ARCHITECTURE.md#colors).
  */
 export function scanColors(parent: SvgParent, replace: Replace): void {
   if (parent.type === "element") scanElement(parent, replace);

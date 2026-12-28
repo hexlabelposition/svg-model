@@ -38,13 +38,13 @@ function isScaledUp(
  * rounded positions, so rounding errors do not add up along the path: every
  * point a segment writes is within half a unit of the last place of where it
  * was, and the control point that `S` and `T` reflect within one and a half
- * (docs/OPTIMIZE.md). Arc radii are rounded unless one would become 0,
+ * (ARCHITECTURE.md#precision). Arc radii are rounded unless one would become 0,
  * which would turn the arc into a line, or the radii are too small to reach
  * the end point, where only their ratio shapes the arc; the rotation and the
  * flags are kept. An arc whose end point would be rounded onto its start,
  * which would draw nothing, has its end point moved one unit away instead.
  *
- * Rounding loses data, so it is never done implicitly (docs/MODULES.md#paths):
+ * Rounding loses data, so it is never done implicitly (ARCHITECTURE.md#paths):
  * the caller chooses the places. The result is a new array; numbers are not
  * checked, and `stringifyPath` throws for one that is not finite.
  *

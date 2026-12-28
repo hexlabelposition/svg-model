@@ -47,10 +47,10 @@ function minifyElement(element: SvgElement): void {
  * the ones that do nothing.
  *
  * Every list gives exactly the matrix it gave, so the pass is safe in the
- * sense of docs/OPTIMIZE.md. A `gradientTransform` or `patternTransform`
- * that does nothing is kept, as `scale(1)`, on an element with `href` or
- * `xlink:href`: without it, the element would take the one of the element
- * it links to. A list that does not parse is left as it is.
+ * sense of ARCHITECTURE.md#what-is-safe. A `gradientTransform` or
+ * `patternTransform` that does nothing is kept, as `scale(1)`, on an element
+ * with `href` or `xlink:href`: without it, the element would take the one of
+ * the element it links to. A list that does not parse is left as it is.
  *
  * @example
  * ```ts

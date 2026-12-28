@@ -176,7 +176,7 @@ function scanNames(text: string): Names {
  *
  * Selectors without a class, such as `path` or `*`, still match in the whole
  * page. Ids keep their names; `prefixIds` changes those. The prefix is added on
- * every call, also to a name that starts with it (docs/MODULES.md#references).
+ * every call, also to a name that starts with it (ARCHITECTURE.md#references).
  *
  * @example
  * ```ts

@@ -168,7 +168,7 @@ function collapseArc(
  * exact decimals, so `translate(0.1)` moves `M0.2 0` to `M0.3 0`. A matrix
  * with a determinant of 0 collapses the path onto a line or a point, and an
  * arc becomes `L` segments along that line; browsers do not render an
- * element with such a transform at all (docs/MODULES.md#transforms).
+ * element with such a transform at all (ARCHITECTURE.md#transforms).
  *
  * @example
  * ```ts

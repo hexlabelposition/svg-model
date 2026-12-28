@@ -75,7 +75,7 @@ describe("pathToCubics", () => {
   });
 });
 
-// Properties (docs/MODULES.md#converting-to-cubic-curves).
+// Properties (ARCHITECTURE.md#converting-to-cubic-curves).
 
 const number = fc.integer({ min: -100, max: 100 });
 const parameter = fc.double({ min: 0, max: 1, noNaN: true });

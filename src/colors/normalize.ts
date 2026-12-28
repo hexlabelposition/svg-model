@@ -174,7 +174,7 @@ function checkFinite(values: number[]): void {
  * `rgb(127.5, 0, 0)` is `#800000`. A `lab()`, `lch()`, `oklab()` or `oklch()`
  * color outside of sRGB becomes the color that browsers draw for it on an sRGB screen, each
  * channel clamped, so the result no longer has what a wider screen shows
- * (docs/MODULES.md#normalization). `currentColor` stays as it is: its value
+ * (ARCHITECTURE.md#normalization). `currentColor` stays as it is: its value
  * is the inherited `color`, which the color alone does not tell.
  *
  * Write the result with `stringifyColor` to compare colors as strings or to get

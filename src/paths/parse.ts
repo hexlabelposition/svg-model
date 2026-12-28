@@ -36,7 +36,7 @@ function startsNumber(text: string, position: number): boolean {
  * `Z` stay as they are. A letter followed by several sets of arguments is the
  * same command repeated, so it gives one segment per set, and the sets after
  * `M` or `m` are `L` or `l`, as the SVG grammar defines them. Numbers are read
- * exactly, without rounding (docs/MODULES.md#paths).
+ * exactly, without rounding (ARCHITECTURE.md#paths).
  *
  * The grammar is the one of SVG 1.1 and SVG 2: numbers follow CSS `<number>`
  * (`.5` but not `5.`) and need no separator when the next one starts with a

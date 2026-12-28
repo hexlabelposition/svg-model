@@ -2,7 +2,7 @@
 # Runs the browser tests in WebKit inside the Playwright image that CI uses.
 # Playwright's WebKit needs Ubuntu's system libraries, which other Linux
 # distributions usually lack. The image is read from the workflow, so both use
-# the same one (docs/TOOLING.md#dependency-policy).
+# the same one (CONTRIBUTING.md#dependency-policy).
 set -eu
 
 workflow=.github/workflows/checks.yml

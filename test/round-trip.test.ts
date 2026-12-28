@@ -19,7 +19,7 @@ import {
 } from "../src";
 import { checkPositions } from "./positions";
 
-// Round-trip guarantee from docs/ARCHITECTURE.md#round-trip-guarantee: for any
+// Round-trip guarantee from ARCHITECTURE.md#round-trip-guarantee: for any
 // document from parse(), parse(stringify(document)) is deeply equal to it, while
 // quote style, entity spelling and whitespace inside tags are normalized.
 
@@ -397,7 +397,7 @@ describe("examples", () => {
     "",
   ].join("\n");
 
-  test("keeps everything listed in docs/ARCHITECTURE.md#parsing-and-serialization", () => {
+  test("keeps everything listed in ARCHITECTURE.md#parsing-and-serialization", () => {
     const parsed = parse(input);
     expect(parse(stringify(parsed))).toEqual(parsed);
     // Only the lexical spelling may change: here it does not.

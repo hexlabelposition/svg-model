@@ -32,7 +32,7 @@ const isInTiming = (reference: IdReference): boolean =>
  * Links from outside, such as `file.svg#icon`, and code that looks for an old
  * id no longer find it. Classes and `@keyframes` keep their names;
  * `prefixClasses` changes those. The prefix is added on every call, also to an id that starts with it
- * (docs/MODULES.md#references).
+ * (ARCHITECTURE.md#references).
  *
  * @example
  * ```ts

@@ -49,7 +49,7 @@ const ownProperties = ["clip-path", "mask", "filter", "vector-effect"];
 const styledWords = [
   // The properties that move elements, as in `movingProperties`, written
   // out: a top-level value must be a literal to be tree-shaken
-  // (docs/ARCHITECTURE.md#public-api).
+  // (ARCHITECTURE.md#public-api).
   "transform",
   "translate",
   "rotate",
@@ -122,11 +122,11 @@ function applyIn(
  * the document shorter.
  *
  * The path data is drawn through the matrix with `transformPath`
- * (docs/MODULES.md#transforms) and written with `minifyPath`. It is kept only
+ * (ARCHITECTURE.md#transforms) and written with `minifyPath`. It is kept only
  * when it is shorter than the path data and the transform were, which a
  * translation or a scale usually gives and a rotation, with its long sines,
  * rarely does. A path is left alone, so that the pass is safe in the sense of
- * docs/OPTIMIZE.md, when anything depends on its coordinates:
+ * ARCHITECTURE.md#what-is-safe, when anything depends on its coordinates:
  *
  * - a stroke, which a transform scales, or markers, set on it or inherited;
  * - a fill with `url(…)`, set on it or inherited, since a gradient or

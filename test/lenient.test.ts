@@ -13,7 +13,7 @@ import {
 } from "../src";
 
 // The deepest nesting parse() allows
-// (docs/ARCHITECTURE.md#parsing-and-serialization).
+// (ARCHITECTURE.md#parsing-and-serialization).
 const MAX_DEPTH = 1024;
 
 /** Parses leniently and writes the result back. */

@@ -37,7 +37,7 @@ function cleanElement(element: SvgElement): void {
  * its descendants.
  *
  * A declaration nobody uses draws nothing, so the pass is safe in the sense
- * of docs/OPTIMIZE.md; it is the step after `removeMetadata` and
+ * of ARCHITECTURE.md#what-is-safe; it is the step after `removeMetadata` and
  * `removeEditorData`, which leave `xmlns:rdf` or `xmlns:dc` behind. A
  * prefix counts as used by any element or attribute name in the scope,
  * including names that another pass may remove later. The default

@@ -160,7 +160,7 @@ function roundOut({ left, top, right, bottom }: Edges): Edges {
  * not known, as with a text; nothing is painted; there are markers, filters,
  * animations or a `<script>`; a percentage, also a default one, depends on the
  * `viewBox`; or `preserveAspectRatio` is `none` or `slice`
- * (docs/MODULES.md#fit-the-viewbox).
+ * (ARCHITECTURE.md#fit-the-viewbox).
  *
  * @example
  * ```ts

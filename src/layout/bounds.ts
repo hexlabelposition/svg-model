@@ -563,7 +563,7 @@ function measureChildren(
  * the ancestors of the root set is not known, only what is in it.
  *
  * For many elements, use {@link getElementBoundsMap}. Coordinates are not
- * rounded (docs/MODULES.md#element-bounds).
+ * rounded (ARCHITECTURE.md#element-bounds).
  *
  * @example
  * ```ts

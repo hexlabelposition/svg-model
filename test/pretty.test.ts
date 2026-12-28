@@ -7,7 +7,7 @@ import {
   type StringifyOptions,
 } from "../src";
 
-// Pretty printing (docs/ARCHITECTURE.md#serialization-stringify-module) adds
+// Pretty printing (ARCHITECTURE.md#serialization-stringify-module) adds
 // indentation only where removeFormattingWhitespace would remove whitespace,
 // so these tests read the output with parse().
 

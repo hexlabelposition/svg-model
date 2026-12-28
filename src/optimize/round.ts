@@ -92,7 +92,7 @@ function roundArcs(
  * path follow the transforms of its ancestors and its own, so a path inside
  * `scale(10)` keeps one more. A path keeps more places, or all, where an arc
  * needs them, such as a half circle, whose center moves by more than its ends
- * do. The pass is safe in the sense of docs/OPTIMIZE.md
+ * do. The pass is safe in the sense of ARCHITECTURE.md#what-is-safe
  * only where that matrix is known, so it leaves alone, rather than guess:
  *
  * - every path when the document has a `<script>`, or a `<style>` that

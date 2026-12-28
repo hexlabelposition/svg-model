@@ -1,7 +1,8 @@
 // Compares the size of svg-model's optimization passes with SVGO's default preset
-// on the corpus (docs/OPTIMIZE.md): the files as they are, after the
-// passes that draw the same, after all passes including the context ones,
-// and after SVGO, in bytes and gzipped at level 6, as `bun run size` does.
+// on the corpus (ARCHITECTURE.md#compared-with-svgo): the files as they are,
+// after the passes that draw the same, after all passes including the context
+// ones, and after SVGO, in bytes and gzipped at level 6, as `bun run size`
+// does.
 //
 // The package is imported by name, so it measures the built `dist/`.
 

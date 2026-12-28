@@ -49,7 +49,7 @@ export function decimalPlaces(value: number): number {
 /**
  * Rounds the result of adding or subtracting two numbers to the larger number
  * of decimal places of the two, which removes the binary noise of the double
- * result without rounding away data (docs/MODULES.md#paths): the sum of two
+ * result without rounding away data (ARCHITECTURE.md#paths): the sum of two
  * decimals has no more places than they have, so `0.1 + 0.2` gives `0.3`, not
  * `0.30000000000000004`. A result with more places than `toFixed` takes is
  * returned as it is.

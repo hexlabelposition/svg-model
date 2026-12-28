@@ -24,7 +24,7 @@ import { findPath, identity, placeElement, readSheets } from "./place";
  *
  * Each call searches the root for the element. For many elements, use
  * {@link getElementMatrices}. Animations are not taken into account
- * (docs/MODULES.md#layout).
+ * (ARCHITECTURE.md#layout).
  *
  * @example
  * ```ts

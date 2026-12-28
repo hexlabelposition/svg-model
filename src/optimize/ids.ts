@@ -30,8 +30,8 @@ const externalTargets: ReadonlySet<string> = new Set(["view", "symbol"]);
  *
  * The picture stays the same, but a page that styles or scripts the file
  * by id, or links to `file.svg#id`, no longer finds it: the pass is a
- * context pass in the sense of docs/OPTIMIZE.md. Pass the document, since
- * references from outside an element passed in are not seen.
+ * context pass in the sense of ARCHITECTURE.md#what-is-safe. Pass the document,
+ * since references from outside an element passed in are not seen.
  *
  * @example
  * ```ts

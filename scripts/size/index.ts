@@ -1,5 +1,5 @@
 // Measures the bundle size of every export of the built package
-// (docs/TOOLING.md#tools): `bun build --minify` of an entry that
+// (CONTRIBUTING.md#tools): `bun build --minify` of an entry that
 // re-exports one name from `dist/index.js`, and that bundle gzipped at level 6.
 //
 // With `--compare <version>`, also measures that version from npm and prints
@@ -48,7 +48,7 @@ interface Size {
 
 /**
  * Formats a size in bytes as kB of 1000 bytes with one decimal, rounded half
- * up (docs/TOOLING.md#tools).
+ * up (CONTRIBUTING.md#tools).
  *
  * @example
  * ```ts
@@ -151,7 +151,7 @@ function checkLimits(sizes: ReadonlyMap<string, Size>): boolean {
   }
   if (!within) {
     console.log(
-      "\nCode that has no use in the bundle is usually a call at the top level of a module (docs/TOOLING.md#tools).",
+      "\nCode that has no use in the bundle is usually a call at the top level of a module (CONTRIBUTING.md#tools).",
     );
   }
   return within;

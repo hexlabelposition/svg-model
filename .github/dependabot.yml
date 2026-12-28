@@ -16,7 +16,7 @@ updates:
         patterns: ["*"]
 
   # Tooling only: the library has no runtime dependencies
-  # (docs/TOOLING.md#dependency-policy).
+  # (CONTRIBUTING.md#dependency-policy).
   - package-ecosystem: bun
     directory: /
     schedule:

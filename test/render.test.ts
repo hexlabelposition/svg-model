@@ -21,7 +21,7 @@ import {
 } from "../src";
 import { styledContent } from "./documents";
 
-// Pixel check from docs/OPTIMIZE.md#what-is-safe: every optimization pass
+// Pixel check from ARCHITECTURE.md#what-is-safe: every optimization pass
 // draws the same picture. Corpus files and random documents are drawn as
 // images to a canvas before and after the passes, in Chromium, Firefox and
 // WebKit, and the pixels compared. In Node.js, without a canvas, the tests are
@@ -135,7 +135,7 @@ function difference(a: Uint8ClampedArray, b: Uint8ClampedArray): number {
   return largest;
 }
 
-/** The preset after the context passes, as docs/OPTIMIZE.md shows it. */
+/** The preset after the context passes (ARCHITECTURE.md#the-preset). */
 function optimize(document: SvgDocument): void {
   removeMetadata(document);
   removeEditorData(document);

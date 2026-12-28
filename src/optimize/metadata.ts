@@ -12,11 +12,11 @@ const keeps = (node: SvgChild): boolean =>
  *
  * `<metadata>` draws nothing; editors write the license, author and title
  * of a drawing there, often as RDF. The pass is a context pass in the sense
- * of docs/OPTIMIZE.md: the picture stays the same, but whoever reads the
- * file for that data no longer finds it. `<title>` and `<desc>`, which
- * screen readers use, are kept. Texts that a removed element stood between
- * are joined into one, and namespace declarations that only `<metadata>`
- * used are left for `removeUnusedNamespaces`.
+ * of ARCHITECTURE.md#what-is-safe: the picture stays the same, but whoever
+ * reads the file for that data no longer finds it. `<title>` and `<desc>`,
+ * which screen readers use, are kept. Texts that a removed element stood
+ * between are joined into one, and namespace declarations that only
+ * `<metadata>` used are left for `removeUnusedNamespaces`.
  *
  * @example
  * ```ts

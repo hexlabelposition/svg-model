@@ -11,7 +11,7 @@ import type { SvgNormalizedPathSegment, SvgPathSegment } from "./types";
  * with `flat()` draw the same as the path. An empty path has none.
  *
  * Filled on its own, a subpath that was a hole is filled in
- * (docs/MODULES.md#splitting-into-subpaths).
+ * (ARCHITECTURE.md#splitting-into-subpaths).
  *
  * @example
  * ```ts

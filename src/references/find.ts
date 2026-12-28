@@ -41,7 +41,7 @@ export interface SvgReferences {
  *
  * Only direct references are listed: when a path uses a gradient that links to
  * another, the path is not one of the second gradient
- * (docs/MODULES.md#references).
+ * (ARCHITECTURE.md#references).
  *
  * @example
  * ```ts

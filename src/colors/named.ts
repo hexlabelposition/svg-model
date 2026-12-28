@@ -4,7 +4,7 @@
  * and `transparent`. SVG 1.1 defines the same names except the last two.
  *
  * The table is written out as a literal, so a bundle that does not use it can
- * drop it (docs/ARCHITECTURE.md#public-api). Tests check the names against
+ * drop it (ARCHITECTURE.md#public-api). Tests check the names against
  * `@webref/css` and the values against the browsers.
  */
 export const namedColors = {

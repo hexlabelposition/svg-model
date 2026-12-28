@@ -61,7 +61,7 @@ describe("reflectExact", () => {
   });
 });
 
-// Against integer arithmetic (docs/MODULES.md#paths): numbers with `places`
+// Against integer arithmetic (ARCHITECTURE.md#paths): numbers with `places`
 // decimals are integers divided by 10^places, so their exact sum is the
 // integer sum divided the same way.
 

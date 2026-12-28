@@ -14,8 +14,8 @@ Fixes are released for the latest version on npm.
 
 svg-model reads files from anyone, so these are vulnerabilities:
 
-- An input within the [resource limits](docs/ARCHITECTURE.md#parsing-parse-module) that makes a function hang, take time out of proportion to its length, or run out of memory or stack.
+- An input within the [resource limits](ARCHITECTURE.md#parsing-parse-module) that makes a function hang, take time out of proportion to its length, or run out of memory or stack.
 - An external entity that is loaded, or a way around the resource limits.
 - A tree that `stringify` writes as markup with other elements or attributes than the tree has, such as a value that ends its attribute.
 
-**Not a sanitizer.** Parsed documents keep scripts, event handlers and external references, by design ([Non-goals](docs/ARCHITECTURE.md#non-goals)). Do not put an SVG from someone else into a page without sanitizing it with a tool made for that.
+**Not a sanitizer.** Parsed documents keep scripts, event handlers and external references, by design ([Non-goals](ARCHITECTURE.md#non-goals)). Do not put an SVG from someone else into a page without sanitizing it with a tool made for that.

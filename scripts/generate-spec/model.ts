@@ -22,7 +22,7 @@ export interface ElementData {
 /**
  * The kinds of attribute values the generator tells apart. They are svg-model's own
  * vocabulary, mapped from each source: DTD datatypes for SVG 1.1, CSS value
- * syntax and IDL reflection types for SVG 2 (docs/MODULES.md#spec-data).
+ * syntax and IDL reflection types for SVG 2 (ARCHITECTURE.md#spec-data).
  */
 export const valueKinds = [
   /** Any text: names, IDs, language tags, media queries, … */

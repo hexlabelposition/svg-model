@@ -70,7 +70,7 @@ function scan(element: SvgElement, kept: boolean, result: Scan): void {
  * since a script may read the text nodes.
  *
  * The picture stays the same, so the pass is safe in the sense of
- * docs/OPTIMIZE.md.
+ * ARCHITECTURE.md#what-is-safe.
  *
  * @example
  * ```ts

@@ -68,7 +68,7 @@ describe("splitPath", () => {
   });
 });
 
-// Properties (docs/MODULES.md#splitting-into-subpaths), on paths with many
+// Properties (ARCHITECTURE.md#splitting-into-subpaths), on paths with many
 // closed subpaths and movetos.
 
 const path = fc

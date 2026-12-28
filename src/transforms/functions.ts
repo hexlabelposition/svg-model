@@ -11,7 +11,7 @@ export interface FunctionArguments {
 
 /**
  * The transform functions of SVG 1.1, by name. Names are case-sensitive, as
- * browsers read them in the `transform` attribute (docs/MODULES.md#transforms).
+ * browsers read them in the `transform` attribute (ARCHITECTURE.md#transforms).
  */
 const transformFunctions: ReadonlyMap<string, FunctionArguments> = new Map([
   ["matrix", { names: ["a", "b", "c", "d", "e", "f"], counts: [6] }],

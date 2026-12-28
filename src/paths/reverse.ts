@@ -61,7 +61,7 @@ function reverseSubpath(
  *
  * The fill is the same when the whole path is reversed. Reversing only some
  * subpaths can open or fill holes under `fill-rule="nonzero"`
- * (docs/MODULES.md#reversing).
+ * (ARCHITECTURE.md#reversing).
  *
  * @example
  * ```ts

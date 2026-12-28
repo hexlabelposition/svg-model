@@ -8,7 +8,7 @@ import {
   splitPath,
 } from "../src/index";
 
-// Properties (docs/MODULES.md#reversing). Lines have a length, since one
+// Properties (ARCHITECTURE.md#reversing). Lines have a length, since one
 // without cannot be told from the line of a `Z` that draws nothing.
 
 const number = fc.integer({ min: -20, max: 20 });

@@ -105,7 +105,7 @@ export interface SvgAngle {
  *
  * The tables are written out as literals, so a bundle that does not use them
  * can drop them. Building one with a call such as `[…].map(…)` at the top
- * level would keep it in every bundle (docs/ARCHITECTURE.md#public-api).
+ * level would keep it in every bundle (ARCHITECTURE.md#public-api).
  */
 const lengthUnits: Readonly<Record<string, SvgLengthUnit>> = {
   "%": "%",
