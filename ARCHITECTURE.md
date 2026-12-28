@@ -157,23 +157,30 @@ Modules are not published as subpath exports such as `svg-model/spec` or `svg-mo
 
 The one possible exception is a React integration, an open question: adding an entry point or a package is not a breaking change. It would need `react` as a peer dependency, which the main entry point cannot have, so it would be a separate entry point, `svg-model/react`, or a separate package ([Module structure](#module-structure), rule 5). That choice is made if the integration is added.
 
-### Namespace export (deferred)
+### Namespace import
 
-A namespace export like zod's `z` was planned:
+To use the whole API through one name, an application imports it as a namespace. The docs call it `som`, for SVG Object Model:
 
 ```ts
-import { s } from "svg-model";
+import * as som from "svg-model";
 
-const document = s.parse(input);
+const document = som.parse(input);
 ```
 
-It is deferred because it breaks tree-shaking. A measurement before v1.0 compared gzipped bundles of one call, `parse` (5.0 kB alone) and `minifyPath` (2.3 kB alone), with Bun 1.4, esbuild 0.28, Rolldown 1.3 (used by Vite), Rollup 5 and webpack 5:
+It has the types too, as `som.SvgElement`, and needs nothing from the package: named exports are the only API. Bun, esbuild, Rolldown (used by Vite), Rollup and webpack all tree-shake it, with the same sizes as named imports.
 
-- **tsdown builds `s` as an object.** It turns `export * as s` into an object that holds all exports, with one file or with `--unbundle`, and no bundler drops unused properties of an object: `s.parse` gives 30 kB, the whole library, in Bun, esbuild, Rolldown and Rollup.
-- **esbuild keeps a re-exported namespace whole.** With `export * as s` written by hand, as zod ships it, Bun, Rolldown, Rollup and webpack drop what is not used, but esbuild still bundles all 30 kB. The build cannot fix this: the application picks the bundler.
-- **`import * as s from "svg-model"` already works.** A namespace that the application imports itself is tree-shaken by all five bundlers, with the same sizes as named imports, and gives the same `s.` completion. [Getting started](website/src/content/docs/getting-started.md#parse-edit-write) shows it.
+An export of the package's own, `import { s } from "svg-model"` like zod's `z`, or a default export, is deferred. It works well with every bundler measured except esbuild. Gzipped bundles of one call of `parse`, with Bun 1.4, esbuild 0.28, Rolldown 1.6, Rollup 5 and webpack 5:
 
-So named exports stay the only API. Adding `s` later is a new export, not a breaking change, so it can come in any later release. It is reconsidered when esbuild drops unused members of a re-exported namespace; the JavaScript build would then emit `export * as s` as written, with `tsc` or a hand-written file, not through tsdown.
+| Import                       | Bun, Rolldown, Rollup, webpack | esbuild |
+| ---------------------------- | ------------------------------ | ------- |
+| `import { parse }`           | 5.5 kB                         | 5.5 kB  |
+| `import * as som`            | 5.5 kB                         | 5.5 kB  |
+| `import { s }` or `import s` | 5.5 kB                         | 58.6 kB |
+
+- **esbuild keeps a re-exported namespace whole**, so one call brings the whole library. The build of the package cannot fix this: the application picks the bundler.
+- **The build would have to change.** In one file, tsdown turns `export * as s` into an object, and no bundler drops unused properties of an object. The sizes above need the namespace in a file apart from the library, with `unbundle: true` or with the library as an external import of the entry.
+
+We are not ready to make one name the main way to use the library while a common bundler keeps all of it. Adding `s` later is a new export, not a breaking change, so it can come in any release. It is reconsidered when esbuild drops unused members of a re-exported namespace.
 
 - Every exported function has an explicit return type and TSDoc comment.
 - Every build is validated with publint and arethetypeswrong (`esm-only` profile, `error` level).

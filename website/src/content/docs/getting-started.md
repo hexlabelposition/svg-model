@@ -42,12 +42,12 @@ stringify(doc);
 // <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="currentColor"/></svg>
 ```
 
-You can also reach the whole API through one name. Bundlers still drop what is not used:
+You can also reach the whole API, with its types, through one name, such as `som`, for SVG Object Model. Bundlers still drop what is not used:
 
 ```ts
-import * as s from "svg-model";
+import * as som from "svg-model";
 
-s.stringify(s.parse("<svg />")); // "<svg/>"
+som.stringify(som.parse("<svg />")); // "<svg/>"
 ```
 
 ## Keep the original
