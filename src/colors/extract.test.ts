@@ -66,15 +66,9 @@ describe("extractColors", () => {
     ]);
   });
 
-  test("reads prefixed style sheets and animations", () => {
-    const sheet = element("svg:style", {}, [
-      { type: "text", value: "a { fill: red }" },
-    ]);
+  test("reads prefixed animations", () => {
     const set = element("svg:set", { attributeName: "fill", to: "blue" });
-    expect(summary(element("svg", {}, [sheet, set]))).toEqual([
-      "svg:style stylesheet fill: red",
-      "svg:set animation fill: blue",
-    ]);
+    expect(summary(set)).toEqual(["svg:set animation fill: blue"]);
   });
 
   test("includes the element it starts from", () => {
@@ -128,6 +122,12 @@ describe("extractColors", () => {
     expect(summary(style(".a { fill: red }", { type: "text/x-scss" }))).toEqual(
       [],
     );
+    const prefixed = (attributes: Record<string, string>) =>
+      element("svg:style", attributes, [
+        { type: "text", value: ".a { fill: red }" },
+      ]);
+    expect(summary(prefixed({}))).toEqual(["svg:style stylesheet fill: red"]);
+    expect(summary(prefixed({ type: "text/x-scss" }))).toEqual([]);
   });
 
   test("reports paints without a color", () => {
