@@ -76,5 +76,5 @@ To release, check that CI on `main` is green: a pushed tag publishes, and an npm
 - **`@types/node`** follows the minimum supported Node.js version ([Compatibility](ARCHITECTURE.md#compatibility)), so its major updates are ignored by Dependabot and done by hand when the minimum changes.
 - **Docker images** in workflows (actionlint, Playwright) are pinned to digests and updated by hand.
 - **Runners** are pinned to an Ubuntu version, `ubuntu-24.04`, not `ubuntu-latest`, so a new image never changes CI unannounced. It is the version the Playwright image is built on (`noble`), and both are updated together by hand.
-- **Playwright** is pinned to an exact version that matches the `mcr.microsoft.com/playwright` image the browser tests run in. The package, the image digest in `checks.yml` and the one in `scripts/test-webkit.sh` are updated together by hand.
+- **Playwright** is pinned to an exact version that matches the `mcr.microsoft.com/playwright` image the browser tests run in. The package and the image in `checks.yml`, which `scripts/test-webkit.sh` reads too, are updated together by hand.
 - The package manager is declared in the `packageManager` field.

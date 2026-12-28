@@ -1,11 +1,16 @@
 #!/bin/sh
 # Runs the browser tests in WebKit inside the Playwright image that CI uses.
 # Playwright's WebKit needs Ubuntu's system libraries, which other Linux
-# distributions usually lack. The image must match the playwright package and
-# the image in .github/workflows/checks.yml (docs/TOOLING.md#dependency-policy).
+# distributions usually lack. The image is read from the workflow, so both use
+# the same one (docs/TOOLING.md#dependency-policy).
 set -eu
 
-image="mcr.microsoft.com/playwright:v1.64.1-noble@sha256:47b510dd9230bf0b9bfc9b20102241e577ea7a99334ab4c3ca19f19770e9b8ea"
+workflow=.github/workflows/checks.yml
+image=$(sed -n 's/^ *image: *\(mcr\.microsoft\.com\/playwright:[^ ]*\).*/\1/p' "$workflow")
+if [ -z "$image" ]; then
+  echo "No Playwright image in $workflow" >&2
+  exit 1
+fi
 
 # The user and HOME keep files the tests write, such as node_modules/.vite,
 # owned by you. Bun is installed from npm in the version from packageManager,
