@@ -17,6 +17,7 @@ How svg-model is built, tested and released, and which dependencies it may use. 
 | Bundle size                       | `bun run size`: `bun build --minify` and `node:zlib` gzip, one entry per export of `dist/`                   |
 | Release                           | `bun run release`: bumpp sets the version, commits, signs the tag and pushes                                 |
 | Lint                              | ESLint 10 + typescript-eslint, eslint-config-prettier, `eslint.config.ts` via jiti                           |
+| Documentation site                | Astro with Starlight in `website/`, with its own `package.json`: `bun install`, then `bun run dev` there     |
 | Format                            | Prettier, including a separate Markdown check                                                                |
 | Icon corpus                       | Simple Icons, Bootstrap Icons, Tabler Icons, Payment Icons                                                   |
 | Editor corpus                     | Checked-in Figma, Illustrator, Inkscape exports and SVGO regression inputs, with their licenses              |

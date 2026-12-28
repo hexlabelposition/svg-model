@@ -5,6 +5,9 @@ node_modules/
 dist/
 *.tgz
 
+# Types that Astro generates for website/
+.astro/
+
 # Test output
 __screenshots__/
 .vitest-attachments/

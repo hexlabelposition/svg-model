@@ -266,6 +266,7 @@ svg-model/
 │   ├── OPTIMIZE.md         # optimization passes
 │   ├── BENCHMARKS.md       # speed, bundle sizes, optimization results
 │   └── TOOLING.md          # tools, CI, releases, bundle sizes, dependencies
+├── website/                # documentation site for users, a project of its own
 └── README.md
 ```
 
