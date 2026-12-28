@@ -6,6 +6,10 @@
 // the change for each export, so release notes can give the sizes of new
 // exports and say whether a bundle of `parse` alone changes.
 //
+// With `--update`, writes the sizes to the table in docs/BENCHMARKS.md instead of
+// printing them, and fails when the table lacks an export or has one that is
+// gone: its rows are grouped by hand, so they are added and removed by hand.
+//
 // With `--check`, measures only the exports in `limits` and fails when one is
 // over its limit, as CI does.
 
@@ -18,6 +22,7 @@ import { gzipSync } from "node:zlib";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const packageName = "svg-model";
+const benchmarks = "docs/BENCHMARKS.md";
 
 /**
  * The largest minified size of a bundle, in bytes, checked with `--check`.
@@ -152,6 +157,78 @@ function checkLimits(sizes: ReadonlyMap<string, Size>): boolean {
 }
 
 /**
+ * Writes sizes to the rows of the table under "Bundle sizes" in
+ * docs/BENCHMARKS.md, and prints what changed.
+ *
+ * @returns Whether the table has a row for every export and no others.
+ */
+async function updateTable(sizes: ReadonlyMap<string, Size>): Promise<boolean> {
+  const path = join(root, benchmarks);
+  const text = await readFile(path, "utf8");
+  const start = text.indexOf("\n## Bundle sizes\n");
+  if (start === -1) {
+    throw new Error(`${benchmarks} has no "Bundle sizes" section`);
+  }
+  const next = text.indexOf("\n## ", start + 1);
+  const end = next === -1 ? text.length : next;
+
+  const listed = new Set<string>();
+  const gone: string[] = [];
+  let changed = 0;
+  const section = text
+    .slice(start, end)
+    .replace(
+      /^\| `(\w+)`( *) \| ([\d.]+)( *) \| ([\d.]+)( *) \|$/gm,
+      (
+        row: string,
+        name: string,
+        space: string,
+        minified: string,
+        minifiedSpace: string,
+        gzipped: string,
+        gzippedSpace: string,
+      ) => {
+        listed.add(name);
+        const size = sizes.get(name);
+        if (size === undefined) {
+          gone.push(name);
+          return row;
+        }
+        const after = [kB(size.minified), kB(size.gzipped)] as const;
+        if (after[0] === minified && after[1] === gzipped) return row;
+        changed++;
+        console.log(
+          `${name}: ${minified} → ${after[0]} kB, gzipped ${gzipped} → ${after[1]} kB`,
+        );
+        // The cells keep their width, so the table stays formatted.
+        const cells = [
+          after[0].padEnd(minified.length + minifiedSpace.length),
+          after[1].padEnd(gzipped.length + gzippedSpace.length),
+        ];
+        return `| \`${name}\`${space} | ${cells.join(" | ")} |`;
+      },
+    );
+  if (changed > 0) {
+    await writeFile(path, text.slice(0, start) + section + text.slice(end));
+  }
+  console.log(`${benchmarks}: ${String(changed)} rows updated`);
+
+  const missing = [...sizes].filter(([name]) => !listed.has(name));
+  if (missing.length > 0) {
+    console.log("\nNot in the table, add to a group:");
+    for (const [name, size] of missing) {
+      console.log(
+        `| \`${name}\` | ${kB(size.minified)} | ${kB(size.gzipped)} |`,
+      );
+    }
+  }
+  if (gone.length > 0) {
+    console.log(`\nNo longer exported, remove: ${gone.join(", ")}`);
+  }
+  return missing.length === 0 && gone.length === 0;
+}
+
+/**
  * Prints rows as a table with aligned columns, numbers right-aligned.
  */
 function printTable(rows: string[][]): void {
@@ -171,11 +248,14 @@ const compareIndex = process.argv.indexOf("--compare");
 const compareVersion =
   compareIndex === -1 ? undefined : process.argv[compareIndex + 1];
 if (compareIndex !== -1 && compareVersion === undefined) {
-  console.error("Usage: bun run size [--check | --compare <version>]");
+  console.error(
+    "Usage: bun run size [--check | --update | --compare <version>]",
+  );
   process.exit(1);
 }
 
 const check = process.argv.includes("--check");
+const update = process.argv.includes("--update");
 
 const work = await mkdtemp(join(tmpdir(), "svg-model-size-"));
 try {
@@ -187,6 +267,8 @@ try {
 
   if (check) {
     if (!checkLimits(current)) process.exitCode = 1;
+  } else if (update) {
+    if (!(await updateTable(current))) process.exitCode = 1;
   } else if (compareVersion === undefined) {
     printTable([
       ["export", "min kB", "gzip kB"],
