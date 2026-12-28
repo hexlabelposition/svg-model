@@ -6,6 +6,7 @@ export { minifyAllTransforms } from "./transforms";
 export { getPathPrecision } from "./precision";
 export { roundAllPaths } from "./round";
 export { simplifyAllPaths } from "./simplify";
+export { optimizeSvgString } from "./string";
 export { removeEditorData } from "./editor";
 export { removeUnusedIds } from "./ids";
 export { removeInvisibleElements } from "./invisible";

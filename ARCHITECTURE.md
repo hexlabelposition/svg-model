@@ -125,16 +125,16 @@ svg-model/
    shared, ast ← references
    shared, ast, attributes, paths, geometry, transforms, shapes, references ← layout
    ast, attributes, shapes, references ← sprite
-   shared, ast, attributes, colors, paths, transforms, geometry, references, layout ← optimize
+   shared, ast, parse, stringify, attributes, colors, paths, transforms, geometry, references, layout ← optimize
    ```
 
-   `paths` works on strings only and uses `shared` for the CSS `<number>` scanner it shares with the typed reads ([Attributes module](#attributes-module)), and so does `transforms` ([Transforms](#transforms)). `geometry` measures path segments and draws them through matrices ([Transforms](#transforms)), so it uses `paths` and `transforms`, and `shared` for the exact decimal sums of normalization ([Paths](#paths)), which a translation uses too. `shapes` reads elements and gives path segments, so it uses `ast`, `attributes` and `paths`; it is a module of its own because `paths` and `geometry` work on values only (rule 3). `layout` places and measures elements, so it uses `transforms`, `geometry`, `shapes` for their paths and lengths in user units, and `references` for the ids that `<use>` links to. `references` finds where a document refers to ids, for `prefixIds` and `removeUnusedIds`. `sprite` builds a document from others, so it uses `ast`, `references` for their names, and `attributes` and `shapes` for the size of a root. `optimize` holds the document passes over path data and transforms ([Optimization](#optimization)), so it uses `ast`, `paths` and `transforms`, `geometry` for `transformPath`, `attributes` for the `viewBox` and `style` of elements, and `shared` for the whitespace rules it shares with pretty printing ([Whitespace](#whitespace)).
+   `paths` works on strings only and uses `shared` for the CSS `<number>` scanner it shares with the typed reads ([Attributes module](#attributes-module)), and so does `transforms` ([Transforms](#transforms)). `geometry` measures path segments and draws them through matrices ([Transforms](#transforms)), so it uses `paths` and `transforms`, and `shared` for the exact decimal sums of normalization ([Paths](#paths)), which a translation uses too. `shapes` reads elements and gives path segments, so it uses `ast`, `attributes` and `paths`; it is a module of its own because `paths` and `geometry` work on values only (rule 3). `layout` places and measures elements, so it uses `transforms`, `geometry`, `shapes` for their paths and lengths in user units, and `references` for the ids that `<use>` links to. `references` finds where a document refers to ids, for `prefixIds` and `removeUnusedIds`. `sprite` builds a document from others, so it uses `ast`, `references` for their names, and `attributes` and `shapes` for the size of a root. `optimize` holds the document passes over path data and transforms ([Optimization](#optimization)), so it uses `ast`, `paths` and `transforms`, `geometry` for `transformPath`, `attributes` for the `viewBox` and `style` of elements, and `shared` for the whitespace rules it shares with pretty printing ([Whitespace](#whitespace)). Only `optimizeSvgString` uses `parse` and `stringify`, so a bundle of the passes holds neither.
 
    `spec` uses `attributes` for the `style` attribute; `attributes` never uses `spec`, so its helpers pull no spec data into a bundle. `colors` also uses `ast` and `shared` directly: the CSS tokenizer that `attributes` uses for `style` lives in `shared`, so `colors` reads `style` attributes and `<style>` sheets with it ([Colors](#colors)).
 
    A helper goes to the lowest module that has what it needs: one for strings and numbers, such as the center form of arcs, to `shared`, which knows no node types, and one for any elements, such as `listElements`, to `ast`.
 
-   `parse` and `stringify` never import each other. They share only `ast` and `shared`, such as the XML character rules, so either one can be used, tested and tree-shaken on its own. Code that needs both, like the round-trip tests, lives outside them in `test/`.
+   `parse` and `stringify` never import each other. They share only `ast` and `shared`, such as the XML character rules, so either one can be used, tested and tree-shaken on its own. Code that needs both lives outside them: `optimizeSvgString` in `optimize`, and the round-trip tests in `test/`.
 
 3. **Value-level utilities do not depend on `ast`.** Functions like `parsePath("M0 0 L10 10")` or `parseColor("#fff")` work on strings, so they are usable with framework props, DOM attributes or any other source. AST-level functions (`replaceColor(doc, …)`) are built on top of them.
 4. **`shared/` is never exported**, directly or through re-exports.
@@ -158,6 +158,14 @@ A name tells what a function works on and whether it changes it, so that two fun
 - **`All` means everything in the tree,** where a function for one value or element exists too: `minifyPath` returns a string, `minifyAllPaths` changes every path of a document. The two never differ by a plural `s` alone.
 - **`is…`, `has…` and `can…` return a boolean** and change nothing. Where a document may not tell the answer, there is no such function, since `false` would hide that.
 - **Plain words** rather than jargon: `applyTransformsToPaths`, not "bake".
+
+### Quick functions
+
+A quick function does in one call what takes several others, such as `optimizeSvgString` for `parse`, `optimizeDocument` and `stringify`.
+
+- **When to add one.** It replaces at least three steps of a common task, or takes away a step that is easy to get wrong. Otherwise the API would grow with every pair of functions.
+- **Built on the others.** The separate functions stay public, for whoever needs something in between, and give the same result.
+- **No flags for steps.** An option that turns a step on would put that step in every bundle, and choosing steps is what the separate functions are for.
 
 ### Single entry point
 
@@ -559,6 +567,7 @@ Each pass is its own exported function; there is no `optimize(document, options)
 - **No options.** They would not make a bundle smaller, since it would hold every pass.
 - **Context passes come first,** when they are called at all, so that the preset removes the groups and namespaces they leave empty or unused.
 - **On the original.** A second run may change a path a little more. On the icon sets, nothing changes after the third run, and the sides of the drawings had moved by at most 1.6 × 10⁻⁴ of the larger side.
+- **For a string,** `optimizeSvgString` calls `parse`, the preset and `stringify`. It is strict, as `parse` is: repairing with `parseLenient` would hide broken input and make every bundle larger.
 - **The exact output is not part of the API,** so a minor version may add a safe pass or make one better.
 
 ### What is safe

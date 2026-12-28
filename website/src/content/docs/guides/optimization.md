@@ -22,6 +22,20 @@ som.stringify(doc);
 // <svg viewBox="0 0 24 24"><path fill="red" d="m2 2a5 5 0 015 5H2z"/></svg>
 ```
 
+When all you have is a string, `optimizeSvgString` parses, optimizes and writes it in one call:
+
+```ts
+import * as som from "svg-model";
+// or: import { optimizeSvgString } from "svg-model";
+
+som.optimizeSvgString(
+  '<svg><!-- icon --><path fill="#ff0000" d="M 0 0 L 9 0 L 9 9 Z"/></svg>',
+);
+// <svg><path fill="red" d="m0 0h9v9z"/></svg>
+```
+
+Like `parse`, it throws an `SvgParseError` when the markup is not well-formed. To edit the document too, or to run other passes, call the functions one by one, as above.
+
 Outlines move by at most about 2 × 10⁻⁴ of the larger side of the drawing: 0.2 px in one shown 1000 px wide. Run it on the original rather than on its own output, since rounding again may add to that.
 
 A document without a `viewBox`, or a `width` and `height`, is not rounded, since its size is not known.

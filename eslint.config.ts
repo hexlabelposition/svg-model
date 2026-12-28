@@ -36,6 +36,8 @@ const modules: Record<string, string[]> = {
   sprite: ["ast", "attributes", "shapes", "references"],
   optimize: [
     "ast",
+    "parse",
+    "stringify",
     "attributes",
     "colors",
     "paths",

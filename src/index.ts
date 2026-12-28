@@ -119,6 +119,7 @@ export {
   minifyAllPaths,
   minifyAllTransforms,
   optimizeDocument,
+  optimizeSvgString,
   removeComments,
   removeEditorData,
   removeFormattingWhitespace,

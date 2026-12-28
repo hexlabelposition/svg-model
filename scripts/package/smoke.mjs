@@ -21,6 +21,13 @@ same(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="a"><g/></svg>',
 );
 
+same(
+  svg.optimizeSvgString(
+    '<svg><!-- a --><path fill="#f00" d="M0 0 L9 0 L9 9 Z"/></svg>',
+  ),
+  '<svg><path fill="red" d="m0 0h9v9z"/></svg>',
+);
+
 let code;
 try {
   svg.parse("<svg>");

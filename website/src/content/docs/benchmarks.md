@@ -141,6 +141,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `removeInvisibleElements`    | 29.5         | 11.8        |
 | `removeRedundantAttributes`  | 13.7         | 5.3         |
 | `optimizeDocument`           | 69.6         | 25.7        |
+| `optimizeSvgString`          | 89.3         | 32.2        |
 | `removeFormattingWhitespace` | 1.5          | 0.7         |
 
 ## Optimization
