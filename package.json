@@ -61,7 +61,7 @@
     "optimize:compare": "bun run build && bun scripts/optimize/compare.ts",
     "spec:generate": "bun scripts/generate-spec/index.ts",
     "spec:check": "bun scripts/generate-spec/index.ts --check",
-    "check": "bun run lint && bun run format:check && bun run docs:check && bun run typecheck && bun run spec:check && bun run test && bun run size --check && bun run test:package",
+    "check": "bun run --parallel --no-exit-on-error lint format:check docs:check typecheck spec:check && bun run test && bun run size --check && bun run test:package",
     "release": "bumpp --sign --git-check"
   },
   "devDependencies": {
