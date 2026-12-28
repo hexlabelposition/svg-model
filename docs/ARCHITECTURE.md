@@ -329,7 +329,7 @@ It is deferred because it breaks tree-shaking. A measurement before v1.0 compare
 
 - **tsdown builds `s` as an object.** It turns `export * as s` into an object that holds all exports, with one file or with `--unbundle`, and no bundler drops unused properties of an object: `s.parse` gives 30 kB, the whole library, in Bun, esbuild, Rolldown and Rollup.
 - **esbuild keeps a re-exported namespace whole.** With `export * as s` written by hand, as zod ships it, Bun, Rolldown, Rollup and webpack drop what is not used, but esbuild still bundles all 30 kB. The build cannot fix this: the application picks the bundler.
-- **`import * as s from "svg-model"` already works.** A namespace that the application imports itself is tree-shaken by all five bundlers, with the same sizes as named imports, and gives the same `s.` completion. README shows it.
+- **`import * as s from "svg-model"` already works.** A namespace that the application imports itself is tree-shaken by all five bundlers, with the same sizes as named imports, and gives the same `s.` completion. [Getting started](../website/src/content/docs/getting-started.md#parse-edit-write) shows it.
 
 So named exports stay the only API. Adding `s` later is a new export, not a breaking change, so it can come in any later release. It is reconsidered when esbuild drops unused members of a re-exported namespace; the JavaScript build would then emit `export * as s` as written, with `tsc` or a hand-written file, not through tsdown.
 
