@@ -20,6 +20,9 @@ const matrix = (
   f: f + 0,
 });
 
+/** Returns a new matrix that does nothing. */
+export const identity = (): SvgMatrix => matrix(1, 0, 0, 1, 0, 0);
+
 /**
  * The cosines and sines of the multiples of 90°, by quarter turn.
  */
@@ -140,7 +143,7 @@ export function multiplyMatrix(m: SvgMatrix, n: SvgMatrix): SvgMatrix {
 export function getTransformMatrix(
   functions: readonly SvgTransformFunction[],
 ): SvgMatrix {
-  let result = matrix(1, 0, 0, 1, 0, 0);
+  let result = identity();
   for (const [index, fn] of functions.entries()) {
     const next = functionMatrix(fn);
     result = index === 0 ? next : multiplyMatrix(result, next);

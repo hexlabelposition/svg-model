@@ -94,6 +94,12 @@ describe("applyTransforms", () => {
         element("svg", {}, [path({ style: "stroke: red !important" })]),
       ],
       [
+        "with an inherited stroke that an invalid value does not remove",
+        element("svg", { stroke: "red" }, [
+          path({ stroke: "none !important" }),
+        ]),
+      ],
+      [
         "with a stroke an ancestor gets back with inherit",
         element("svg", { stroke: "red" }, [
           element("g", { stroke: "inherit" }, [path()]),

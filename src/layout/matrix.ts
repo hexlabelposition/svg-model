@@ -1,7 +1,7 @@
 import type { SvgElement } from "../ast";
-import type { SvgMatrix } from "../transforms";
+import { identity, type SvgMatrix } from "../transforms";
 import { createFillBox } from "./bounds";
-import { findPath, identity, placeElement, readSheets } from "./place";
+import { findPath, placeElement, readSheets } from "./place";
 
 /**
  * Returns the matrix from the coordinates of an element to those of a root

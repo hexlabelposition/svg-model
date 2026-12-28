@@ -9,10 +9,9 @@ import type { SvgPathSegment } from "../paths";
 import { fragmentIds } from "../references";
 import { addExact } from "../shared";
 import { readPosition, readSize, shapeToPath } from "../shapes";
-import { multiplyMatrix, type SvgMatrix } from "../transforms";
+import { identity, multiplyMatrix, type SvgMatrix } from "../transforms";
 import {
   findPath,
-  identity,
   isHidden,
   placeElement,
   readSheets,

@@ -1,10 +1,5 @@
 import type { SvgElement } from "../ast";
-import {
-  getStyleProperty,
-  parseLength,
-  type SvgLengthUnit,
-} from "../attributes";
-import { splitImportant } from "../shared";
+import { parseLength, readProperty, type SvgLengthUnit } from "../attributes";
 
 /**
  * User units per absolute unit, with 96 to an inch, as fractions of integers:
@@ -69,15 +64,14 @@ export function readSize(
   element: SvgElement,
   name: string,
 ): number | "auto" | undefined {
-  const declared = getStyleProperty(element, name);
-  const text =
-    declared === undefined
-      ? element.attributes[name]
-      : splitImportant(declared).value;
-  if (text === undefined || /^[ \t\n\f\r]*auto[ \t\n\f\r]*$/i.test(text)) {
+  const property = readProperty(element, name);
+  if (
+    property === undefined ||
+    /^[ \t\n\f\r]*auto[ \t\n\f\r]*$/i.test(property.text)
+  ) {
     return "auto";
   }
-  return toUserUnits(text, declared !== undefined);
+  return toUserUnits(property.text, property.inStyle);
 }
 
 /**
@@ -88,10 +82,7 @@ export function readPosition(
   element: SvgElement,
   name: string,
 ): number | undefined {
-  const isSet =
-    getStyleProperty(element, name) !== undefined ||
-    element.attributes[name] !== undefined;
-  if (!isSet) return 0;
+  if (readProperty(element, name) === undefined) return 0;
   const value = readSize(element, name);
   return value === "auto" ? undefined : value;
 }

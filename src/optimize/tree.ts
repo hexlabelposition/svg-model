@@ -4,7 +4,7 @@ import {
   type SvgElement,
   type SvgParent,
 } from "../ast";
-import { parseStyle } from "../attributes";
+import { parseStyle, readProperty } from "../attributes";
 import { hasUnknownReferences } from "../references";
 
 /**
@@ -60,19 +60,13 @@ export const isLinked = (
 
 /**
  * Returns the value an element declares for a property, in its `style`
- * attribute or as a presentation attribute, the first winning, without
- * `!important`, or `undefined` when it declares none.
+ * attribute or as a presentation attribute, the first winning, or `undefined`
+ * when it declares none.
  */
-export function declaredValue(
+export const declaredValue = (
   element: SvgElement,
   property: string,
-): string | undefined {
-  const { style } = element.attributes;
-  const value =
-    (style === undefined ? undefined : parseStyle(style)[property]) ??
-    element.attributes[property];
-  return value?.replace(/!\s*important\s*$/i, "").trim();
-}
+): string | undefined => readProperty(element, property)?.text.trim();
 
 /** Whether an element's `style` attribute sets a property that moves it. */
 export const isStyledToMove = (element: SvgElement): boolean => {

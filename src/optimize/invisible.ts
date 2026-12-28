@@ -5,19 +5,19 @@ import {
   type SvgElement,
   type SvgParent,
 } from "../ast";
+import { readProperty } from "../attributes";
 import {
-  identity,
   initialPaint,
   isHidden,
   measurePaint,
   readPaint,
-  readProperty,
   readSheets,
   type Paint,
   type Sheets,
 } from "../layout";
 import { findIdReferences } from "../references";
 import { isWhitespaceText } from "../shared";
+import { identity } from "../transforms";
 import { keepChildren } from "./children";
 
 const shapes: ReadonlySet<string> = new Set([

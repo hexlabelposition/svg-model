@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { SvgElement } from "../ast";
 import {
   getStyleProperty,
+  readProperty,
   removeStyleProperty,
   setStyleProperty,
 } from "./style-property";
@@ -14,6 +15,21 @@ function path(style?: string): SvgElement {
     children: [],
   };
 }
+
+test.each([
+  [{ style: "fill: red ! important", fill: "blue" }, "red", true],
+  [{ style: "stroke: red", fill: " blue " }, " blue ", false],
+  [{ fill: "none !important" }, "none !important", false],
+])("readProperty reads fill in %j", (attributes, text, inStyle) => {
+  expect(readProperty({ ...path(), attributes }, "fill")).toEqual({
+    text,
+    inStyle,
+  });
+});
+
+test("readProperty returns undefined for a property that is not set", () => {
+  expect(readProperty(path("stroke: red"), "fill")).toBeUndefined();
+});
 
 describe("getStyleProperty", () => {
   test("returns the value of the last declaration", () => {

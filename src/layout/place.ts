@@ -1,15 +1,16 @@
 import { listElements, styleTexts, type SvgElement } from "../ast";
 import {
   getPreserveAspectRatio,
-  getStyleProperty,
   getViewBox,
   parseStyle,
+  readProperty,
 } from "../attributes";
 import type { SvgBounds } from "../geometry";
 import { addExact, splitImportant } from "../shared";
 import { readPosition, readSize, toUserUnits } from "../shapes";
 import {
   getTransformMatrix,
+  identity,
   multiplyMatrix,
   parseTransform,
   type SvgMatrix,
@@ -92,36 +93,11 @@ export function readSheets(root: SvgElement): Sheets {
   return sheets;
 }
 
-export const identity = (): SvgMatrix => ({
-  a: 1,
-  b: 0,
-  c: 0,
-  d: 1,
-  e: 0,
-  f: 0,
-});
-
 export const translation = ({ x, y }: SvgPoint): SvgMatrix => ({
   ...identity(),
   e: x,
   f: y,
 });
-
-/**
- * Returns the value an element sets for a property, in `style` or, after it,
- * as an attribute.
- */
-export function readProperty(
-  element: SvgElement,
-  name: string,
-): { text: string; inStyle: boolean } | undefined {
-  const declared = getStyleProperty(element, name);
-  if (declared !== undefined) {
-    return { text: splitImportant(declared).value.trim(), inStyle: true };
-  }
-  const text = element.attributes[name];
-  return text === undefined ? undefined : { text, inStyle: false };
-}
 
 export const isHidden = (element: SvgElement): boolean =>
   readProperty(element, "display")?.text.trim().toLowerCase() === "none";

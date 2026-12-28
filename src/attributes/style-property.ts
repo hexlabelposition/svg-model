@@ -1,5 +1,10 @@
 import type { SvgElement } from "../ast";
-import { normalizeName, scanStyle, type StyleDeclaration } from "../shared";
+import {
+  normalizeName,
+  scanStyle,
+  splitImportant,
+  type StyleDeclaration,
+} from "../shared";
 import { formatDeclaration, winningDeclarations } from "./style";
 
 /**
@@ -27,6 +32,23 @@ export function getStyleProperty(
   const style = element.attributes.style;
   if (style === undefined) return undefined;
   return winningDeclarations(findAll(style, name)).at(0)?.value;
+}
+
+/**
+ * Returns the value an element sets for a property, in `style`, without
+ * `!important`, or else as an attribute, as it is written there. In an
+ * attribute, `!important` is not valid, so it stays in the text.
+ */
+export function readProperty(
+  element: SvgElement,
+  name: string,
+): { text: string; inStyle: boolean } | undefined {
+  const declared = getStyleProperty(element, name);
+  if (declared !== undefined) {
+    return { text: splitImportant(declared).value.trim(), inStyle: true };
+  }
+  const text = element.attributes[name];
+  return text === undefined ? undefined : { text, inStyle: false };
 }
 
 /**

@@ -5,6 +5,7 @@ import { parsePath, type SvgPathSegment } from "../paths";
 import { linkedIds } from "../references";
 import {
   getTransformMatrix,
+  identity,
   multiplyMatrix,
   parseTransform,
   type SvgMatrix,
@@ -55,7 +56,7 @@ function ownMatrix(
   );
   if (animated) return undefined;
   const { transform } = element.attributes;
-  if (transform === undefined) return getTransformMatrix([]);
+  if (transform === undefined) return identity();
   const functions = parseTransform(transform);
   return functions && getTransformMatrix(functions);
 }
@@ -120,6 +121,6 @@ export function findDrawnPaths(
       found.push({ chain: inner, element, d, path, matrix: combined, drawing });
     }
   };
-  visit(root.children, getTransformMatrix([]), [root]);
+  visit(root.children, identity(), [root]);
   return found;
 }

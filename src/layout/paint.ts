@@ -1,5 +1,5 @@
 import { isElement, type SvgElement } from "../ast";
-import { parseNumber } from "../attributes";
+import { parseNumber, readProperty } from "../attributes";
 import {
   getPathBounds,
   getStrokeEdges,
@@ -11,7 +11,7 @@ import type { SvgNormalizedPathSegment } from "../paths";
 import { addExact } from "../shared";
 import { shapeToPath, toUserUnits } from "../shapes";
 import type { SvgMatrix } from "../transforms";
-import { isHidden, readProperty, type Sheets } from "./place";
+import { isHidden, type Sheets } from "./place";
 
 /**
  * The properties that decide what of a shape is painted. All are inherited. A

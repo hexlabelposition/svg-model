@@ -6,11 +6,5 @@ export {
 } from "./bounds";
 export { getElementMatrices, getElementMatrix } from "./matrix";
 // Internal: used by `optimize`, not exported from src/index.ts.
-export {
-  identity,
-  isHidden,
-  readProperty,
-  readSheets,
-  type Sheets,
-} from "./place";
+export { isHidden, readSheets, type Sheets } from "./place";
 export { initialPaint, measurePaint, readPaint, type Paint } from "./paint";
