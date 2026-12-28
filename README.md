@@ -64,9 +64,14 @@ stringify(icon);
 
 ## Learn more
 
-- [Architecture](./ARCHITECTURE.md)
-- [Contributing](./CONTRIBUTING.md)
-- [Security](./SECURITY.md)
+The example is a small part of the library. It also works with paths, transforms, colors, ids and sprites, and the guides cover each of them with examples.
+
+- [Guides](https://hexlabelposition.github.io/svg-model/guides/tree/): every part of the library, one page at a time
+- [Release notes](https://github.com/hexlabelposition/svg-model/releases): what changed in each version
+- [Issues and ideas](https://github.com/hexlabelposition/svg-model/issues): report a bug or suggest a feature
+- [Architecture](./ARCHITECTURE.md): why the library is built this way
+- [Contributing](./CONTRIBUTING.md): how to set up the project and run the checks
+- [Security](./SECURITY.md): how to report a vulnerability
 
 ## License
 
