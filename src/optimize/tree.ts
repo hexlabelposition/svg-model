@@ -1,6 +1,6 @@
-import type { SvgElement } from "../ast";
-import { findAll, isElement } from "../ast";
+import type { SvgElement, SvgParent } from "../ast";
 import { parseStyle } from "../attributes";
+import { hasUnknownReferences, listElements, styleTexts } from "../references";
 
 /**
  * Elements whose children are drawn in their own coordinates, through their
@@ -31,35 +31,20 @@ export const movingAnimations: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Returns the text of every `<style>` element under the root, lowercase, or
- * `undefined` when the document has a `<script>`, which may change anything.
+ * Returns the text of every `<style>` in a document or element, lowercase, or
+ * `undefined` when something else may change any element: a `<script>`, an
+ * event handler, or a style sheet that is imported or linked.
  */
-export function styleSheets(root: SvgElement): string | undefined {
-  let text = "";
-  for (const element of findAll(root, isElement)) {
-    if (element.name === "script") return undefined;
-    if (element.name !== "style") continue;
-    for (const node of element.children) {
-      if ("value" in node) text += `${node.value.toLowerCase()}\n`;
-    }
-  }
-  return text;
+export function styleSheets(parent: SvgParent): string | undefined {
+  const elements = listElements(parent);
+  if (hasUnknownReferences(parent, elements)) return undefined;
+  const text = styleTexts(elements).join("\n").toLowerCase();
+  return text.includes("@import") ? undefined : text;
 }
 
 /** Whether a text mentions any of some names, such as CSS properties. */
 export const mentions = (text: string, names: readonly string[]): boolean =>
   names.some((name) => text.includes(name));
-
-/** The ids that `href` and `xlink:href` attributes link to. */
-export function linkedIds(root: SvgElement): Set<string> {
-  const ids = new Set<string>();
-  for (const { attributes } of [root, ...findAll(root, isElement)]) {
-    for (const link of [attributes.href, attributes["xlink:href"]]) {
-      if (link?.startsWith("#")) ids.add(link.slice(1));
-    }
-  }
-  return ids;
-}
 
 /** Whether an element has an id that an `href` links to. */
 export const isLinked = (

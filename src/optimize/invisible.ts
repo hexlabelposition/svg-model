@@ -10,7 +10,12 @@ import {
   type Paint,
   type Sheets,
 } from "../layout";
-import { findIdReferences, listElements } from "../references";
+import {
+  findIdReferences,
+  listElements,
+  localName,
+  styleTexts,
+} from "../references";
 import { isWhitespaceText } from "../shared";
 import { keepChildren } from "./children";
 
@@ -85,8 +90,10 @@ const sets = (element: SvgElement, ...names: string[]): boolean =>
     return text !== undefined && text !== "none";
   });
 
-const isAnimation = ({ name }: SvgElement): boolean =>
-  name === "set" || name === "discard" || name.startsWith("animate");
+const isAnimation = (element: SvgElement): boolean => {
+  const name = localName(element);
+  return name === "set" || name === "discard" || name.startsWith("animate");
+};
 
 const isAnimated = ({ children }: SvgElement): boolean =>
   children.some((child) => child.type === "element" && isAnimation(child));
@@ -95,8 +102,7 @@ const isAnimated = ({ children }: SvgElement): boolean =>
 const isDescribed = ({ attributes, children }: SvgElement): boolean =>
   children.some(
     (child) =>
-      child.type === "element" &&
-      (child.name === "title" || child.name === "desc"),
+      child.type === "element" && /^(?:title|desc)$/.test(localName(child)),
   ) ||
   Object.keys(attributes).some(
     (name) => name === "role" || name.startsWith("aria-"),
@@ -127,13 +133,11 @@ interface Scope {
 function readContext(parent: SvgParent): Context | undefined {
   const references = findIdReferences(parent);
   if (references === undefined) return undefined;
-  let css = "";
   const elements = listElements(parent);
-  for (const { name, children } of elements) {
-    if (name !== "style") continue;
-    for (const child of children) if ("value" in child) css += child.value;
-  }
-  css = css.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, " ");
+  // A comment that is not closed ends with its sheet.
+  const css = styleTexts(elements)
+    .map((text) => text.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, " "))
+    .join("\n");
   // A selector may depend on which elements stand beside or in another one.
   const selectors = css.replace(/\{[^{}]*\}/g, "{}");
   if (/[+~]|:(?:nth|first|last|only|empty|blank|has)/i.test(selectors)) {
@@ -161,7 +165,7 @@ const isNeeded = (element: SvgElement, context: Context): boolean =>
   listElements(element).some(
     (inner) =>
       isReferenced(inner, context) ||
-      inner.name === "style" ||
+      localName(inner) === "style" ||
       // It may animate another element.
       (isAnimation(inner) &&
         Object.keys(inner.attributes).some((name) => name.endsWith("href"))) ||

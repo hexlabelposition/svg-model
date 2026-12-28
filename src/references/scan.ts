@@ -68,6 +68,12 @@ export const animationValues: ReadonlySet<string> = new Set([
 const isHref = (name: string): boolean =>
   name === "href" || name.endsWith(":href");
 
+/** Whether an attribute of an element is a link, or a value of one that an animation sets. */
+const holdsLink = ({ attributes }: SvgElement, name: string): boolean =>
+  isHref(name) ||
+  (animationValues.has(name) &&
+    isHref((attributes.attributeName ?? "").trim()));
+
 /** Whether an attribute is the timing of an animation. */
 export const isTiming = (name: string): boolean =>
   name === "begin" || name === "end";
@@ -154,7 +160,7 @@ function urlReference(match: RegExpExecArray): IdPosition | undefined {
 
 /** Finds the ids an attribute refers to, in the order they are written. */
 function scanAttribute(
-  { attributes }: SvgElement,
+  element: SvgElement,
   name: string,
   value: string,
 ): IdPosition[] {
@@ -170,10 +176,7 @@ function scanAttribute(
 
   if (isHref(name)) {
     add(/^\s*#(.*\S)/gs, fragmentIds);
-  } else if (
-    animationValues.has(name) &&
-    isHref((attributes.attributeName ?? "").trim())
-  ) {
+  } else if (holdsLink(element, name)) {
     add(/(?<=^|;)\s*#([^;]*[^;\s])/g, fragmentIds);
   } else if (isTiming(name)) {
     // `a.click`, `b.end+1s; c.begin`, with `\` before a character of the id
@@ -314,6 +317,32 @@ export function listElements(parent: SvgParent): SvgElement[] {
   if (parent.type === "element") elements.unshift(parent);
   return elements;
 }
+
+/**
+ * The ids that elements link to with `href`, whatever its prefix is, also with
+ * one that an animation sets. A `<use>` may draw the elements with these ids
+ * again.
+ */
+export function linkedIds(elements: readonly SvgElement[]): Set<string> {
+  const linked = new Set<string>();
+  for (const element of elements) {
+    for (const [name, value] of Object.entries(element.attributes)) {
+      if (!holdsLink(element, name)) continue;
+      for (const { ids } of scanAttribute(element, name, value)) {
+        for (const id of ids) linked.add(id);
+      }
+    }
+  }
+  return linked;
+}
+
+/** The text of each `<style>` among elements, whatever its prefix is. */
+export const styleTexts = (elements: readonly SvgElement[]): string[] =>
+  elements
+    .filter((element) => localName(element) === "style")
+    .map(({ children }) =>
+      children.map((node) => ("value" in node ? node.value : "")).join(""),
+    );
 
 /**
  * Finds every reference to an id in a document or element, those in one value

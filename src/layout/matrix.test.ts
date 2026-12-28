@@ -131,6 +131,11 @@ describe("getElementMatrix with a nested <svg>", () => {
     expect(matrixOf(root("svg { width: 5px }"))).toBeUndefined();
     expect(matrixOf(root("* { stroke-width: 5px }"))).toBeDefined();
   });
+
+  test("is unknown when a prefixed style sheet may move it", () => {
+    const sheet = { ...style("rect { scale: 2 }"), name: "svg:style" };
+    expect(matrixOf(svg(sheet, target()))).toBeUndefined();
+  });
 });
 
 describe("getElementMatrix with an origin", () => {

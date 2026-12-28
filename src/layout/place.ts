@@ -1,4 +1,4 @@
-import { findAll, isElement, type SvgElement } from "../ast";
+import type { SvgElement } from "../ast";
 import {
   getPreserveAspectRatio,
   getStyleProperty,
@@ -6,6 +6,7 @@ import {
   parseStyle,
 } from "../attributes";
 import type { SvgBounds } from "../geometry";
+import { listElements, styleTexts } from "../references";
 import { addExact, splitImportant } from "../shared";
 import { readPosition, readSize, toUserUnits } from "../shapes";
 import {
@@ -69,12 +70,8 @@ export function readSheets(root: SvgElement): Sheets {
     fill: false,
     stroke: false,
   };
-  for (const element of findAll(root, isElement)) {
-    if (element.name !== "style") continue;
-    const text = element.children
-      .map((node) => ("value" in node ? node.value : ""))
-      .join("")
-      .replace(/\/\*[\s\S]*?(?:\*\/|$)/g, " ");
+  for (const sheet of styleTexts(listElements(root))) {
+    const text = sheet.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, " ");
     // An imported sheet may set anything.
     const imports = /@import/i.test(text);
     sheets.move ||=

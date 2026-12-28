@@ -2,6 +2,7 @@ import type { SvgDocument, SvgElement } from "../ast";
 import { getRoot } from "../ast";
 import { transformPath } from "../geometry";
 import { minifyPath, parsePath } from "../paths";
+import { linkedIds, listElements } from "../references";
 import {
   getTransformMatrix,
   invertMatrix,
@@ -15,7 +16,6 @@ import {
   isLinked,
   isNone,
   isStyledToMove,
-  linkedIds,
   mentions,
   styleSheets,
 } from "./tree";
@@ -140,10 +140,10 @@ function applyIn(
  * - a transform or path data that does not parse, or a matrix without an
  *   inverse, which draws nothing.
  *
- * A document with a `<script>`, or a `<style>` that mentions a stroke,
- * markers, `url(…)`, clips, masks, filters, `vector-effect` or a property
- * that moves elements, is left alone, since its rules may apply to any
- * path.
+ * A document with a `<script>`, an event handler, a style sheet that is
+ * imported or linked, or a `<style>` that mentions a stroke, markers,
+ * `url(…)`, clips, masks, filters, `vector-effect` or a property that moves
+ * elements, is left alone, since it may change any path.
  *
  * @example
  * ```ts
@@ -157,7 +157,7 @@ function applyIn(
  */
 export function applyTransforms(document: SvgDocument): void {
   const root = getRoot(document);
-  const sheets = styleSheets(root);
+  const sheets = styleSheets(document);
   if (sheets === undefined || mentions(sheets, styledWords)) return;
-  applyIn(root, [root], linkedIds(root));
+  applyIn(root, [root], linkedIds(listElements(root)));
 }

@@ -2,6 +2,7 @@ import type { SvgDocument, SvgElement, SvgNode } from "../ast";
 import { getRoot } from "../ast";
 import { getLength, getViewBox, type SvgViewBox } from "../attributes";
 import { parsePath, type SvgPathSegment } from "../paths";
+import { linkedIds, listElements, localName } from "../references";
 import {
   getTransformMatrix,
   multiplyMatrix,
@@ -12,7 +13,6 @@ import {
   containers,
   isLinked,
   isStyledToMove,
-  linkedIds,
   mentions,
   movingAnimations,
   movingProperties,
@@ -51,7 +51,7 @@ function ownMatrix(
 ): SvgMatrix | undefined {
   if (isLinked(element, linked) || isStyledToMove(element)) return undefined;
   const animated = element.children.some(
-    (node) => node.type === "element" && movingAnimations.has(node.name),
+    (node) => node.type === "element" && movingAnimations.has(localName(node)),
   );
   if (animated) return undefined;
   const { transform } = element.attributes;
@@ -85,7 +85,7 @@ export function findDrawnPaths(
   const found: DrawnPath[] = [];
   const root = getRoot(document);
   if (root.name !== "svg") return found;
-  const sheets = styleSheets(root);
+  const sheets = styleSheets(document);
   if (
     sheets === undefined ||
     mentions(sheets, movingProperties) ||
@@ -95,7 +95,7 @@ export function findDrawnPaths(
   }
   const drawing = drawingOf(root);
   if (drawing === undefined) return found;
-  const linked = linkedIds(root);
+  const linked = linkedIds(listElements(root));
 
   const visit = (
     children: readonly SvgNode[],

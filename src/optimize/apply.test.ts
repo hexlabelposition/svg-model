@@ -134,6 +134,19 @@ describe("applyTransforms", () => {
           element("use", { "xlink:href": "#g" }),
         ]),
       ],
+      ...[" #p", "#%70"].map((href): [string, SvgElement] => [
+        `that href="${href}" links to`,
+        element("svg", {}, [path({ id: "p" }), element("use", { href })]),
+      ]),
+      [
+        "that an animated href links to",
+        element("svg", {}, [
+          path({ id: "p" }),
+          element("use", {}, [
+            element("set", { attributeName: "href", to: "#p" }),
+          ]),
+        ]),
+      ],
       ["inside <defs>", element("svg", {}, [element("defs", {}, [path()])])],
       [
         "inside <clipPath>",
@@ -161,6 +174,15 @@ describe("applyTransforms", () => {
   describe("leaves documents alone", () => {
     test.each([
       ["a <script>", element("script")],
+      ["an event handler", element("g", { onclick: "f()" })],
+      [
+        "a <style> that imports another",
+        element("style", {}, [{ type: "text", value: "@IMPORT 'a.css';" }]),
+      ],
+      [
+        "a prefixed <style> with a stroke",
+        element("svg:style", {}, [{ type: "text", value: "path{stroke:red}" }]),
+      ],
       [
         "a <style> with a stroke",
         element("style", {}, [{ type: "text", value: "path { stroke: red }" }]),
@@ -176,6 +198,18 @@ describe("applyTransforms", () => {
     ])("with %s", (_, node) => {
       const root = element("svg", {}, [node, path()]);
       expect(apply(root)?.attributes.transform).toBe(transform);
+    });
+
+    test("with a linked style sheet", () => {
+      const root = element("svg", {}, [path()]);
+      applyTransforms({
+        type: "document",
+        children: [
+          { type: "instruction", target: "xml-stylesheet", value: 'href="a"' },
+          root,
+        ],
+      });
+      expect(root).toEqual(element("svg", {}, [path()]));
     });
 
     test("applies under a <style> that only sets colors", () => {

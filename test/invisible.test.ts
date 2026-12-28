@@ -137,6 +137,32 @@ describe("removeInvisibleElements", () => {
     expect(run(style + blank + shape)).toBe(style + shape);
   });
 
+  test.each([
+    ["a prefixed style sheet", "<s:style>path{stroke:red}</s:style>", blank],
+    [
+      "a prefixed animation",
+      "",
+      '<path fill="none" d="M0 0h9v9"><s:set attributeName="fill" to="red"/></path>',
+    ],
+    [
+      "a prefixed title",
+      "",
+      '<path fill="none" d="M0 0h9v9"><s:title>a</s:title></path>',
+    ],
+    [
+      "an effect in a sheet after a comment that is not closed",
+      "<style>/* a</style><style>path{filter:url(#f)}</style>",
+      blank,
+    ],
+  ])("keeps a shape with %s", (_, sheets, shape) => {
+    const input = parse(
+      `<svg xmlns:s="http://www.w3.org/2000/svg">${sheets}${shape}</svg>`,
+    );
+    const before = stringify(input);
+    removeInvisibleElements(input);
+    expect(stringify(input)).toBe(before);
+  });
+
   test("leaves a document with a script alone", () => {
     for (const script of ["<script/>", '<path onclick="a()"/>']) {
       expect(run(blank + script)).toBe(blank + script);

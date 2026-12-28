@@ -127,7 +127,7 @@ describe("roundPaths", () => {
       expect(paths(round(root))).toEqual([d]);
     });
 
-    test.each(["animateTransform", "animateMotion"])(
+    test.each(["animateTransform", "animateMotion", "svg:animateMotion"])(
       "with an <%s> child",
       (name) => {
         const root = icon(element("path", { d }, [element(name)]));
@@ -153,6 +153,20 @@ describe("roundPaths", () => {
   describe("leaves documents alone", () => {
     test.each<[string, SvgElement]>([
       ["with a <script>", icon(element("script"), element("path", { d }))],
+      [
+        "with a <style> that imports another",
+        icon(
+          element("style", {}, [{ type: "text", value: "@import 'a.css';" }]),
+          element("path", { d }),
+        ),
+      ],
+      [
+        "with a prefixed <style> that moves elements",
+        icon(
+          element("svg:style", {}, [{ type: "text", value: "g { scale: 2 }" }]),
+          element("path", { d }),
+        ),
+      ],
       [
         "with a <style> that moves elements",
         icon(

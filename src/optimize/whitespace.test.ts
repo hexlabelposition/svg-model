@@ -125,6 +125,7 @@ describe("removeFormattingWhitespace", () => {
 
   test.each([
     ["a script", element("script")],
+    ["a prefixed script", element("svg:script")],
     ["an event handler", element("g", { onclick: "f()" })],
   ])("leaves a document with %s alone", (_name, node) => {
     const root = element("svg", {}, [indent, node, text("\n")]);
@@ -145,6 +146,14 @@ describe("removeFormattingWhitespace", () => {
       expect(root.children).toHaveLength(2);
     },
   );
+
+  test("keeps the only whitespace of an element with a prefixed style", () => {
+    const g = element("g", {}, [text(" ")]);
+    trimmed(
+      element("svg", {}, [element("svg:style", {}, [text(":empty {}")]), g]),
+    );
+    expect(g.children).toEqual([text(" ")]);
+  });
 
   test("keeps the only whitespace of an element with xml-stylesheet", () => {
     const g = element("g", {}, [text(" ")]);

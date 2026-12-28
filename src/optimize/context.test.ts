@@ -110,9 +110,9 @@ describe("removeEditorData", () => {
     );
   });
 
-  test("keeps a prefix a style sheet selects by", () => {
+  test.each(["style", "svg:style"])("keeps a prefix a <%s> uses", (name) => {
     const svg = element("svg", { "xmlns:inkscape": inkscape }, [
-      element("style", {}, [text("[inkscape\\:label] { fill: red }")]),
+      element(name, {}, [text("[inkscape\\:label] { fill: red }")]),
       element("g", { "inkscape:label": "A" }),
     ]);
     const before = structuredClone(svg);

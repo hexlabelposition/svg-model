@@ -1,4 +1,5 @@
 import type { SvgChild, SvgElement, SvgParent } from "../ast";
+import { localName } from "../references";
 import { isMixedContent, isWhitespaceText, keepsContent } from "../shared";
 
 /** Whether a node is whitespace-only text. */
@@ -23,9 +24,10 @@ interface Scan {
  * its content as it is, which keeps this one's too.
  */
 function scan(element: SvgElement, kept: boolean, result: Scan): void {
-  if (element.name === "script") result.scripted = true;
-  for (const name of Object.keys(element.attributes)) {
-    if (name.startsWith("on")) result.scripted = true;
+  const name = localName(element);
+  if (name === "script") result.scripted = true;
+  for (const attribute of Object.keys(element.attributes)) {
+    if (attribute.startsWith("on")) result.scripted = true;
   }
 
   // One loop over the children reads what the rules of `shared` need.
@@ -38,7 +40,7 @@ function scan(element: SvgElement, kept: boolean, result: Scan): void {
       mixed = true;
     }
   }
-  if (element.name === "style") {
+  if (name === "style") {
     for (const child of element.children) {
       if ("value" in child && /:empty|:blank|@import/i.test(child.value)) {
         result.selectsEmpty = true;

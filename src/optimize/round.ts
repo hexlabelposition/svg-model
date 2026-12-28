@@ -95,8 +95,9 @@ function roundArcs(
  * do. The pass is safe in the sense of ARCHITECTURE.md#what-is-safe
  * only where that matrix is known, so it leaves alone, rather than guess:
  *
- * - every path when the document has a `<script>`, or a `<style>` that
- *   mentions a property that moves elements, such as `transform` or `scale`;
+ * - every path when the document has a `<script>`, an event handler, a style
+ *   sheet that is imported or linked, or a `<style>` that mentions a property
+ *   that moves elements, such as `transform` or `scale`;
  * - paths inside any element but `<g>`, `<a>` and `<switch>`, such as
  *   `<defs>`, `<symbol>`, `<clipPath>`, `<mask>`, `<marker>`, `<pattern>` or
  *   a nested `<svg>`, which may draw them elsewhere or at another scale;

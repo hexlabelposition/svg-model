@@ -227,9 +227,7 @@ function readContext(parent: SvgParent): Context | undefined {
   const references = findIdReferences(parent);
   if (references === undefined) return undefined;
   const elements = listElements(parent);
-  const [root] = elements;
-  if (root === undefined) return undefined;
-  const css = styleSheets(root);
+  const css = styleSheets(parent);
   // An attribute selector, or an escape that may hide a name.
   if (css === undefined || /[[\\]/.test(css)) return undefined;
   if (/(?<![\w-])all\s*:/.test(css)) return undefined;

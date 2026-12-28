@@ -6,6 +6,9 @@ export {
   findIdReferences,
   fragmentIds,
   hasUnknownReferences,
+  linkedIds,
   listElements,
+  localName,
+  styleTexts,
 } from "./scan";
 export { selectsGlobally } from "./selectors";

@@ -63,7 +63,7 @@ stringify(icon);
 
 ### What stays
 
-A pass leaves alone what it cannot be sure about. With a `<script>` in the document, many of them change nothing, since it may read or change any element.
+A pass leaves alone what it cannot be sure about. With a `<script>`, an event handler such as `onclick`, or a style sheet that is imported or linked, many of them change nothing, since it may read or change any element.
 
 - **`removeInvisibleElements`** keeps transparent elements, which animations often show, and anything that something refers to. It also keeps shapes with a `<title>` or an ARIA attribute.
 - **`removeRedundantAttributes`** keeps every property that a `<style>` mentions or an animation sets.

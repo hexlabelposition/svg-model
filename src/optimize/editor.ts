@@ -1,5 +1,5 @@
 import type { SvgElement, SvgParent } from "../ast";
-import { findAll, isElement } from "../ast";
+import { listElements, styleTexts } from "../references";
 import { keepChildren, prefixOf } from "./children";
 
 /**
@@ -33,13 +33,7 @@ type Scope = ReadonlyMap<string, string>;
  */
 function styledPrefixes(parent: SvgParent): Set<string> {
   const prefixes = new Set<string>();
-  const elements = findAll(parent, isElement);
-  if (parent.type === "element") elements.unshift(parent);
-  for (const element of elements) {
-    if (element.name !== "style") continue;
-    const text = element.children
-      .map((node) => ("value" in node ? node.value : ""))
-      .join("");
+  for (const text of styleTexts(listElements(parent))) {
     for (const match of text.matchAll(/([A-Za-z_][\w.-]*)(?:\\:|\|)/g)) {
       if (match[1] !== undefined) prefixes.add(match[1]);
     }
