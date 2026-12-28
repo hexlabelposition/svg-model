@@ -1,17 +1,18 @@
-/* The accent color, over the blue of starlight-theme-next: dark, then light. */
+/* The accent color, the coral of the logo, over the blue of
+   starlight-theme-next: dark, then light. */
 :root {
-  --sl-color-accent-low: #3a1d08;
-  --sl-color-accent: #ea6a12;
-  --sl-color-accent-high: #ffb27a;
+  --sl-color-accent-low: #3d160d;
+  --sl-color-accent: #ff5c39;
+  --sl-color-accent-high: #ffb3a1;
 }
 
 :root[data-theme="light"] {
-  --sl-color-accent-low: #ffe8d6;
-  --sl-color-accent: #c2500a;
-  --sl-color-accent-high: #8a3606;
+  --sl-color-accent-low: #ffe6e0;
+  --sl-color-accent: #d03a17;
+  --sl-color-accent-high: #952508;
 }
 
-/* The drawing on the home page: a curve with its handles, as in an editor. */
+/* The drawing on the home page: a curve with its handles, as in the logo. */
 .hero-drawing {
   width: 100%;
   height: auto;
@@ -24,19 +25,29 @@
 
 .hero-drawing .handle {
   stroke: var(--sl-color-gray-3);
-  stroke-width: 1.5;
+  stroke-width: 2;
 }
 
 .hero-drawing .curve {
-  stroke: var(--sl-color-accent);
-  stroke-width: 6;
-  stroke-linecap: round;
+  stroke: url(#hero-gradient);
+  stroke-width: 7;
+}
+
+.hero-drawing .glow {
+  stroke-width: 12;
+  opacity: 0.45;
+  filter: blur(12px);
 }
 
 .hero-drawing .node {
   fill: var(--sl-color-bg);
-  stroke: var(--sl-color-accent);
-  stroke-width: 3;
+  stroke: var(--sl-color-white);
+  stroke-width: 3.5;
+}
+
+.hero-drawing .handle.node {
+  stroke: var(--sl-color-gray-3);
+  stroke-width: 2.5;
 }
 
 /* The cards on the home page, below the code. */

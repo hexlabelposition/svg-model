@@ -1,5 +1,91 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="#ea6a12" stroke-width="3">
-  <path d="M6 24C6 8 26 24 26 8" stroke-linecap="round" />
-  <circle cx="6" cy="24" r="3" fill="#fff" />
-  <circle cx="26" cy="8" r="3" fill="#fff" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient
+      id="g"
+      x1="8"
+      y1="56"
+      x2="56"
+      y2="8"
+      gradientUnits="userSpaceOnUse"
+    >
+      <stop offset="0" stop-color="#ffb020" />
+      <stop offset="0.5" stop-color="#ff5c39" />
+      <stop offset="1" stop-color="#d83bd2" />
+    </linearGradient>
+    <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <path fill="#fff" d="M0 0h64v64H0z" />
+      <path d="M3 47h14v14H3zM47 3h14v14H47z" fill="#000" />
+    </mask>
+    <clipPath id="c"><rect width="64" height="64" rx="15" /></clipPath>
+    <filter id="s" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" />
+    </filter>
+    <linearGradient
+      id="b"
+      x1="0"
+      y1="0"
+      x2="0"
+      y2="64"
+      gradientUnits="userSpaceOnUse"
+    >
+      <stop offset="0" stop-color="#2a2a32" />
+      <stop offset="1" stop-color="#0e0e12" />
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#c)">
+    <rect width="64" height="64" fill="url(#b)" />
+    <path
+      d="M16 0V64M32 0V64M48 0V64M0 16H64M0 32H64M0 48H64"
+      stroke="#fff"
+      stroke-opacity=".07"
+    />
+    <g transform="translate(32 32) scale(0.66) translate(-32 -32)">
+      <path
+        d="M10 54C10 22 54 42 54 10"
+        stroke="url(#g)"
+        stroke-width="10"
+        opacity=".55"
+        filter="url(#s)"
+      />
+    </g>
+    <g transform="translate(32 32) scale(0.66) translate(-32 -32)">
+      <path d="M10 47V26.5M54 17V37.5" stroke="#a1a1aa" stroke-width="2.5" />
+      <path
+        d="M10 54C10 22 54 42 54 10"
+        stroke="url(#g)"
+        stroke-width="7"
+        mask="url(#m)"
+      />
+      <circle
+        cx="10"
+        cy="22"
+        r="3.75"
+        stroke="#d4d4d8"
+        stroke-width="2.5"
+        fill="none"
+      />
+      <circle
+        cx="54"
+        cy="42"
+        r="3.75"
+        stroke="#d4d4d8"
+        stroke-width="2.5"
+        fill="none"
+      />
+      <g stroke="#fff" stroke-width="3" fill="none">
+        <rect x="4.5" y="48.5" width="11" height="11" rx="3" />
+        <rect x="48.5" y="4.5" width="11" height="11" rx="3" />
+      </g>
+    </g>
+  </g>
+  <rect
+    x=".75"
+    y=".75"
+    width="62.5"
+    height="62.5"
+    rx="14.25"
+    stroke="#fff"
+    stroke-opacity=".14"
+    stroke-width="1.5"
+  />
 </svg>

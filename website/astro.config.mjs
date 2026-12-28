@@ -9,6 +9,21 @@ export default defineConfig({
       title: "svg-model",
       description:
         "Zero-dependency, tree-shakeable ESM toolkit for working with SVG as plain objects.",
+      // The favicon is the logo too. The title stays for screen readers.
+      logo: { src: "./public/favicon.svg", replacesTitle: true },
+      head: [
+        {
+          tag: "link",
+          attrs: {
+            rel: "apple-touch-icon",
+            href: "/apple-touch-icon.png",
+          },
+        },
+        {
+          tag: "link",
+          attrs: { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
+        },
+      ],
       plugins: [starlightThemeNext()],
       customCss: ["./src/styles/custom.css"],
       components: { SiteTitle: "./src/components/SiteTitle.astro" },
