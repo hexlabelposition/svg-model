@@ -2,6 +2,10 @@
 title: svg-model
 description: Zero-dependency, tree-shakeable ESM toolkit for working with SVG as plain objects.
 template: splash
+# Without it, the title is "svg-model | svg-model".
+head:
+  - tag: title
+    content: "svg-model: SVG as plain objects"
 hero:
   tagline: Parse, edit, measure and optimize SVG as plain objects, in any JavaScript runtime.
   image:
