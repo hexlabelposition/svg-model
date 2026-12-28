@@ -55,3 +55,9 @@
     border-radius: 0.5rem;
   }
 }
+
+/* Geist Mono draws `<!--` and `===` as single signs, which hides what to type. */
+code,
+pre {
+  font-variant-ligatures: none;
+}

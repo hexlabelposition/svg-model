@@ -1,0 +1,73 @@
+---
+title: Transforms
+description: Read transform lists, combine them into matrices and apply them to paths and points.
+sidebar:
+  order: 6
+---
+
+## Read and write
+
+`parseTransform` reads a `transform` attribute in the syntax browsers apply there, and `stringifyTransform` writes the list back:
+
+```ts
+import { parseTransform, stringifyTransform } from "svg-model";
+
+const list = parseTransform("translate(10,20) rotate(90)")!;
+list;
+// [{ type: "translate", x: 10, y: 20 }, { type: "rotate", angle: 90 }]
+
+stringifyTransform(list); // "translate(10 20) rotate(90)"
+
+parseTransform("rotate(45deg)"); // undefined: units work only in CSS
+```
+
+`minifyTransform` writes a list as short as possible, with the same matrix:
+
+```ts
+import { minifyTransform } from "svg-model";
+
+minifyTransform(parseTransform("matrix(1, 0, 0, 1, 10, 20)")!);
+// "translate(10 20)"
+```
+
+## Matrices
+
+`getTransformMatrix` combines a list into one matrix, with the fields of a `DOMMatrix`:
+
+```ts
+import { getTransformMatrix } from "svg-model";
+
+const matrix = getTransformMatrix(list);
+matrix; // { a: 0, b: 1, c: -1, d: 0, e: 10, f: 20 }
+
+stringifyTransform([{ type: "matrix", ...matrix }]); // "matrix(0 1 -1 0 10 20)"
+```
+
+`multiplyMatrix(m, n)` applies `n` first and then `m`, `invertMatrix` undoes a matrix, and `transformPoint` maps a point:
+
+```ts
+import { invertMatrix, multiplyMatrix, transformPoint } from "svg-model";
+
+const translate = { a: 1, b: 0, c: 0, d: 1, e: 10, f: 0 };
+const scale = { a: 2, b: 0, c: 0, d: 2, e: 0, f: 0 };
+
+const both = multiplyMatrix(translate, scale); // scales, then moves
+transformPoint(both, { x: 1, y: 1 }); // { x: 12, y: 2 }
+transformPoint(invertMatrix(both)!, { x: 12, y: 2 }); // { x: 1, y: 1 }
+```
+
+`invertMatrix` returns `undefined` for a matrix without an inverse, such as that of `scale(0)`.
+
+## Transform a path
+
+`transformPath` draws path data through a matrix, arcs included:
+
+```ts
+import { parsePath, stringifyPath, transformPath } from "svg-model";
+
+const path = parsePath("M0 0 h10 a5 5 0 0 1 0 10")!;
+stringifyPath(transformPath(path, matrix));
+// "M10 20 L10 30 A5 5 0 0 1 0 30"
+```
+
+To do so for every path of a document, use `applyTransforms`, described in [Optimization](../optimization/). For the matrix of an element through all its ancestors, see [Layout](../layout/).

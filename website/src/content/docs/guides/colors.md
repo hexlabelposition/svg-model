@@ -1,6 +1,8 @@
 ---
 title: Colors
 description: Find, compare and replace the colors of an SVG document.
+sidebar:
+  order: 4
 ---
 
 Colors in SVG are written in many places: in attributes, `style` attributes, `<style>` sheets and animations. svg-model finds and replaces them in all of these.
@@ -59,3 +61,12 @@ This makes an icon take the text color of the page around it.
 ## Supported notations
 
 Colors are read as hex, `rgb()`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`, names and `currentColor`. `normalizeColor` converts them to sRGB, and clamps a color outside of it as browsers do on an sRGB screen.
+
+`parseColor` and `stringifyColor` read and write a single color, and `minifyColor` gives its shortest form:
+
+```ts
+import { minifyColor, parseColor } from "svg-model";
+
+parseColor("#f00"); // { type: "hex", red: 255, green: 0, blue: 0, alpha: 1 }
+minifyColor(parseColor("rgb(255, 0, 0)")!); // "red"
+```

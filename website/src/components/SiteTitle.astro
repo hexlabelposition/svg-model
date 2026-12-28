@@ -1,0 +1,39 @@
+---
+// The title in the header, with the version of the library these docs describe.
+import Default from "@astrojs/starlight/components/SiteTitle.astro";
+import { version } from "../../../package.json";
+
+const release = `https://github.com/hexlabelposition/svg-model/releases/tag/v${version}`;
+---
+
+<div class="title">
+  <Default />
+  <a class="version" href={release} aria-label={`Version ${version}, release notes`}>
+    v{version}
+  </a>
+</div>
+
+<style>
+  .title {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+  }
+
+  .version {
+    padding: 0.125rem 0.5rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 1rem;
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-xs);
+    line-height: 1.25rem;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .version:hover {
+    border-color: var(--sl-color-accent);
+    color: var(--sl-color-white);
+  }
+</style>

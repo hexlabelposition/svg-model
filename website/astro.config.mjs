@@ -11,6 +11,7 @@ export default defineConfig({
         "Zero-dependency, tree-shakeable ESM toolkit for working with SVG as plain objects.",
       plugins: [starlightThemeNext()],
       customCss: ["./src/styles/custom.css"],
+      components: { SiteTitle: "./src/components/SiteTitle.astro" },
       social: [
         {
           icon: "github",

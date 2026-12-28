@@ -13,7 +13,12 @@ svg-model is at 0.x: until 1.0, any minor release may change the API.
 npm install svg-model
 ```
 
-The package is ESM only and has no dependencies. On Node.js it needs version 22 or later.
+The package is ESM only and has no dependencies. It runs in:
+
+- Node.js 22 or later
+- Bun 1.2.23 or later
+- Deno 2
+- Chromium, Firefox and WebKit
 
 ## Parse, edit, write
 
@@ -35,6 +40,14 @@ if (circle?.type === "element") {
 
 stringify(doc);
 // <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="currentColor"/></svg>
+```
+
+You can also reach the whole API through one name. Bundlers still drop what is not used:
+
+```ts
+import * as s from "svg-model";
+
+s.stringify(s.parse("<svg />")); // "<svg/>"
 ```
 
 ## Keep the original
@@ -75,4 +88,12 @@ stringify(parseLenient("<svg width=24><g></svg>"));
 
 ## Next
 
+- [The document tree](../guides/tree/): walk, search and change what `parse` returns.
+- [Parsing and writing](../guides/parsing/): errors, broken markup, SVG in HTML.
+- [Attributes](../guides/attributes/): classes, styles, numbers and lengths.
 - [Colors](../guides/colors/): find, compare and replace the colors of a document.
+- [Paths and shapes](../guides/paths/): read, measure and convert path data.
+- [Transforms](../guides/transforms/): lists, matrices and points.
+- [Layout](../guides/layout/): bounds of elements, and fitting the `viewBox`.
+- [Ids and sprites](../guides/ids-and-sprites/): several SVGs on one page.
+- [Optimization](../guides/optimization/): smaller files with the same picture.
