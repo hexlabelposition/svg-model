@@ -1,6 +1,7 @@
 // @ts-check
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
+import starlightThemeNext from "starlight-theme-next";
 
 export default defineConfig({
   integrations: [
@@ -8,6 +9,8 @@ export default defineConfig({
       title: "svg-model",
       description:
         "Zero-dependency, tree-shakeable ESM toolkit for working with SVG as plain objects.",
+      plugins: [starlightThemeNext()],
+      customCss: ["./src/styles/custom.css"],
       social: [
         {
           icon: "github",

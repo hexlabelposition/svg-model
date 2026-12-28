@@ -1,0 +1,45 @@
+/* The accent color, over the blue of starlight-theme-next: dark, then light. */
+:root {
+  --sl-color-accent-low: #3a1d08;
+  --sl-color-accent: #ea6a12;
+  --sl-color-accent-high: #ffb27a;
+}
+
+:root[data-theme="light"] {
+  --sl-color-accent-low: #ffe8d6;
+  --sl-color-accent: #c2500a;
+  --sl-color-accent-high: #8a3606;
+}
+
+/* The drawing on the home page: a curve with its handles, as in an editor. */
+.hero-drawing {
+  width: 100%;
+  height: auto;
+  fill: none;
+}
+
+.hero-drawing .grid {
+  stroke: var(--sl-color-gray-5);
+}
+
+.hero-drawing .handle {
+  stroke: var(--sl-color-gray-3);
+  stroke-width: 1.5;
+}
+
+.hero-drawing .curve {
+  stroke: var(--sl-color-accent);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.hero-drawing .node {
+  fill: var(--sl-color-bg);
+  stroke: var(--sl-color-accent);
+  stroke-width: 3;
+}
+
+/* The cards on the home page, below the code. */
+.expressive-code + .card-grid {
+  margin-top: 2rem;
+}

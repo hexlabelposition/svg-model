@@ -1,0 +1,59 @@
+---
+title: svg-model
+description: Zero-dependency, tree-shakeable ESM toolkit for working with SVG as plain objects.
+template: splash
+hero:
+  tagline: Parse, edit, measure and optimize SVG as plain objects, in any JavaScript runtime.
+  image:
+    html: |
+      <svg class="hero-drawing" viewBox="0 0 400 320" aria-hidden="true">
+        <path class="grid" d="M0 40H400M0 100H400M0 160H400M0 220H400M0 280H400M50 0V320M110 0V320M170 0V320M230 0V320M290 0V320M350 0V320" />
+        <path class="handle" d="M50 280V100M350 40V220" />
+        <path class="curve" d="M50 280C50 100 350 220 350 40" />
+        <circle class="handle node" cx="50" cy="100" r="5" />
+        <circle class="handle node" cx="350" cy="220" r="5" />
+        <rect class="node" x="42" y="272" width="16" height="16" />
+        <rect class="node" x="342" y="32" width="16" height="16" />
+      </svg>
+  actions:
+    - text: Get started
+      link: ./getting-started/
+      icon: right-arrow
+    - text: GitHub
+      link: https://github.com/hexlabelposition/svg-model
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+```ts
+import { optimizeDocument, parse, replaceColor, stringify } from "svg-model";
+
+const icon = parse(
+  '<svg viewBox="0 0 24 24"><path fill="red" d="M 4 4 L 20 4 L 20 20 Z"/></svg>',
+);
+
+replaceColor(icon, "red", "currentColor");
+optimizeDocument(icon);
+
+stringify(icon);
+// <svg viewBox="0 0 24 24"><path fill="currentColor" d="m4 4h16v16z"/></svg>
+```
+
+<CardGrid>
+  <Card title="One model" icon="puzzle">
+    Parse once, run any number of operations on the same tree, serialize once.
+  </Card>
+  <Card title="Plain objects" icon="seti:json">
+    No DOM nodes or parent references: edit the tree with property access, store
+    it as JSON or send it to a worker.
+  </Card>
+  <Card title="Lossless round trips" icon="approve-check-circle">
+    Element order, text, comments, namespaces and unknown elements all survive
+    `parse` → `stringify`.
+  </Card>
+  <Card title="Small bundles" icon="rocket">
+    No dependencies, and a bundle contains only the functions you import.
+  </Card>
+</CardGrid>
