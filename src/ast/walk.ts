@@ -1,4 +1,5 @@
-import type { SvgChild, SvgParent } from "./types";
+import { isElement } from "./guards";
+import type { SvgChild, SvgElement, SvgParent } from "./types";
 
 /**
  * Visits every descendant of a document or element in document order.
@@ -68,10 +69,7 @@ function walkChildren(
  *
  * @example
  * ```ts
- * const title = find(
- *   document,
- *   (node) => isElement(node) && node.name === "title",
- * );
+ * find(document, isComment)?.value; // the text of the first comment
  * ```
  */
 export function find<T extends SvgChild>(
@@ -155,3 +153,50 @@ export function findAll(
   });
   return found;
 }
+
+/**
+ * Returns the first element with the name among the descendants, in document
+ * order, or `undefined` if there is none.
+ *
+ * The name is compared as it is written, with its prefix: `"rect"` does not
+ * find `<svg:rect>`. As in {@link find}, the starting element itself is not
+ * looked at. For any other test, use {@link find}.
+ *
+ * @example
+ * ```ts
+ * // <svg><g><circle r="8"/></g></svg>
+ * findElement(document, "circle")?.attributes.r; // "8"
+ * findElement(document, "rect"); // undefined
+ * ```
+ */
+export function findElement(
+  parent: SvgParent,
+  name: string,
+): SvgElement | undefined {
+  return find(parent, hasName(name));
+}
+
+/**
+ * Returns every element with the name among the descendants, in document
+ * order.
+ *
+ * The name is compared as it is written, with its prefix, and the starting
+ * element itself is not looked at, as in {@link findElement}. The result is an
+ * array of its own, so the tree may change while it is read.
+ *
+ * @example
+ * ```ts
+ * for (const circle of findAllElements(document, "circle")) {
+ *   circle.attributes.fill = "red";
+ * }
+ * ```
+ */
+export function findAllElements(parent: SvgParent, name: string): SvgElement[] {
+  return findAll(parent, hasName(name));
+}
+
+/** A test for the elements with a name. */
+const hasName =
+  (name: string) =>
+  (node: SvgChild): node is SvgElement =>
+    isElement(node) && node.name === name;

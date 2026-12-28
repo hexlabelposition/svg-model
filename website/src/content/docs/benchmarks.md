@@ -39,6 +39,8 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `walk`                       | 0.2          | 0.2         |
 | `find`                       | 0.3          | 0.2         |
 | `findAll`                    | 0.3          | 0.2         |
+| `findElement`                | 0.4          | 0.2         |
+| `findAllElements`            | 0.4          | 0.2         |
 | `isElement`                  | 0.1          | 0.1         |
 | `isText`                     | 0.1          | 0.1         |
 | `isCData`                    | 0.1          | 0.1         |

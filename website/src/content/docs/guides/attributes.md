@@ -15,11 +15,7 @@ import * as som from "svg-model";
 const doc = som.parse(
   '<svg><rect class="icon" style="fill: red; stroke: blue" width="50%" height="10" opacity="0.5"/></svg>',
 );
-const rect = som.find(
-  doc,
-  (node) => som.isElement(node) && node.name === "rect",
-);
-if (rect?.type !== "element") throw new Error("No <rect>");
+const rect = som.findElement(doc, "rect")!;
 ```
 
 ## Classes

@@ -24,6 +24,6 @@ export {
   isText,
 } from "./guards";
 export { getRoot } from "./root";
-export { find, findAll, walk } from "./walk";
+export { find, findAll, findAllElements, findElement, walk } from "./walk";
 // For other modules; not part of the package API.
 export { listElements, localName, styleTexts } from "./elements";

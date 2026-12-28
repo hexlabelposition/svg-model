@@ -50,13 +50,26 @@ svg.children.filter(som.isElement).map((element) => element.name);
 
 ## Find nodes
 
-`find` returns the first descendant that passes a test, and `findAll` all of them, in document order:
+`findElement` returns the first element with a name, and `findAllElements` all of them, in document order:
+
+```ts
+import * as som from "svg-model";
+// or: import { findAllElements, findElement } from "svg-model";
+
+som.findElement(doc, "circle")?.attributes.r; // "8"
+som.findElement(doc, "rect"); // undefined
+som.findAllElements(doc, "circle").length; // 1
+```
+
+They look inside of what they are given, not at it, and compare names as they are written, so `"rect"` does not find `<svg:rect>`.
+
+For any other test there are `find` and `findAll`, which take a function and find nodes of every type:
 
 ```ts
 import * as som from "svg-model";
 // or: import { find, findAll } from "svg-model";
 
-som.find(doc, (node) => som.isElement(node) && node.name === "circle")?.type; // "element"
+som.find(doc, som.isText)?.value; // "Dot"
 
 for (const element of som.findAll(doc, som.isElement)) {
   if (element.attributes.fill === "red") element.attributes.fill = "blue";

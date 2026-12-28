@@ -37,10 +37,7 @@ try {
 same(typeof code, "string");
 
 const root = svg.getRoot(document);
-const rect = svg.find(
-  root,
-  (node) => svg.isElement(node) && node.name === "rect",
-);
+const rect = svg.findElement(root, "rect");
 same(svg.getViewBox(root), { x: 0, y: 0, width: 10, height: 10 });
 same(svg.hasClass(rect, "b"), true);
 same(svg.isSvgElementName("rect"), true);

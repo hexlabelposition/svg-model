@@ -4,6 +4,8 @@ export {
   clone,
   find,
   findAll,
+  findAllElements,
+  findElement,
   getRoot,
   isCData,
   isComment,

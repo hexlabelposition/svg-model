@@ -8,7 +8,7 @@ import type {
   SvgParent,
   SvgText,
 } from "./types";
-import { find, findAll, walk } from "./walk";
+import { find, findAll, findAllElements, findElement, walk } from "./walk";
 
 function element(name: string, children: SvgNode[] = []): SvgElement {
   return { type: "element", name, attributes: {}, children };
@@ -154,5 +154,58 @@ describe("findAll", () => {
     expectTypeOf(findAll(createDocument(), isElement)).toEqualTypeOf<
       SvgElement[]
     >();
+  });
+});
+
+describe("findElement", () => {
+  test("returns the first element with the name", () => {
+    const first = element("path");
+    const root = element("svg", [element("g", [first]), element("path")]);
+    const found = findElement(root, "path");
+    expect(found).toBe(first);
+    expectTypeOf(found).toEqualTypeOf<SvgElement | undefined>();
+  });
+
+  test("finds the root of a document, but not the element it is given", () => {
+    const document = createDocument();
+    const svg = findElement(document, "svg");
+    expect(svg).toBe(document.children[1]);
+    expect(findElement(element("g"), "g")).toBeUndefined();
+  });
+
+  test.each(["rect", "", "PATH", "comment"])(
+    "returns undefined for %j",
+    (name) => {
+      expect(findElement(createDocument(), name)).toBeUndefined();
+    },
+  );
+
+  test("compares the name with its prefix", () => {
+    const rect = element("svg:rect");
+    const root = element("svg:svg", [rect]);
+    expect(findElement(root, "rect")).toBeUndefined();
+    expect(findElement(root, "svg:rect")).toBe(rect);
+  });
+});
+
+describe("findAllElements", () => {
+  test("returns every element with the name in document order", () => {
+    const inner = element("g");
+    const outer = element("g", [element("path"), inner]);
+    const last = element("g");
+    const root = element("g", [outer, last]);
+    const found = findAllElements(root, "g");
+    expect(found).toEqual([outer, inner, last]);
+    expect(found[1]).toBe(inner);
+    expectTypeOf(found).toEqualTypeOf<SvgElement[]>();
+    expect(findAllElements(root, "rect")).toEqual([]);
+  });
+
+  test("lets the tree change while the result is read", () => {
+    const root = element("svg", [element("a"), element("a"), element("b")]);
+    for (const found of findAllElements(root, "a")) {
+      root.children.splice(root.children.indexOf(found), 1);
+    }
+    expect(root.children).toEqual([element("b")]);
   });
 });
