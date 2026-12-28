@@ -43,3 +43,15 @@
 .expressive-code + .card-grid {
   margin-top: 2rem;
 }
+
+/* On wide screens the theme draws this button with padding only at the start, so
+   its list, and the focus ring around it, stuck out at the end. */
+@media (min-width: 50rem) {
+  :is(starlight-theme-select, starlight-lang-select) {
+    padding-inline-end: 0.5rem;
+  }
+
+  :is(starlight-theme-select, starlight-lang-select) select {
+    border-radius: 0.5rem;
+  }
+}
