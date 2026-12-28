@@ -1,6 +1,6 @@
 # Optimization
 
-The optimization passes make path data and documents smaller without changing how they render (v0.7). The rules every module follows are in [ARCHITECTURE](ARCHITECTURE.md). This document records which passes exist, what counts as safe and how precision is chosen (A29); path data and the document passes follow it.
+The optimization passes make path data and documents smaller without changing how they render (v0.7). The rules every module follows are in [ARCHITECTURE](ARCHITECTURE.md). This document records what counts as safe, how precision is chosen (A29), and the reasons and tests of each pass. What the passes do for their users, and what they leave alone, is in the guide [Optimization](../website/src/content/docs/guides/optimization.md).
 
 ## Separate functions
 
@@ -19,35 +19,13 @@ removeComments(document);
 
 ## The preset
 
-`optimizeDocument(document)` runs the passes that draw the same picture (A44):
-
-```ts
-const document = parse(text);
-optimizeDocument(document);
-stringify(document);
-```
-
-It is the same as these calls, in this order:
-
-```ts
-removeComments(document);
-removeInvisibleElements(document);
-removeRedundantAttributes(document);
-minifyColors(document);
-applyTransforms(document);
-roundPaths(document);
-simplifyPaths(document);
-minifyPaths(document);
-minifyTransforms(document);
-removeUnusedNamespaces(document);
-removeFormattingWhitespace(document);
-```
+`optimizeDocument(document)` runs the passes that draw the same picture (A44), in the order listed in [Passes in the preset](../website/src/content/docs/guides/optimization.md#passes-in-the-preset).
 
 - **The order.** `applyTransforms` comes before `roundPaths`, which rounds by the transforms that are left, and `simplifyPaths` after it, since rounding later would undo what it saves. The order of the first four made no difference on the corpus.
 - **No options.** For another set of passes, call them one by one: options would not make a bundle smaller, since it would hold every pass.
 - **Context passes come first.** To remove metadata, editor data and unused ids too, call `removeMetadata`, `removeEditorData` and `removeUnusedIds` before it, so that it removes the groups and namespaces they leave empty or unused.
 - **Precision.** Outlines move by at most about 2 × 10⁻⁴ of the larger side of the drawing. A second run may change a path a little more, so run it on the original; on the icon sets, nothing changes after the third run, and the sides of the drawings had moved by at most 1.6 × 10⁻⁴.
-- **The output may change.** A minor version may add a pass that is safe in the sense below, or make one better, so the exact output is not part of the API.
+- **The output may change.** The exact output is not part of the API, so a minor version may add a safe pass or make one better.
 - **Tests.** Browsers draw the fixtures and icons the same after the context passes and `optimizeDocument`. In the corpus, no file gets longer, and every reference still finds its element.
 
 ## What is safe
@@ -69,37 +47,9 @@ Rounding stays explicit (A23): the caller gives the number of decimal places, as
 - **Precision from the drawing.** `getPathPrecision(viewBox, matrix)` returns the fewest decimal places that keep every point of a path within 10⁻⁴ of the larger side of the `viewBox`, as seen through `matrix`, the map from the coordinates of the element to those of the root: one and a half units of the last place, the most `roundPath` moves a point, times the largest stretch of the matrix, its larger singular value, must not exceed that. This gives 3 places for a 24×24 icon at scale 1, where 2 would move a reflected control point by up to 0.015, and 4 inside `scale(10)`; a drawing shown 2000 px wide moves by at most 0.2 px. A matrix that stretches nothing, such as `scale(0)`, draws nothing and gives `undefined`. The caller still passes the result to `roundPath`, so rounding is never implicit.
 - **Arcs may need more.** The ends of an arc stay within that distance, but its middle may not: the center of a half circle moves by about the square root of the error of its radius, and a circle drawn as one arc turns with the short chord between its ends. With 3 places, 38 of the 3466 Simple Icons had an arc off by more than 1.5 times the tolerance, the worst by 35 times. `roundPaths` compares three points of every arc and gives the path more places, up to 6 more, or leaves its numbers as they are, until they stay within the tolerance.
 
-## Passes in v0.7
-
-**Path data**: `roundPath` and `minifyPath`, described below.
-
-**Documents**, safe:
-
-- `removeComments`, `minifyColors`, `minifyPaths` and `minifyTransforms`, described under Documents below.
-- `applyTransforms`, applying the `transform` of a `<path>` to its path data, described under Documents below.
-
-- `roundPaths`, described under Documents below too.
-
-- `removeUnusedNamespaces`, described under Context passes below, since it is the step after them.
-
-- `removeFormattingWhitespace`, described under Whitespace below.
-
-- `removeInvisibleElements`, described under Invisible elements below.
-
-- `removeRedundantAttributes`, described under Redundant attributes below.
-
-- `simplifyPaths`, described under Simplifying below.
-
-**Documents**, context passes: `removeMetadata`, `removeEditorData` and `removeUnusedIds`, described under Context passes below.
-
 ## Path data
 
-`roundPath(path, decimals)` and `minifyPath(path)` are the path passes. They work on segments, as `normalizePath` does ([Paths](MODULES.md#paths)), and are meant to run one after the other:
-
-```ts
-minifyPath(roundPath(parsePath("M10.004 20 L10.004 30.5 L20 30.5")!, 2));
-// "m10 20v10.5h10"
-```
+`roundPath(path, decimals)` and `minifyPath(path)` are the path passes ([Paths](../website/src/content/docs/guides/optimization.md#paths)). They work on segments, as `normalizePath` does ([Paths](MODULES.md#paths)), and are meant to run one after the other.
 
 - **`roundPath`** returns a new path with the same commands, rounded as described under Precision: every point a segment writes is within half a unit of the last place of where it was. The control point that `S` or `T` reflects is computed from two rounded points and is within one and a half units, and an arc kept from collapsing ends one unit away. A rounded path rounds to itself. Places are an integer from 0 to 100, as `toFixed` takes, or a `RangeError` is thrown.
 - **`minifyPath`** writes the shortest path data of the same path. Each segment may be written absolute or relative, `L` as `H` or `V` along an axis, and `C` or `Q` as `S` or `T` where its first control point is exactly the one they imply. A letter is left out where the previous one implies it, `L` after `M` and `l` after `m` included. Numbers lose a leading zero (`.5`) and take an exponent where that is shorter (`1e-5`), unless the plain form saves a space: `1.5.0002` rather than `1.5 2e-4`. There is no space before `-`, before a second `.` after a number with a point, or after an arc flag, as both grammars allow ([Paths](MODULES.md#paths)): `a5 5 0 0110 0`. Of two forms that are as long, the relative one is chosen, the first `m` included: the bytes are the same, and relative numbers repeat more, so gzip makes them shorter, by 0.3 to 1.2 percentage points over the absolute ones on the corpora.
@@ -111,15 +61,7 @@ minifyPath(roundPath(parsePath("M10.004 20 L10.004 30.5 L20 30.5")!, 2));
 
 ## Simplifying
 
-`simplifyPath(path, tolerance)` writes the curves and arcs of a path in a shorter way that stays within a distance of them, in the units of the path, and `simplifyPaths(document)` does so for the paths of a document (A42):
-
-```ts
-const path = parsePath("M0 0 C2.761 0 5 2.239 5 5")!;
-minifyPath(simplifyPath(path, 0.01)); // "m0 0a5 5 0 015 5"
-
-roundPaths(document);
-simplifyPaths(document);
-```
+`simplifyPath(path, tolerance)` writes the curves and arcs of a path in a shorter way that stays within a distance of them, in the units of the path, and `simplifyPaths(document)` does so for the paths of a document (A42).
 
 - **What changes.** A cubic curve becomes a line, a quadratic curve or an arc of a circle, or gets the control point that `S` implies; a flat quadratic curve becomes a line; and the radius of an arc of a circle and the control point of a new quadratic curve get as few decimal places as fit. The shortest of these forms, as `minifyPath` writes it, is taken. Arcs of ellipses stay.
 - **Within the tolerance, in both directions.** No point of the new outline is farther from the old one, and none of the old one from the new one. A curve that turns back or goes beyond its ends does not become a line, nor an arc that it does not run along.
@@ -131,14 +73,7 @@ simplifyPaths(document);
 
 ## Documents
 
-The first document passes rewrite values in place and never add, remove or move an element. Each takes a document or an element, the element itself included, mutates it and returns `void` (A17):
-
-```ts
-removeComments(document);
-minifyColors(document);
-minifyPaths(document);
-minifyTransforms(document);
-```
+The first document passes, `removeComments`, `minifyColors`, `minifyPaths` and `minifyTransforms`, rewrite values in place and never add, remove or move an element. Each takes a document or an element, the element itself included, mutates it and returns `void` (A17).
 
 - **`removeComments`** removes every comment except those that start with `!`, such as `<!--! license -->`, which JavaScript and CSS minifiers keep too. Texts that a removed comment stood between are joined into one, as `parse` would read the output, so the result round-trips. Text in `<style>` and `<script>` reads the same, since an XML comment is not part of it.
 - **`minifyColors`** writes each color where `extractColors` finds it ([Colors](MODULES.md#colors)), `<style>` declarations and animations included, since only the value changes, as `minifyColor(color)` gives it, when that is shorter than the color as written. `minifyColor` returns the shorter of the hex form of the normalized color and a named color with that value, such as `red` for `#ff0000` and `#000` for `black`, or `undefined` for `currentColor`, for `lab()`, `lch()`, `oklab()` and `oklch()`, of which browsers keep more than a hex color can, and for a color with an alpha other than 1: `#rgba`, `#rrggbbaa`, `transparent` and `rebeccapurple` are CSS Color 3 and 4, which SVG 1.1 renderers do not read, so they are never written either. Channels are rounded as CSS renders them ([Colors](MODULES.md#colors)), so `rgb(127.5, 0, 0)` becomes `maroon`; an `hsl()` color whose channel falls half-way may be one step off in one engine, which normalization allows for.
@@ -162,32 +97,20 @@ minifyTransforms(document);
 
 ## Invisible elements
 
-`removeInvisibleElements(document)` removes the elements that draw nothing, such as the empty square behind every Tabler icon (A41):
-
-```ts
-// <svg><path stroke="none" fill="none" d="M0 0h24v24H0z"/><path d="M2 2h9v9"/></svg>
-removeInvisibleElements(document);
-// <svg><path d="M2 2h9v9"/></svg>
-```
+`removeInvisibleElements(document)` removes the elements that draw nothing, such as the empty square behind every Tabler icon (A41).
 
 - **What goes.** Shapes without a fill and a stroke, by their own attributes and `style` or inherited ones, and shapes without a size; elements with `display="none"`; shapes, images and texts hidden by `visibility`, when no part of them is visible; and containers with nothing in them, `<g>`, `<a>`, `<svg>`, `<switch>`, `<defs>`, `<symbol>`, `<marker>`, `<mask>`, `<pattern>` and `<clipPath>`, also when the pass emptied them. The paint is that of [painted bounds](MODULES.md#painted-bounds).
 - **What may show stays.** Transparent elements and colors, which animations often show; animated elements, and what inherits from them; and shapes in a `<symbol>`, in `<defs>` or in an element with a reference to it, since a `<use>` may paint them.
 - **What something needs stays.** An element that an `href`, `url(#…)`, ARIA relation, animation or selector refers to, and one around such an element, a `<style>`, a `<!--! … -->` comment or an animation of another element.
 - **What acts without paint stays.** Shapes with markers, a filter or `pointer-events`; shapes in a group with a `clip-path`, `mask`, `filter` or `transform-box`, whose size may count; the shapes of a `<clipPath>`; an empty group with a filter, which may draw by itself; the children of a `<switch>`, which would draw the next one; and shapes and groups with a `<title>`, a `<desc>`, a `role` or an ARIA attribute.
 - **Styles and scripts.** With a `<style>`, only what it cannot show is removed: one that sets `fill` keeps shapes without a fill, one that sets `display` keeps hidden elements. With a selector that depends on the elements around, such as `:nth-child` or `a + b`, with a `<script>`, an event handler or a linked style sheet, nothing is removed.
-- **Outside the file.** A page that shows a hidden element by its class or id no longer finds it, and an editor loses hidden layers. The picture of the file itself stays the same, so the pass is safe in the sense above.
+- **Outside the file.** A page that shows a hidden element no longer finds it, but the picture of the file itself stays the same, so the pass is safe in the sense above.
 - **The document.** For an element passed in, what its ancestors set is not known, so only elements with `display="none"` and empty containers are removed.
 - **Tests.** In browsers, 300 random documents per run, with nested groups, `<use>`, markers, clip paths, masks and filters, draw exactly the same pixels. In the corpus, every reference still finds its element, and the painted bounds stay the same.
 
 ## Redundant attributes
 
-`removeRedundantAttributes(document)` removes the attributes and `style` declarations that change nothing, which Inkscape writes by the dozen (A43):
-
-```ts
-// <svg version="1.1"><path style="fill:red;fill-opacity:1;stroke:none;stroke-width:2" d="M0 0h9v9"/></svg>
-removeRedundantAttributes(document);
-// <svg><path style="fill:red" d="M0 0h9v9"/></svg>
-```
+`removeRedundantAttributes(document)` removes the attributes and `style` declarations that change nothing, which Inkscape writes by the dozen (A43).
 
 - **Initial and inherited values.** A property goes when its computed value stays the same without it: `opacity: 1`, `fill="#000"` where no ancestor sets `fill`, or `fill="none"` in a group with `fill="none"`. It goes from `style` and the presentation attribute alike.
 - **What nothing uses.** On a shape without a stroke, `stroke-width` and the other `stroke-*` properties, unless a marker takes its size from them; on one without a fill, `fill-opacity` and `fill-rule`; and `clip-rule` outside a `<clipPath>`. With `pointer-events`, they stay.
@@ -195,23 +118,15 @@ removeRedundantAttributes(document);
 - **Only known values.** A value counts only when it is known to be valid, since a browser ignores one that is not and uses another. So named colors other than `black` and `white`, lengths with other units than `px`, `var()` and `!important` stay.
 - **`<use>`.** What a `<use>` may draw inherits from it too, so elements with a reference to them, in `<defs>` or in a `<symbol>` keep inherited properties, unless one between them and the `<use>` sets the same.
 - **Styles, animations and scripts.** A property that a `<style>` mentions or an animation sets is kept everywhere, whatever its value. With an attribute selector, a `<script>`, an event handler or a linked style sheet, nothing is removed.
-- **In a page.** An inline SVG inherits from the elements around it: without its `fill="#000"`, an icon takes the `fill` of the page. The file itself draws the same, so the pass is safe in the sense above.
+- **In a page.** An inline SVG inherits from the elements around it, so an icon without its `fill="#000"` takes the `fill` of the page. The file itself draws the same, so the pass is safe in the sense above.
 - **The document.** For an element passed in, what it inherits is not known, so its inherited properties stay.
 - **Tests.** In browsers, 500 random documents per run keep the computed style of every element, and 300 draw exactly the same pixels, with `<use>`, markers, clip paths and values that are not valid. In the corpus, the painted bounds of every element stay the same.
 
 ## Context passes
 
-Three passes remove data that draws nothing but that someone else may read: a page that styles or scripts the file by id, a link to `file.svg#id`, or an editor that opens the file again. They take a document or an element and mutate it like the other document passes; pass the document, since a reference or namespace declaration outside an element passed in is not seen.
+Three passes, `removeMetadata`, `removeEditorData` and `removeUnusedIds`, remove data that draws nothing but that someone else may read: a page that styles or scripts the file by id, a link to `file.svg#id`, or an editor that opens the file again. A reference or namespace declaration outside an element passed in is not seen.
 
-```ts
-removeMetadata(document);
-removeEditorData(document);
-removeUnusedIds(document);
-removeUnusedNamespaces(document);
-```
-
-- **`removeMetadata`** removes every `<metadata>` element, where editors write the license, author and title as RDF. `<title>` and `<desc>` stay: screen readers use them.
-- **`removeEditorData`** removes the elements and attributes in the namespaces of Inkscape, Sodipodi, Adobe Illustrator and its extensions, Sketch and Serif (Affinity), and their declarations. A namespace is recognized by its URI, whatever its prefix, following the declarations in scope, so a prefix declared again for another URI below is kept. A prefix that a `<style>` may select by, as `[inkscape\:label]` or `inkscape|label`, is kept. Reopening the file in the editor then loses layers, guides and the like.
+- **`removeEditorData`** removes the elements and attributes in the namespaces of Inkscape, Sodipodi, Adobe Illustrator and its extensions, Sketch and Serif (Affinity), and their declarations. A namespace is recognized by its URI, whatever its prefix, following the declarations in scope, so a prefix declared again for another URI below is kept. A prefix that a `<style>` may select by, as `[inkscape\:label]` or `inkscape|label`, is kept.
 - **`removeUnusedIds`** removes the `id` attributes nothing in the document refers to. An id counts as used when an `href` or `xlink:href` links to it, or an animation sets such a link (`<set attributeName="href" to="#a">`), a `url(#…)` in any attribute or `<style>` names it, a `<style>` selects by it, an animation's `begin` or `end` waits for it, or an ARIA relation, or an HTML attribute such as `for` inside `<foreignObject>`, lists it. References are read decoded: `#a\-b` in CSS and in `begin`, and `#a%20b` in a URL. A color such as `#abc` in a `<style>` is not a reference. The pass keeps the ids of `<view>` and `<symbol>`, which are only there for links from outside, and ids with anything but ASCII letters, digits, `_` and `-`, which editors rarely generate. A document keeps every id when something may refer to any of them: a `<script>`, an event handler attribute, a `javascript:` link, a style sheet it imports with `@import` or links with `<?xml-stylesheet?>`, or an attribute selector that matches ids or references, such as `[id^="a"]`. The references are found by the `references` module ([Module structure](ARCHITECTURE.md#module-structure)).
 - **`removeUnusedNamespaces`** is not a context pass: it removes the `xmlns:prefix` declarations that no element or attribute name in their scope uses, such as the `xmlns:rdf` and `xmlns:dc` that `removeMetadata` leaves behind, and an unused `xmlns:svg`. A declaration nobody uses draws nothing and changes nothing anyone reads. The default namespace, `xmlns`, stays.
 - **Texts are joined** where a removed element stood between two, as for comments, so the output round-trips.

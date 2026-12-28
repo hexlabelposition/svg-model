@@ -23,6 +23,8 @@ stringify(doc);
 
 Outlines move by at most about 2 × 10⁻⁴ of the larger side of the drawing: 0.2 px in one shown 1000 px wide. Run it on the original rather than on its own output, since rounding again may add to that.
 
+A document without a `viewBox`, or a `width` and `height`, is not rounded, since its size is not known.
+
 The preset has no options. A minor version may add a pass that draws the same picture, so do not rely on the exact output.
 
 ## Passes in the preset
@@ -59,6 +61,26 @@ stringify(icon);
 // <svg viewBox="0 0 24 24"><path fill="red" d="m10 20v10h5.5z"/></svg>
 ```
 
+### What stays
+
+A pass leaves alone what it cannot be sure about. With a `<script>` in the document, many of them change nothing, since it may read or change any element.
+
+- **`removeInvisibleElements`** keeps transparent elements, which animations often show, and anything that something refers to. It also keeps shapes with a `<title>` or an ARIA attribute.
+- **`removeRedundantAttributes`** keeps every property that a `<style>` mentions or an animation sets.
+- **`minifyColors`** keeps transparent colors and `lab()`, `lch()`, `oklab()` and `oklch()`, which have no form that every SVG 1.1 renderer reads.
+- **`applyTransforms`** keeps the `transform` of a path with a stroke, markers, a gradient or a clip path, since these would change.
+- **`roundPaths`** and **`simplifyPaths`** keep paths whose scale is not known, such as those in `<defs>`, `<symbol>` or a nested `<svg>`. `simplifyPaths` also keeps paths with a stroke or markers.
+- **`removeFormattingWhitespace`** keeps the spaces in `<text>`, `<title>`, `<desc>`, `<style>` and `<foreignObject>`, and under `xml:space="preserve"`.
+
+Pass the whole document. For a single element, a pass does not know what it inherits or what refers to it, and does less.
+
+### In a page
+
+The picture stays the same for a file shown on its own, as in `<img>` or a CSS background. For an SVG written in the HTML of a page, check two things:
+
+- **Inherited colors.** `fill="#000"` is the default, so it is removed. The icon then takes the `fill` of the page around it.
+- **Hidden elements.** A script of the page no longer finds an element with `display="none"` by its class. If the page shows such elements, leave out `removeInvisibleElements`.
+
 ## Passes to call yourself
 
 These keep the picture too, but remove what a page, an editor or a reader of the file may need, so the preset does not run them. Call them before it:
@@ -79,6 +101,8 @@ stringify(drawing);
 // <svg><path d="M0 0h9v9"/></svg>
 ```
 
+`removeUnusedIds` keeps the ids of `<symbol>` and `<view>`, which are there for links from outside, and every id in a document with a `<script>`. `removeMetadata` keeps `<title>` and `<desc>`, which screen readers use. After `removeEditorData`, the editor that made the file no longer finds its layers and guides.
+
 ## Paths
 
 The functions for one path take the precision from you, as rounding is never implicit:
@@ -94,6 +118,10 @@ const curve = parsePath("M0 0 C2.761 0 5 2.239 5 5")!;
 minifyPath(simplifyPath(curve, 0.01)); // "m0 0a5 5 0 015 5"
 ```
 
+- **`roundPath`** rounds positions, so errors do not add up along a path of relative commands. The radius of an arc is kept where rounding would change its shape.
+- **`simplifyPath`** replaces segments one for one and does not merge them. Call it after rounding, and once: each call may move the outline by the tolerance again.
+- **`minifyPath`** changes no number, only how the path is written.
+
 `getPathPrecision` gives the decimal places that suit a drawing, as `roundPaths` uses them:
 
 ```ts
@@ -102,6 +130,8 @@ import { getPathPrecision, getTransformMatrix } from "svg-model";
 const viewBox = { x: 0, y: 0, width: 24, height: 24 };
 getPathPrecision(viewBox, getTransformMatrix([])); // 3
 ```
+
+The second argument is the matrix from the path to the root, since a path in `scale(10)` needs more places. `getElementMatrix`, described in [Layout](../layout/#matrix-of-an-element), gives it.
 
 ## How it compares
 
