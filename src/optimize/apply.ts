@@ -1,8 +1,8 @@
 import type { SvgDocument, SvgElement } from "../ast";
-import { getRoot } from "../ast";
+import { getRoot, listElements } from "../ast";
 import { transformPath } from "../geometry";
 import { minifyPath, parsePath } from "../paths";
-import { linkedIds, listElements } from "../references";
+import { linkedIds } from "../references";
 import {
   getTransformMatrix,
   invertMatrix,

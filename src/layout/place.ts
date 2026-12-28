@@ -1,4 +1,4 @@
-import type { SvgElement } from "../ast";
+import { listElements, styleTexts, type SvgElement } from "../ast";
 import {
   getPreserveAspectRatio,
   getStyleProperty,
@@ -6,7 +6,6 @@ import {
   parseStyle,
 } from "../attributes";
 import type { SvgBounds } from "../geometry";
-import { listElements, styleTexts } from "../references";
 import { addExact, splitImportant } from "../shared";
 import { readPosition, readSize, toUserUnits } from "../shapes";
 import {

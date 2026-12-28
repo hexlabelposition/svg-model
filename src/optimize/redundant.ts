@@ -1,6 +1,6 @@
-import type { SvgElement, SvgParent } from "../ast";
+import { listElements, type SvgElement, type SvgParent } from "../ast";
 import { parseNumber, parseStyle, removeStyleProperty } from "../attributes";
-import { findIdReferences, listElements } from "../references";
+import { findIdReferences } from "../references";
 import { styleSheets } from "./tree";
 
 /** How the values of a property are compared. */

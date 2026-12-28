@@ -1,5 +1,9 @@
-import type { SvgElement, SvgParent } from "../ast";
-import { listElements, styleTexts } from "../references";
+import {
+  listElements,
+  styleTexts,
+  type SvgElement,
+  type SvgParent,
+} from "../ast";
 import { keepChildren, prefixOf } from "./children";
 
 /**

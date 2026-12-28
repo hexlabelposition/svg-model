@@ -1,5 +1,10 @@
-import type { SvgElement, SvgParent } from "../ast";
-import { listElements, localName, scanStyleElement } from "./scan";
+import {
+  listElements,
+  localName,
+  type SvgElement,
+  type SvgParent,
+} from "../ast";
+import { scanStyleElement } from "./scan";
 import { tokenize, withoutVendor, type Token } from "./tokens";
 
 /** At-rules whose block holds rules for elements. */

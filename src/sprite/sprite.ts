@@ -1,9 +1,14 @@
-import { clone, getRoot, type SvgDocument, type SvgElement } from "../ast";
+import {
+  clone,
+  getRoot,
+  listElements,
+  type SvgDocument,
+  type SvgElement,
+} from "../ast";
 import { getStyleProperty, removeStyleProperty } from "../attributes";
 import {
   findReferences,
   hasUnknownReferences,
-  listElements,
   prefixClasses,
   prefixIds,
   selectsGlobally,

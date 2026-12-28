@@ -1,5 +1,9 @@
-import type { SvgChild, SvgElement, SvgParent } from "../ast";
-import { localName } from "../references";
+import {
+  localName,
+  type SvgChild,
+  type SvgElement,
+  type SvgParent,
+} from "../ast";
 import { isMixedContent, isWhitespaceText, keepsContent } from "../shared";
 
 /** Whether a node is whitespace-only text. */

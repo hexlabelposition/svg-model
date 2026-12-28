@@ -1,7 +1,12 @@
-import { getRoot, type SvgDocument, type SvgElement } from "../ast";
+import {
+  getRoot,
+  listElements,
+  localName,
+  type SvgDocument,
+  type SvgElement,
+} from "../ast";
 import { getPreserveAspectRatio, getViewBox, parseStyle } from "../attributes";
 import type { Edges } from "../geometry";
-import { listElements } from "../references";
 import { addExact } from "../shared";
 import { readSize } from "../shapes";
 import { getElementBounds } from "./bounds";
@@ -63,7 +68,7 @@ function dependsOnViewBox(root: SvgElement): boolean {
   );
   return elements.some((element) => {
     const { attributes, children } = element;
-    const name = element.name.slice(element.name.indexOf(":") + 1);
+    const name = localName(element);
     if (name === "script" || name === "set" || name.startsWith("animate")) {
       return true;
     }

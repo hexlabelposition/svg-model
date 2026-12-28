@@ -1,4 +1,10 @@
-import type { SvgElement, SvgParent } from "../ast";
+import {
+  listElements,
+  localName,
+  styleTexts,
+  type SvgElement,
+  type SvgParent,
+} from "../ast";
 import {
   identity,
   initialPaint,
@@ -10,12 +16,7 @@ import {
   type Paint,
   type Sheets,
 } from "../layout";
-import {
-  findIdReferences,
-  listElements,
-  localName,
-  styleTexts,
-} from "../references";
+import { findIdReferences } from "../references";
 import { isWhitespaceText } from "../shared";
 import { keepChildren } from "./children";
 

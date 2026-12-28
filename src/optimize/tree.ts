@@ -1,6 +1,11 @@
-import type { SvgElement, SvgParent } from "../ast";
+import {
+  listElements,
+  styleTexts,
+  type SvgElement,
+  type SvgParent,
+} from "../ast";
 import { parseStyle } from "../attributes";
-import { hasUnknownReferences, listElements, styleTexts } from "../references";
+import { hasUnknownReferences } from "../references";
 
 /**
  * Elements whose children are drawn in their own coordinates, through their

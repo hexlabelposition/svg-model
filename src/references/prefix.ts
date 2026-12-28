@@ -1,11 +1,6 @@
-import type { SvgParent } from "../ast";
+import { listElements, type SvgParent } from "../ast";
 import { checkPrefix, insertPrefix } from "./insert";
-import {
-  findIdReferences,
-  isTiming,
-  listElements,
-  type IdReference,
-} from "./scan";
+import { findIdReferences, isTiming, type IdReference } from "./scan";
 
 /** Whether a reference is in the `begin` or `end` of an animation. */
 const isInTiming = (reference: IdReference): boolean =>

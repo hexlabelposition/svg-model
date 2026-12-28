@@ -1,10 +1,8 @@
-import type { SvgParent } from "../ast";
+import { listElements, localName, type SvgParent } from "../ast";
 import { checkPrefix, insertPrefix } from "./insert";
 import {
   animationValues,
   hasUnknownReferences,
-  listElements,
-  localName,
   scanStyleElement,
   type Place,
   type Position,

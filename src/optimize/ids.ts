@@ -1,5 +1,5 @@
-import type { SvgParent } from "../ast";
-import { findIdReferences, listElements } from "../references";
+import { listElements, type SvgParent } from "../ast";
+import { findIdReferences } from "../references";
 
 /**
  * Ids the pass may remove: an ASCII letter or `_`, then letters, digits,

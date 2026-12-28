@@ -1,8 +1,8 @@
 import {
-  findAll,
   isCData,
-  isElement,
   isText,
+  listElements,
+  localName,
   type SvgCData,
   type SvgElement,
   type SvgParent,
@@ -287,10 +287,6 @@ const linksStyleSheet = (parent: SvgParent): boolean =>
     (node) => node.type === "instruction" && node.target === "xml-stylesheet",
   );
 
-/** The name of an element without its namespace prefix. */
-export const localName = ({ name }: SvgElement): string =>
-  name.slice(name.indexOf(":") + 1);
-
 /**
  * Whether an element runs code, which may look up any element by its id or
  * class: a `<script>`, an event handler or a `javascript:` link.
@@ -311,13 +307,6 @@ export const hasUnknownReferences = (
   elements: readonly SvgElement[],
 ): boolean => linksStyleSheet(parent) || elements.some(runsCode);
 
-/** Lists an element and its descendants, or those of a document. */
-export function listElements(parent: SvgParent): SvgElement[] {
-  const elements = findAll(parent, isElement);
-  if (parent.type === "element") elements.unshift(parent);
-  return elements;
-}
-
 /**
  * The ids that elements link to with `href`, whatever its prefix is, also with
  * one that an animation sets. A `<use>` may draw the elements with these ids
@@ -335,14 +324,6 @@ export function linkedIds(elements: readonly SvgElement[]): Set<string> {
   }
   return linked;
 }
-
-/** The text of each `<style>` among elements, whatever its prefix is. */
-export const styleTexts = (elements: readonly SvgElement[]): string[] =>
-  elements
-    .filter((element) => localName(element) === "style")
-    .map(({ children }) =>
-      children.map((node) => ("value" in node ? node.value : "")).join(""),
-    );
 
 /**
  * Finds every reference to an id in a document or element, those in one value

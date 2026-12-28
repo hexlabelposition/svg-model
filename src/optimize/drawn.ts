@@ -1,8 +1,8 @@
 import type { SvgDocument, SvgElement, SvgNode } from "../ast";
-import { getRoot } from "../ast";
+import { getRoot, listElements, localName } from "../ast";
 import { getLength, getViewBox, type SvgViewBox } from "../attributes";
 import { parsePath, type SvgPathSegment } from "../paths";
-import { linkedIds, listElements, localName } from "../references";
+import { linkedIds } from "../references";
 import {
   getTransformMatrix,
   multiplyMatrix,

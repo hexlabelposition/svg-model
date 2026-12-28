@@ -1,4 +1,4 @@
-import type { SvgElement } from "../ast";
+import { listElements, type SvgElement } from "../ast";
 import {
   getPathBounds,
   transformPath,
@@ -6,7 +6,7 @@ import {
   type SvgBounds,
 } from "../geometry";
 import type { SvgPathSegment } from "../paths";
-import { fragmentIds, listElements } from "../references";
+import { fragmentIds } from "../references";
 import { addExact } from "../shared";
 import { readPosition, readSize, shapeToPath } from "../shapes";
 import { multiplyMatrix, type SvgMatrix } from "../transforms";
