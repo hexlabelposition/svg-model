@@ -118,7 +118,7 @@ function shorterLists(m: SvgMatrix): SvgTransformFunction[][] {
  * out, and optional arguments with their default value too. The list may be
  * written as one function instead, or as a translation and a scale, when that
  * gives exactly the same matrix: `translate(10)` for `matrix(1 0 0 1 10 0)`,
- * deferred in docs/MODULES.md#transforms, or `matrix(…)` when that is shorter.
+ * or `matrix(…)` when that is shorter.
  * Numbers are written without a leading zero and with an exponent where that is
  * shorter, and without a space between functions or before `-`:
  * `translate(10-5)scale(2)`. An identity is an empty string.
