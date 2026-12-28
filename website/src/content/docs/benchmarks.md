@@ -28,9 +28,9 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | Export                       | Minified, kB | Gzipped, kB |
 | ---------------------------- | ------------ | ----------- |
 | **Parse and stringify**      |              |             |
-| `parse`                      | 15.3         | 5.5         |
+| `parse`                      | 15.5         | 5.5         |
 | `parseLenient`               | 18.6         | 6.7         |
-| `extractSvgs`                | 18.2         | 7.9         |
+| `extractSvgs`                | 18.3         | 7.9         |
 | `stringify`                  | 5.6          | 2.3         |
 | `SvgParseError`              | 0.3          | 0.2         |
 | **Tree**                     |              |             |
@@ -54,7 +54,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `stringifyStyle`             | 2.1          | 1.0         |
 | `getStyleProperty`           | 2.1          | 1.0         |
 | `setStyleProperty`           | 2.6          | 1.2         |
-| `removeStyleProperty`        | 1.9          | 0.9         |
+| `removeStyleProperty`        | 1.8          | 0.9         |
 | **Typed reads**              |              |             |
 | `parseNumber`                | 0.8          | 0.4         |
 | `parseInteger`               | 0.5          | 0.3         |
@@ -83,13 +83,13 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `isSvgAttributeName`         | 38.3         | 6.1         |
 | `getPresentationValue`       | 31.5         | 5.0         |
 | **Colors**                   |              |             |
-| `parseColor`                 | 6.9          | 3.0         |
+| `parseColor`                 | 6.9          | 2.9         |
 | `stringifyColor`             | 4.4          | 2.0         |
 | `normalizeColor`             | 5.6          | 2.6         |
-| `extractColors`              | 12.7         | 5.0         |
-| `replaceColor`               | 17.0         | 6.7         |
+| `extractColors`              | 12.6         | 5.0         |
+| `replaceColor`               | 16.9         | 6.6         |
 | `minifyColor`                | 7.5          | 3.3         |
-| `minifyColors`               | 17.3         | 6.7         |
+| `minifyColors`               | 17.1         | 6.7         |
 | **Paths and geometry**       |              |             |
 | `parsePath`                  | 1.5          | 0.7         |
 | `stringifyPath`              | 1.0          | 0.5         |
@@ -106,17 +106,17 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `simplifyPath`               | 8.1          | 3.5         |
 | `shapeToPath`                | 9.3          | 3.6         |
 | **Layout**                   |              |             |
-| `getElementMatrix`           | 28.4         | 10.8        |
-| `getElementMatrices`         | 28.3         | 10.7        |
-| `getElementBounds`           | 35.4         | 13.5        |
-| `getElementBoundsMap`        | 35.1         | 13.4        |
-| `fitViewBox`                 | 38.6         | 14.7        |
+| `getElementMatrix`           | 28.2         | 10.8        |
+| `getElementMatrices`         | 28.1         | 10.7        |
+| `getElementBounds`           | 35.3         | 13.5        |
+| `getElementBoundsMap`        | 34.9         | 13.4        |
+| `fitViewBox`                 | 38.5         | 14.7        |
 | **References**               |              |             |
 | `findReferences`             | 3.9          | 1.9         |
 | `prefixClasses`              | 5.2          | 2.4         |
-| `prefixIds`                  | 4.3          | 2.1         |
+| `prefixIds`                  | 4.4          | 2.1         |
 | **Sprites**                  |              |             |
-| `createSprite`               | 16.5         | 6.5         |
+| `createSprite`               | 16.6         | 6.6         |
 | **Transforms**               |              |             |
 | `parseTransform`             | 1.4          | 0.7         |
 | `stringifyTransform`         | 1.0          | 0.5         |
@@ -131,17 +131,17 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `minifyPaths`                | 6.9          | 2.7         |
 | `minifyTransforms`           | 5.1          | 2.2         |
 | `getPathPrecision`           | 0.3          | 0.3         |
-| `roundPaths`                 | 17.9         | 7.0         |
-| `simplifyPaths`              | 18.6         | 7.4         |
-| `applyTransforms`            | 16.1         | 6.3         |
+| `roundPaths`                 | 19.7         | 7.8         |
+| `simplifyPaths`              | 20.6         | 8.3         |
+| `applyTransforms`            | 18.2         | 7.3         |
 | `removeMetadata`             | 0.6          | 0.3         |
-| `removeEditorData`           | 2.1          | 0.9         |
-| `removeUnusedIds`            | 3.9          | 1.9         |
+| `removeEditorData`           | 2.2          | 1.0         |
+| `removeUnusedIds`            | 4.0          | 1.9         |
 | `removeUnusedNamespaces`     | 0.7          | 0.4         |
-| `removeInvisibleElements`    | 29.7         | 11.8        |
+| `removeInvisibleElements`    | 29.5         | 11.8        |
 | `removeRedundantAttributes`  | 13.7         | 5.3         |
-| `optimizeDocument`           | 70.1         | 25.8        |
-| `removeFormattingWhitespace` | 1.4          | 0.7         |
+| `optimizeDocument`           | 69.6         | 25.7        |
+| `removeFormattingWhitespace` | 1.5          | 0.7         |
 
 ## Optimization
 
