@@ -74,12 +74,12 @@ type C = SvgAttributeName<"altGlyph", "2">; // error: altGlyph is not in SVG 2
 ```
 
 - **Version last and optional (A20).** Without a version, a name is valid if SVG 1.1 or SVG 2 defines it, which fits real files: editors still write SVG 1.1 attributes such as `enable-background`. Passing `"1.1"` or `"2"` narrows the type to one version. The types distribute over unions, so `SvgAttributeName<"rect" | "circle">` allows the attributes of either element.
-- **Only what the specs list.** Names are case-sensitive and written as the specs write them: elements without a prefix (`linearGradient`, not `svg:linearGradient`), attributes with the prefixes the specs use (`xml:space`, `xlink:href`). `data-*` attributes and attributes in editor namespaces such as `inkscape:label` are not included. The AST is not narrowed by these types: attribute values and names in `SvgElement.attributes` stay `Record<string, string>` (A4), because a parsed document may contain anything.
+- **Only what the specs list,** as written there ([Names in the specifications](../website/src/content/docs/guides/attributes.md#names-in-the-specifications)). The AST is not narrowed by these types: attribute values and names in `SvgElement.attributes` stay `Record<string, string>` (A4), because a parsed document may contain anything.
 - **Presentation attributes** are included through the presentation group; telling them apart from the same property in `style` is `getPresentationValue` ([Attributes module](ARCHITECTURE.md#attributes-module)).
 
 ### Runtime checks
 
-`isSvgElementName(name, version?)` and `isSvgAttributeName(element, attribute, version?)` answer the same questions as the types at run time, with the same rules: the version is optional and means any version (A20), names are compared as the specs write them, and `data-*` or foreign-namespace attributes are not valid. They work on strings, not nodes ([Module structure](ARCHITECTURE.md#module-structure), rule 3): pass `element.name`, or the local name of a prefixed element.
+`isSvgElementName(name, version?)` and `isSvgAttributeName(element, attribute, version?)` answer the same questions as the types at run time, with the same rules. They work on strings, not nodes ([Module structure](ARCHITECTURE.md#module-structure), rule 3): pass `element.name`, or the local name of a prefixed element.
 
 - **Type guards.** `isSvgElementName` narrows its argument to `SvgElementName<V>`. `isSvgAttributeName` narrows `attribute` to `SvgAttributeName<E, V>` only when the element name is a literal known at compile time; an overload for an element name known only at run time returns a plain `boolean`, since a guard there would narrow to `never` or leave nothing for the `false` branch.
 - **Lookups** use `Object.hasOwn` on the generated objects, so names such as `constructor` or `__proto__` never match `Object.prototype`. Nothing is computed or cached at import time ([Public API](ARCHITECTURE.md#public-api)).

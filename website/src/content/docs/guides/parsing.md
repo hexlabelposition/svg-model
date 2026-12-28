@@ -18,6 +18,8 @@ stringify(parse('<!-- logo --><svg><my:icon xmlns:my="urn:my"/></svg>'));
 
 What is kept is the tree, not the exact source: quote style, the spelling of entities and whitespace inside tags are normalized.
 
+The root can be any element, such as `<symbol>` or `<svg:svg>`: `parse` checks that the input is XML, not that it is SVG. Text entities declared in the doctype, which Illustrator writes, are expanded.
+
 ## Errors
 
 Anything that is not well-formed throws an `SvgParseError`, with a stable `code` and the `line`, `column` and `offset` of the problem:
@@ -47,6 +49,8 @@ code; // "UNDEFINED_ENTITY"
 | `MAX_ENTITY_EXPANSIONS_EXCEEDED` | Entities are expanded more than 10,000 times                |
 | `MAX_EXPANDED_LENGTH_EXCEEDED`   | Entities expand to more than 1 Mi characters                |
 
+`line` and `column` start at 1, and columns and offsets count UTF-16 code units, like string indexes. Codes change only in a major version, though a minor one may add some. The text of the message may change at any time.
+
 The limits and the refusal to load external entities bound what a hostile file can do to the parser. They do not make its content safe: a `<script>` or an event handler in it stays, so do not put SVG from others into a page without sanitizing it.
 
 ## Repair broken markup
@@ -71,7 +75,32 @@ repairs;
 // [{ code: "UNCLOSED_ELEMENT", name: "g", line: 1, column: 6, offset: 5 }]
 ```
 
-External entities and the limits are checked as in `parse`.
+### What is repaired
+
+| Code                  | Problem                                                     | Result                                                          |
+| --------------------- | ----------------------------------------------------------- | --------------------------------------------------------------- |
+| `UNCLOSED_ELEMENT`    | An element has no end tag                                   | It is closed with the element around it, or at the end          |
+| `UNMATCHED_END_TAG`   | An end tag closes no element                                | It is skipped                                                   |
+| `UNDECLARED_PREFIX`   | A namespace prefix is not declared                          | It is declared on the root, and reported where it is used first |
+| `UNDEFINED_ENTITY`    | A reference such as `&nbsp;`                                | It stays as text                                                |
+| `INVALID_REFERENCE`   | A `&` alone, or a reference to a character XML forbids      | The `&` stays as text, the character becomes U+FFFD             |
+| `INVALID_CHARACTER`   | A character XML forbids                                     | It becomes U+FFFD                                               |
+| `INVALID_ATTRIBUTE`   | No value, no quotes, no space before it, or a `<` in it     | It is read, with `""` for no value                              |
+| `DROPPED_ATTRIBUTE`   | A repeated attribute, or an invalid name or namespace       | It is dropped, so of repeated ones the first stays              |
+| `UNTERMINATED_MARKUP` | A comment, CDATA section, instruction or tag does not end   | It runs to the end of the input; CDATA becomes text             |
+| `INVALID_COMMENT`     | A comment with `--` in it                                   | It is written as `- -`                                          |
+| `INVALID_TEXT`        | A `<` that starts no markup, or a `]]>`                     | It stays as text                                                |
+| `INVALID_MARKUP`      | A mistake in a doctype, declaration, instruction or end tag | It is read anyway                                               |
+| `DROPPED_MARKUP`      | One of these that cannot be read                            | It is dropped                                                   |
+| `DROPPED_CONTENT`     | Text or an element outside of the root, which is the first  | It is dropped with everything in it, and reported once          |
+
+One problem may be reported as more than one repair. The calls come after parsing, in the order of the input. Input that `parse` accepts gives the same tree and no repairs.
+
+### What still throws
+
+External entities and the limits are checked as in `parse`, and so are entities with markup in them. Input without any element throws `MISSING_ROOT`.
+
+`parseLenient` does not take `positions`.
 
 ## Find SVG in HTML
 
@@ -92,6 +121,13 @@ const page =
   html.slice(icon!.position.end.offset);
 ```
 
+- **Where it looks.** An `<svg>` in a comment, a `<script>`, a `<style>` or an attribute is not one.
+- **The result is XML.** The namespaces are declared, and attributes with a name XML does not allow, such as `@click`, are dropped.
+- **Entities.** Numbers and 32 common names, such as `&nbsp;` and `&copy;`, are decoded. Others stay as text.
+- **`onRepair`** works as in `parseLenient`, for what a browser repairs. What HTML allows, such as attributes without quotes, is not reported.
+- **HTML in a `<foreignObject>`** is read in a simpler way than in a browser. Do not put such an `<svg>` back as XML: an empty `<div/>` is a start tag in HTML.
+- **Not included:** the styles of the page, symbols from another `<svg>`, and SVG in files or `data:` addresses.
+
 ## Source positions
 
 With `positions: true`, every node gets its range in the source, for example to highlight an element in a code editor:
@@ -108,7 +144,7 @@ source.slice(start.offset, end.offset);
 // <rect width="10"/>
 ```
 
-Positions describe the source that was parsed. They are not updated when the tree changes.
+`end` is the character after the node. Positions describe the source that was parsed: they are not updated when the tree changes, `clone` copies them, and `stringify` ignores them.
 
 ## Write
 
@@ -123,5 +159,22 @@ stringify(parse("<svg><g><rect/></g><text> a </text></svg>"), { pretty: true });
 //   <text> a </text>
 // </svg>
 ```
+
+Whitespace also stays in `<style>`, `<script>`, `<title>`, `<desc>`, `<metadata>` and `<foreignObject>`, under `xml:space="preserve"`, and next to other text.
+
+You can pass a document or a single node, parsed or built by hand. Text and attribute values are escaped, so put plain characters in the tree:
+
+```ts
+const label = {
+  type: "element" as const,
+  name: "text",
+  attributes: { "data-note": 'a "b"' },
+  children: [{ type: "text" as const, value: "1 < 2" }],
+};
+stringify(label);
+// <text data-note="a &quot;b&quot;">1 &lt; 2</text>
+```
+
+What `stringify` writes can always be read back. For a tree that XML cannot express, such as an invalid name or a comment with `--`, it throws a `TypeError`.
 
 To write as few characters as possible, see [Optimization](../optimization/).

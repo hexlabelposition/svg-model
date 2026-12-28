@@ -1,6 +1,6 @@
 # Architecture
 
-This document records the decisions behind svg-model and the rules that keep the codebase consistent. The design of the modules that work on attribute values is in [MODULES](MODULES.md), the optimization passes are in [OPTIMIZE](OPTIMIZE.md), the measured speed, bundle sizes and optimization results are in [Benchmarks](../website/src/content/docs/benchmarks.md), and the tools, CI and releases are in [TOOLING](TOOLING.md). Decisions marked **Accepted** are settled; **Proposed** ones are still under discussion. When a decision changes, update it here rather than leaving it implicit in code.
+This document records the decisions behind svg-model and the rules that keep the codebase consistent. The design of the modules that work on attribute values is in [MODULES](MODULES.md), the optimization passes are in [OPTIMIZE](OPTIMIZE.md), the measured speed, bundle sizes and optimization results are in [Benchmarks](../website/src/content/docs/benchmarks.md), and the tools, CI and releases are in [TOOLING](TOOLING.md). What the functions do for their users is on the [documentation site](../website/src/content/docs/); this document does not repeat it. Decisions marked **Accepted** are settled; **Proposed** ones are still under discussion. When a decision changes, update it here rather than leaving it implicit in code.
 
 ## Decision log
 
@@ -340,21 +340,21 @@ So named exports stay the only API. Adding `s` later is a new export, not a brea
 
 ### Parsing (`parse` module)
 
+Behavior, error codes and limits: [Parsing and writing](../website/src/content/docs/guides/parsing.md).
+
 - Input is a string; streaming is out of scope.
 - **Strict (A10).** Only well-formed XML is accepted. `extractSvgs` reads SVG in HTML.
-- **Any root element.** `parse()` checks that the input is well-formed XML, not that it is SVG: the root can be `<svg>`, a prefixed `<svg:svg>`, a fragment such as `<symbol>` or `<g>`, or any other element. Telling whether a document is SVG needs namespace and element data, so it belongs to `spec`.
-- **Errors (A12).** `parse()` throws `SvgParseError` with `code`, `line`, `column` and `offset`. `line` and `column` start at 1; columns and offsets count UTF-16 code units, like string indexes. Codes: `MALFORMED_XML`, `MISSING_ROOT`, `UNDECLARED_PREFIX`, `UNDEFINED_ENTITY`, `EXTERNAL_ENTITY`, `UNSUPPORTED_ENTITY` and the limit codes `MAX_INPUT_LENGTH_EXCEEDED`, `MAX_DEPTH_EXCEEDED`, `MAX_ENTITY_EXPANSIONS_EXCEEDED`, `MAX_EXPANDED_LENGTH_EXCEEDED`. Existing codes change only in major releases; new codes may appear in minor ones; message text may change at any time.
-- **Resource limits (A11).** External entities are never loaded. Input length (64 Mi chars), nesting depth (1,024), entity expansions (10,000, nested ones included) and expanded text length (1 Mi chars in total) are limited; predefined entities and character references do not count. The limits are fixed for now.
-- **Entities.** Text entities declared in the internal DTD subset are expanded (Adobe Illustrator uses them). Entities containing markup throw `UNSUPPORTED_ENTITY`. The DTD is otherwise not interpreted: no parameter entities, no `<!ATTLIST>` defaults.
-- **Whitespace** is kept as it is in the source, including whitespace-only text between elements.
+- **Any root element.** Telling whether a document is SVG needs namespace and element data, so it belongs to `spec`.
+- **Errors (A12).** Existing codes change only in major releases; new codes may appear in minor ones; message text may change at any time.
+- **Resource limits (A11).** External entities are never loaded. Input length (64 Mi chars), nesting depth (1,024), entity expansions (10,000, nested ones included) and expanded text length (1 Mi chars in total) are limited; predefined entities and character references do not count. The limits are fixed for now ([Deferred options](#deferred-options)).
+- **Entities.** Text entities of the internal DTD subset are expanded, because Adobe Illustrator uses them. The DTD is otherwise not interpreted: no parameter entities, no `<!ATTLIST>` defaults.
 
 ### Source positions
 
-`parse(input, { positions: true })` adds a `position` to every node (A31): `{ start, end }`, each a `SvgSourcePoint` `{ line, column, offset }` counted as in `SvgParseError`. Editors and linters use it to map a node back to the source.
+`parse(input, { positions: true })` adds a `position` to every node (A31), described in [Source positions](../website/src/content/docs/guides/parsing.md#source-positions).
 
-- **Ranges.** `start` is the first character of the node and `end` the character after it, so `input.slice(start.offset, end.offset)` is the node as written. An element covers its start tag, content and end tag; text covers the text as written, before references are decoded. Siblings cover the input between them without gaps; the XML declaration is a field, not a node, and has no position.
+- **Ranges.** An element covers its start tag, content and end tag; text covers the text as written, before references are decoded. Siblings cover the input between them without gaps; the XML declaration is a field, not a node, and has no position.
 - **Off by default.** Without the option the tree has no `position` fields, and parsing is as fast as before: points are computed only when asked for, scanning the input once.
-- **Only the parsed source.** `stringify()` ignores positions, and no function updates them when the tree changes. `clone()` copies them.
 - **`parseLenient` does not take it.** Repaired markup has no source range of its own, such as an element closed by a later end tag. Positions there can come when a use needs them.
 
 ### Lenient parsing (`parseLenient`)
@@ -363,44 +363,40 @@ So named exports stay the only API. Adding `s` later is a new export, not a brea
 
 - **Guarantee.** The result is always a tree that `stringify` writes and `parse` reads back unchanged, and `parseLenient` reads that output back unchanged too. Well-formed input gives the same tree as `parse`; the corpus test checks this for every file and icon.
 - **A separate function** (A30). Repairing needs code that `parse` does not: as an option of `parse`, it would be in every bundle that parses. `parseLenient` reuses the readers of `parse` for references, the doctype and the XML declaration, and a bundle of `parse` alone is unchanged. Its size is in [Bundle sizes](../website/src/content/docs/benchmarks.md#bundle-sizes).
-- **Repairs:**
-  - Prefixes used without a declaration are declared on the root element: `xlink` and `svg` with their namespaces, others with `urn:svg-model:undeclared:prefix`. Of two attributes with the same local name in the same namespace, the first is kept.
-  - A reference to an unknown entity, such as `&nbsp;`, and a `&` that starts no reference are text. A character reference to a character not allowed in XML gives U+FFFD. There is no table of HTML entities: it has over 2,000 names.
-  - Attribute values may be unquoted, up to whitespace or `>`, or left out, as `""`. A quoted value without its closing quote ends at the next `>`. `<` is allowed in values. Of repeated attributes the first is kept, as in HTML. Attribute names and namespace declarations that `parse` rejects are dropped.
-  - Unclosed elements are closed. An end tag closes the innermost open element of its name and the elements inside it; an end tag that matches no open element is skipped. A `<` that starts no markup is text.
-  - Unterminated comments and processing instructions run to the end of the input. `--` in a comment becomes `- -`, and a trailing `-` gets a space. An unterminated CDATA section becomes text, since written back as CDATA a value ending with `]` would read back shorter. Processing instructions with a target that is not a name without a colon, or `xml`, are dropped.
-  - The root is the first element. Text other than whitespace, CDATA and elements outside it are dropped; comments, processing instructions and whitespace are kept. The XML declaration is read after leading whitespace; a malformed or later one is dropped. A doctype is read in any case; a malformed one, or one after the root, is dropped with its entities.
+- **Repairs.** What is repaired, and how, is listed in [What is repaired](../website/src/content/docs/guides/parsing.md#what-is-repaired). The choices behind it:
+  - `xlink` and `svg` are declared with their namespaces, other prefixes with `urn:svg-model:undeclared:prefix`. Of two attributes with the same local name in the same namespace, the first is kept.
+  - There is no table of HTML entities: it has over 2,000 names.
+  - A quoted value without its closing quote ends at the next `>`, and an unquoted one at whitespace or `>`. Of repeated attributes the first is kept, as in HTML.
+  - An end tag closes the innermost open element of its name and the elements inside it.
+  - An unterminated CDATA section becomes text, since written back as CDATA a value ending with `]` would read back shorter.
+  - A doctype is read in any case; a malformed one, or one after the root, is dropped with its entities.
   - Characters not allowed in XML, lone surrogates included, become U+FFFD before parsing, so offsets in errors still point into the input. In a name, U+FFFD is a valid name character and stays in it.
-- **Not relaxed.** External entities are never loaded and all resource limits apply (A11). Declared entities are expanded as `parse` expands them, so an entity that contains markup or a malformed reference still throws. Input without any element throws `MISSING_ROOT`.
-- **Report of repairs** (A56). The option `onRepair` is called with an `SvgRepair` for each repair: a stable `code`, the `name` of the element, attribute, prefix or entity if there is one, and `line`, `column` and `offset` in the input, as in `SvgParseError`.
+- **Not relaxed.** All resource limits apply (A11), and declared entities are expanded as `parse` expands them, so an entity that contains markup or a malformed reference still throws.
+- **Report of repairs** (A56). `onRepair` gets stable codes, listed at `SvgRepairCode`.
   - Input that `parse` accepts has no repairs, and input that it rejects has at least one. Property tests check both on random markup and damaged files, and the corpus test the first.
-  - The calls come after parsing, in the order of the input, and not at all when `parseLenient` throws. So the result is complete, and lines are counted in one pass.
-  - One problem may have more than one repair: a tag cut off at the end is unterminated and its element unclosed. What is in a dropped element is not reported, only the element. An undeclared prefix is reported once, where it is used first.
+  - The calls come after parsing, and not at all when `parseLenient` throws. So the result is complete, and lines are counted in one pass.
   - There is no message: a program shows its own, in the language of its user.
-  - The codes are listed at `SvgRepairCode`.
 
 ### Extracting from HTML (`extractSvgs`)
 
-`extractSvgs(html)` returns the `<svg>` elements written in an HTML page, each as a document with its `position` in the page (A57).
+`extractSvgs(html)` returns the `<svg>` elements written in an HTML page, each as a document with its `position` in the page (A57). Behavior: [Find SVG in HTML](../website/src/content/docs/guides/parsing.md#find-svg-in-html).
 
-- **Read as HTML,** not repaired as XML, by the rules a browser has for SVG in a page: names in any case get their SVG spelling, attribute values need no quotes, comments end at `--!>` too, and a `<div>` or the end tag of an element around ends an `<svg>` that is not closed. An `<svg>` in a comment, a `<script>`, `<style>`, `<textarea>`, `<title>`, `<iframe>` or an attribute is none.
-- **Guarantee.** `stringify` writes each document and `parse` reads it back unchanged, as for `parseLenient`. For that, `xmlns` and `xmlns:xlink` are declared, HTML in a `<foreignObject>`, `<desc>` or `<title>` gets its own `xmlns`, attributes with a name XML does not allow, such as `@click`, are dropped, and so are such elements with their content.
-- **Put back.** A changed `<svg>` can replace the range of its `position`: read as HTML again, what `stringify` writes gives the same tree. This does not hold for one with HTML in it, since XML writes an empty `<div>` as `<div/>`, which HTML takes for a start tag.
+- **Read as HTML,** not repaired as XML, by the rules a browser has for SVG in a page: names in any case get their SVG spelling, comments end at `--!>` too, and a `<div>` or the end tag of an element around ends an `<svg>` that is not closed.
+- **Guarantee.** `stringify` writes each document and `parse` reads it back unchanged, as for `parseLenient`. For that, `xmlns` and `xmlns:xlink` are declared, HTML in a `<foreignObject>`, `<desc>` or `<title>` gets its own `xmlns`, and attributes and elements with a name XML does not allow are dropped.
+- **Put back.** Read as HTML again, what `stringify` writes gives the same tree, except for an `<svg>` with HTML in it.
 - **HTML inside an `<svg>`** is read in a simple way: void elements, end tags that may be left out, and elements that hold only text. Not read as in a browser are formatting that is closed out of order, and content that is misplaced in a table.
 - **One difference on purpose.** After `<foreignObject><div></svg>`, a browser takes the rest of the page into the `<svg>`. Here the end tag closes it.
-- **Entities.** 32 common names, such as `&nbsp;`, `&copy;` and `&mdash;`, and numbers. All 2,231 would be larger than the rest of the function. Others stay as text and are reported.
-- **`onRepair`** reports what a browser repairs, with the codes of `parseLenient`. What HTML allows is not reported, nor anything outside of the `<svg>` elements.
-- **Not included:** styles of the page, symbols in another `<svg>`, and SVG in files or `data:` addresses.
+- **Entities.** 32 common names and numbers. All 2,231 would be larger than the rest of the function.
 - **A separate function,** so that `parse` and `parseLenient` do not grow.
 - **Tests.** In the three browsers, 2,000 random pages per run give the trees of `DOMParser`.
 
 ### Serialization (`stringify` module)
 
-- Works on any tree that matches the AST types, whether it came from `parse()` or was built by hand. Takes a document or a single node, such as `getRoot(document)`.
-- Writes the tree as it is by default: no indentation is added and no whitespace is removed.
-- **Pretty printing (A32).** With `pretty: true`, each element, comment and processing instruction of element-only content goes on its own line, indented by `indent` spaces per level (2 by default; a `RangeError` for anything but a non-negative integer), in place of the whitespace-only text there; elements left with no children are written as `<name/>`. Top-level nodes go on lines of their own. Content where whitespace may be drawn or read is written as it is, descendants included, by the rules of `removeFormattingWhitespace` ([Whitespace](OPTIMIZE.md#whitespace)): `<text>` and the other text content elements, `<style>`, `<script>`, `<title>`, `<desc>`, `<metadata>`, `<foreignObject>`, `xml:space="preserve"`, mixed content, CDATA and prefixed elements. So `removeFormattingWhitespace` gives the same tree for a document and for its pretty output read back, in documents it does not leave alone, and pretty output formats to itself; the corpus and property tests check both. `indent` without `pretty` is ignored.
-- Attributes are written in double quotes; elements without children are written as `<name/>`.
-- Text and attribute values are escaped as needed. Characters that `parse()` would normalize are written as character references: `\r` in text, and tab, `\n` and `\r` in attribute values.
+Behavior: [Write](../website/src/content/docs/guides/parsing.md#write).
+
+- Works on any tree that matches the AST types, whether it came from `parse()` or was built by hand, and writes it as it is by default.
+- **Pretty printing (A32).** Element-only content is indented in place of the whitespace-only text there. Content where whitespace may be drawn or read is written as it is, descendants included, by the rules of `removeFormattingWhitespace` ([Whitespace](OPTIMIZE.md#whitespace)). So `removeFormattingWhitespace` gives the same tree for a document and for its pretty output read back, in documents it does not leave alone, and pretty output formats to itself; the corpus and property tests check both. `indent` without `pretty` is ignored.
+- Characters that `parse()` would normalize are written as character references: `\r` in text, and tab, `\n` and `\r` in attribute values.
 - **Output always reads back.** Every character is checked to be allowed in XML, and anything that cannot be written so that `parse()` returns the same tree throws a `TypeError`: invalid names, `--` in a comment, `]]>` in CDATA, `?>` in a processing instruction, `\r` where it cannot be escaped, non-whitespace text outside the root element, or a document without exactly one root element. Namespace prefixes are not checked.
 
 ### Round-trip guarantee (A6)
@@ -432,57 +428,36 @@ Adding an option is not a breaking change (A15). The candidates, and what would 
 
 ## Attributes module
 
-Because attributes are already a plain object, `attributes` must add behavior that plain access does not give, not wrap `el.attributes[name]` in functions. v0.1 contains helpers for the `style` and `class` attributes (A16). Mutating helpers return `void`, except `toggleClass` (A17).
+Because attributes are already a plain object, `attributes` must add behavior that plain access does not give, not wrap `el.attributes[name]` in functions. v0.1 contains helpers for the `style` and `class` attributes (A16). Mutating helpers return `void`, except `toggleClass` (A17). Behavior: [Attributes](../website/src/content/docs/guides/attributes.md).
 
 ### `style` attribute
 
-- **Value level** (rule 3 in [Module structure](#module-structure), no `ast` import): `parseStyle(text)` returns a property map, `stringifyStyle(properties)` writes one as `name: value; name: value`. Declarations are split with a small CSS tokenizer, so `;` and `:` inside strings, `url(…)` and comments do not break them. Values are trimmed and kept as written, including `!important` and comments inside them. Invalid declarations (no `:`, an invalid name, an empty value) are skipped, as CSS does.
-- **Element level:** `getStyleProperty(el, name)`, `setStyleProperty(el, name, value)`, `removeStyleProperty(el, name)`. Only the affected declaration is rewritten; other declarations, their order, comments and spacing stay as they are.
-- **Duplicates** follow CSS: `get` and `parseStyle` return the last declaration, or the last `!important` one if there is one, since it wins over any later declaration that is not. `set` writes into the last one and removes the earlier ones, so the new value is the only one left. `remove` removes all of them.
-- **Names** are compared ASCII case-insensitively, except custom properties (`--name`), which are case-sensitive. `parseStyle` returns them lowercased.
-- **Written declarations always read back.** `setStyleProperty` and `stringifyStyle` throw a `TypeError` for an empty value or one that does not close its strings, comments and brackets or contains a top-level `;`, so it cannot swallow the declarations after it.
-- When the last declaration is removed, the `style` attribute is removed too.
+- **Value level** (rule 3 in [Module structure](#module-structure), no `ast` import): `parseStyle` and `stringifyStyle`. Declarations are split with a small CSS tokenizer, so `;` and `:` inside strings, `url(…)` and comments do not break them. Values are kept as written, including `!important` and comments inside them.
+- **Element level:** `getStyleProperty`, `setStyleProperty`, `removeStyleProperty`. Only the affected declaration is rewritten; other declarations, their order, comments and spacing stay as they are.
+- **Duplicates** follow CSS: an `!important` declaration wins over any later one that is not. `set` writes into the last one and removes the earlier ones, so the new value is the only one left.
+- **Written declarations always read back.** An empty value, or one that does not close its strings, comments and brackets or contains a top-level `;`, throws a `TypeError`, so it cannot swallow the declarations after it.
 
 ### `class` attribute
 
-- `hasClass(el, name)`, `addClass(el, name)`, `removeClass(el, name)`, `toggleClass(el, name)`.
-- Semantics follow DOM `classList`: tokens are separated by ASCII whitespace, `add` appends a missing token at the end, existing tokens keep their order. An unchanged list is not rewritten; a changed one is written with single spaces and without duplicates.
-- When the last token is removed, the `class` attribute is removed too.
+The semantics are those of DOM `classList`. An unchanged list is not rewritten; a changed one is written with single spaces and without duplicates.
 
 ### Typed reads
 
-Typed reads parse attribute values that are numbers, lengths and similar simple kinds (A21). Each kind has a value-level parser and an element-level reader that parses one attribute with it ([Module structure](#module-structure), rule 3):
+Typed reads parse attribute values that are numbers, lengths and similar simple kinds (A21). Each kind has a value-level parser and an element-level reader that parses one attribute with it ([Module structure](#module-structure), rule 3); they are listed in [Typed values](../website/src/content/docs/guides/attributes.md#typed-values).
 
-| Kind                     | Value level                 | Element level                     | Result                   |
-| ------------------------ | --------------------------- | --------------------------------- | ------------------------ |
-| `number`                 | `parseNumber`               | `getNumber(el, name)`             | `number`                 |
-| `integer`                | `parseInteger`              | `getInteger(el, name)`            | `number`                 |
-| `number-list`            | `parseNumberList`           | `getNumberList(el, name)`         | `number[]`               |
-| `number-optional-number` | `parseNumberPair`           | `getNumberPair(el, name)`         | `[number, number]`       |
-| `number-or-percentage`   | `parseNumberOrPercentage`   | `getNumberOrPercentage(el, name)` | `SvgNumberOrPercentage`  |
-| `length`                 | `parseLength`               | `getLength(el, name)`             | `SvgLength`              |
-| `length-list`            | `parseLengthList`           | `getLengthList(el, name)`         | `SvgLength[]`            |
-| `angle`                  | `parseAngle`                | `getAngle(el, name)`              | `SvgAngle`               |
-| `view-box`               | `parseViewBox`              | `getViewBox(el)`                  | `SvgViewBox`             |
-| `preserve-aspect-ratio`  | `parsePreserveAspectRatio`  | `getPreserveAspectRatio(el)`      | `SvgPreserveAspectRatio` |
-| enumerations             | `parseKeyword(text, words)` | `getKeyword(el, name, words)`     | one of `words`           |
-
-Colors, paint, path data and transforms have their own milestones (v0.3, v0.4).
-
-- **`undefined` for missing and invalid values.** A missing attribute and a value that does not parse both return `undefined`, like `getStyleProperty`, so reading a document from any source never throws, as browsers ignore an invalid attribute. Plain access (`el.attributes[name]`) tells the two apart.
-- **By syntax, not by spec (A21).** The readers parse any attribute, including unknown ones and editor attributes such as `inkscape:*`, and do not check that the spec gives the attribute that kind: `getLength(el, "fill")` parses `fill` as a length. So `attributes` does not depend on `spec` and pulls no spec data into a bundle; the spec types ([Spec data](MODULES.md#spec-data)) tell which reader fits an attribute.
-- **Grammar.** Numbers follow CSS `<number>`: `1`, `-.5`, `+2`, `1e3`, but not `5.`, `0x10` or `Infinity`, and a number too large to be finite is invalid. An `e` that no digits follow ends the number, so `1em` is a length. SVG whitespace (space, tab, line feed, form feed, carriage return) around a value is ignored. Lists are separated by whitespace, a comma, or both; an empty list, a leading or trailing comma and two commas in a row are invalid.
-- **Units are kept, not converted.** `SvgLength` is `{ value, unit }` with `""` for user units, `"%"`, and the CSS length units, which SVG 2 allows; percentages and relative units need a viewport or font size the attribute does not have. Units are ASCII case-insensitive and returned in their canonical spelling (`mm`, `Q`). Angles work the same way with `deg`, `grad`, `rad` and `turn`; a plain number is in degrees.
+- **`undefined` for missing and invalid values,** like `getStyleProperty`, so reading a document from any source never throws, as browsers ignore an invalid attribute. Plain access (`el.attributes[name]`) tells the two apart.
+- **By syntax, not by spec (A21).** The readers parse any attribute and do not check that the spec gives it that kind: `getLength(el, "fill")` parses `fill` as a length. So `attributes` does not depend on `spec` and pulls no spec data into a bundle; the spec types ([Spec data](MODULES.md#spec-data)) tell which reader fits an attribute.
+- **Grammar.** Numbers follow CSS `<number>`; one too large to be finite is invalid. An `e` that no digits follow ends the number, so `1em` is a length. SVG whitespace (space, tab, line feed, form feed, carriage return) around a value is ignored.
+- **Units are kept, not converted.** The CSS length units are read, which SVG 2 allows; percentages and relative units need a viewport or font size the attribute does not have.
 - **Bundle size** ([Bundle sizes](../website/src/content/docs/benchmarks.md#bundle-sizes)): the readers use no spec data, and a bundle of `parse` alone does not change.
-- **Spec rules that are part of the syntax** are applied: `number-optional-number` with one number is that number twice, a `viewBox` with a negative width or height is invalid, and `preserveAspectRatio` keywords are case-sensitive and may start with SVG 1.1's `defer`. Keywords in `parseKeyword` are compared case-sensitively, as SVG attributes define them.
+- **Spec rules that are part of the syntax** are applied: `number-optional-number` with one number is that number twice, a `viewBox` with a negative width or height is invalid, and `preserveAspectRatio` keywords are case-sensitive and may start with SVG 1.1's `defer`.
 
 ### Presentation values
 
-`getPresentationValue(el, name, version?)` returns the value a property has on the element itself: `{ value, source, important }`, where `source` is `"style"` or `"attribute"`, or `undefined` if neither sets it. It lives in `spec`, because telling a presentation attribute from any other is spec data.
+`getPresentationValue` ([Style](../website/src/content/docs/guides/attributes.md#style)) lives in `spec`, because telling a presentation attribute from any other is spec data.
 
-- **The cascade on the element.** A declaration in `style` wins over the presentation attribute, and among declarations the last one wins unless an earlier one is `!important`, as in `getStyleProperty`. `!important` is split off the value into `important`.
-- **Only real presentation attributes count.** The attribute is used only if it is a presentation attribute on this element in the version, or in any version when it is left out (A20): in the presentation group, or one of the element's own, such as `cx` on `circle` in SVG 2. An attribute on an unknown or prefixed element does not count; a declaration in `style` always does, for any property.
-- **Only the element.** `<style>` sheets, inheritance and initial values are not taken into account, and the colors module does not compute them either ([Colors](MODULES.md#colors)). Values are not checked against the property's syntax, and `inherit` and other CSS-wide keywords are returned as written. `source` says where a value is written, so a caller can change it in the same place.
+- **Only real presentation attributes count:** those in the presentation group, or the element's own, such as `cx` on `circle` in SVG 2. An attribute on an unknown or prefixed element does not count; a declaration in `style` always does, for any property.
+- **Only the element.** The colors module does not compute inheritance either ([Colors](MODULES.md#colors)). `source` says where a value is written, so a caller can change it in the same place.
 
 ### Deferred
 
