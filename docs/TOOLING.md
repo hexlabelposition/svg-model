@@ -66,6 +66,7 @@ To release, check that CI on `main` is green: a pushed tag publishes, and an npm
 **Testing rules:**
 
 - Every change to `parse` or `stringify` keeps the round-trip property: `parse(stringify(parse(x)))` equals `parse(x)`.
+- Functions that measure or draw are compared with browsers on random input. What a test checks, its tolerance and where browsers differ are explained in the test, not in `docs/`.
 - Every corpus file and every icon parses, round-trips and produces stable output.
 - Third-party fixtures keep their licenses in `test/fixtures/licenses/` and are never shipped in the package.
 

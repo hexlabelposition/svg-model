@@ -219,7 +219,6 @@ Behavior, error codes and limits: [Parsing and writing](../website/src/content/d
 - **One difference on purpose.** After `<foreignObject><div></svg>`, a browser takes the rest of the page into the `<svg>`. Here the end tag closes it.
 - **Entities.** 32 common names and numbers. All 2,231 would be larger than the rest of the function.
 - **A separate function,** so that `parse` and `parseLenient` do not grow.
-- **Tests.** In the three browsers, 2,000 random pages per run give the trees of `DOMParser`.
 
 ### Serialization (`stringify` module)
 
@@ -280,7 +279,6 @@ Typed reads parse attribute values that are numbers, lengths and similar simple 
 - **By syntax, not by spec.** The readers parse any attribute and do not check that the spec gives it that kind: `getLength(el, "fill")` parses `fill` as a length. So `attributes` does not depend on `spec` and pulls no spec data into a bundle; the spec types ([Spec data](MODULES.md#spec-data)) tell which reader fits an attribute.
 - **Grammar.** Numbers follow CSS `<number>`; one too large to be finite is invalid. An `e` that no digits follow ends the number, so `1em` is a length. SVG whitespace (space, tab, line feed, form feed, carriage return) around a value is ignored.
 - **Units are kept, not converted.** The CSS length units are read, which SVG 2 allows; percentages and relative units need a viewport or font size the attribute does not have.
-- **Bundle size** ([Bundle sizes](../website/src/content/docs/benchmarks.md#bundle-sizes)): the readers use no spec data, and a bundle of `parse` alone does not change.
 - **Spec rules that are part of the syntax** are applied: `number-optional-number` with one number is that number twice, a `viewBox` with a negative width or height is invalid, and `preserveAspectRatio` keywords are case-sensitive and may start with SVG 1.1's `defer`.
 
 ### Presentation values

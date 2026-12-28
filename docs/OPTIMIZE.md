@@ -1,6 +1,6 @@
 # Optimization
 
-The optimization passes make path data and documents smaller without changing how they render (v0.7). The rules every module follows are in [ARCHITECTURE](ARCHITECTURE.md). This document records what counts as safe, how precision is chosen, and the reasons and tests of each pass. What the passes do for their users, and what they leave alone, is in the guide [Optimization](../website/src/content/docs/guides/optimization.md).
+The optimization passes make path data and documents smaller without changing how they render (v0.7). The rules every module follows are in [ARCHITECTURE](ARCHITECTURE.md). This document records what counts as safe, how precision is chosen, and the reasons for each pass. What the passes do for their users, and what they leave alone, is in the guide [Optimization](../website/src/content/docs/guides/optimization.md).
 
 ## Separate functions
 
@@ -26,7 +26,6 @@ removeComments(document);
 - **Context passes come first.** To remove metadata, editor data and unused ids too, call `removeMetadata`, `removeEditorData` and `removeUnusedIds` before it, so that it removes the groups and namespaces they leave empty or unused.
 - **Precision.** Outlines move by at most about 2 × 10⁻⁴ of the larger side of the drawing. A second run may change a path a little more, so run it on the original; on the icon sets, nothing changes after the third run, and the sides of the drawings had moved by at most 1.6 × 10⁻⁴.
 - **The output may change.** The exact output is not part of the API, so a minor version may add a safe pass or make one better.
-- **Tests.** Browsers draw the fixtures and icons the same after the context passes and `optimizeDocument`. In the corpus, no file gets longer, and every reference still finds its element.
 
 ## What is safe
 
@@ -34,7 +33,7 @@ A pass is **safe** when the file, shown on its own, as in `<img>` or a CSS `back
 
 - **Context passes are separate.** Passes that are safe on their own but can break a page that uses the file, such as removing `<metadata>`, editor data or unused `id` attributes, are named for what they remove and say in their TSDoc what they can break. They will never be part of the preset.
 - **When unsure, do nothing.** A pass that cannot tell whether a change is safe leaves the element alone rather than guess, as the colors module leaves selectors unresolved. In particular, a pass that depends on which styles apply skips any document with a `<style>` element that may set them, since selectors are not matched ([Colors](MODULES.md#colors)), and passes that change the tree skip `<script>`, event handler attributes and `xml:space="preserve"` content.
-- **Checked by pixels.** Browser tests draw documents before and after the passes as images to a 128×128 canvas in Chromium, Firefox and WebKit and compare the pixels (see Checked by pixels below). Unit and property tests check each pass as for the other modules.
+- **Checked by pixels.** `test/render.test.ts` draws the corpus and random documents before and after every pass, safe and context ones, in Chromium, Firefox and WebKit and compares the pixels.
 
 ## Precision
 
@@ -56,8 +55,6 @@ Rounding stays explicit: the caller gives the number of decimal places, as `floa
 - **The whole path, not segment by segment.** The choice of one segment changes the next one only through the letter it can leave out and through what it ends with, a letter, a flag, a number with a point or another number. `minifyPath` keeps the shortest text for each of these states, segment by segment, so the result is the shortest these forms allow; choosing each segment on its own leaves letters in that a relative moveto would have implied.
 - **No number changes.** A relative form is used only where adding its numbers back to the current point gives exactly the same numbers, with the exact sums of normalization ([Paths](MODULES.md#paths)), and `S` and `T` only where the implied control point is exactly the written one. So `parsePath` of the result normalizes to what the path normalizes to, for decimals and for any double; the tests check both, and that a minified path minifies to itself. `-0` is written as `0`.
 - **Not removed:** segments of zero length, which draw a dot with a round or square line cap, and a line back to the start before `Z`, which changes the line join there.
-- **Corpus.** Over the 35,737 `d` attributes of the fixtures and icon sets, no path is longer after `minifyPath` than it was written, and every path, minified as it is and after rounding to 2 places, reads back as the same path. What it saves is in [Path data](../website/src/content/docs/benchmarks.md#path-data).
-- **Bundle size** ([Bundle sizes](../website/src/content/docs/benchmarks.md#bundle-sizes)): `minifyPath` includes `normalizePath`. A bundle of `parse` alone does not change.
 
 ## Simplifying
 
@@ -69,7 +66,6 @@ Rounding stays explicit: the caller gives the number of decimal places, as `floa
 - **The tolerance of a document** is that of `roundPaths`, 10⁻⁴ of the larger side of the drawing, seen through the matrix of the path. After both, an outline is within about 2 × 10⁻⁴ of where it was: 0.4 px in a drawing shown 2000 px wide.
 - **Strokes and markers.** The direction at the end of a short curve may change more than its place does, which turns a marker and the end of a wide stroke. So `simplifyPaths` leaves alone a path with a stroke or a marker, its own or inherited, and every path of a document whose `<style>` mentions one. It also leaves a path with an animation, and what `roundPaths` leaves.
 - **After rounding, once.** Rounding after it would move the numbers it chose. Every call may use the tolerance again, so call it once on a document.
-- **Tests.** The distance between the outlines is measured, in both directions, for 1000 random curves near arcs, quadratic curves and lines per run, and for every path of the fixtures and icons in documents with a `viewBox` and no transforms. The browser tests compare the pixels.
 
 ## Documents
 
@@ -83,8 +79,6 @@ The first document passes, `removeComments`, `minifyColors`, `minifyPaths` and `
 - **Where the matrix is unknown, nothing is rounded.** A path is left alone inside any element but `<g>`, `<a>` and `<switch>`: `<defs>`, `<symbol>`, `<marker>`, `<pattern>`, `<clipPath>` and `<mask>` draw their children elsewhere or at another scale, `objectBoundingBox` units among them, and a nested `<svg>` has a `viewBox` of its own. So is a path that an `href` links to, or whose ancestor one links to, since `<use>` may draw it again at any scale; a path in or under an element with a `transform` that does not parse, a `style` that sets `transform`, `scale`, `rotate`, `translate`, `zoom` or an `offset-*` property, or an `<animateTransform>` or `<animateMotion>` child; and every path of a document with a `<script>` or a `<style>` whose text mentions one of these properties.
 - **`applyTransforms(document)`** draws the path data of each `<path>` with a `transform` through its matrix with `transformPath` ([Transforms](MODULES.md#transforms)), writes it with `minifyPath` and removes the attribute, when that is shorter than the two were: usually for a translation or a scale, rarely for a rotation, whose sines are long. A transform scales the stroke and places paint servers, markers, clips, masks and filters in the coordinates of the path, so a path is left alone when anything depends on them: a stroke or markers, set on it or inherited, a fill with `url(…)`, set or inherited, `clip-path`, `mask`, `filter` or `vector-effect` on it, a child other than `<title>`, `<desc>` and `<metadata>`, such as an animation, a `style` that moves it, an `href` that links to it or an ancestor, since `<use>` may give it a stroke, or an ancestor other than `<g>`, `<a>` and `<switch>`. So is a path with a matrix without an inverse, which draws nothing while the collapsed path would draw a line, and every path of a document with a `<script>`, or a `<style>` that mentions any of these properties or `url(`. Inherited values are read from the `style` attribute and the presentation attributes of the path and its ancestors, the nearest first, skipping `inherit`.
 - **Linked gradients and patterns.** A gradient or pattern with `href` or `xlink:href` takes the `gradientTransform` or `patternTransform` of the element it links to when it has none of its own, so an identity there is kept, written `scale(1)`, rather than removed.
-- **Corpus.** Only 10 paths in the fixtures and icon sets have a `transform` of their own, 9 of which `applyTransforms` applies, so it is checked mostly by its unit tests and the pixel comparison in browsers. Every fixture and icon, after `roundPaths`, round-trips, and in a document without transforms, no point of a path moves by more than 10⁻⁴ of the larger side of the `viewBox`, and no side of the bounds of an arc by more than 1.5 times that. Every fixture and icon, after the four other passes, is no longer than it was, round-trips, keeps only `<!--! … -->` comments and has the same elements with the same normalized paths, transform matrices and colors. What the passes save is in [Documents](../website/src/content/docs/benchmarks.md#documents).
-- **Bundle size** ([Bundle sizes](../website/src/content/docs/benchmarks.md#bundle-sizes)): most of `minifyColor` and `minifyColors` is the color scanner and the named color table, most of `applyTransforms` is `transformPath` and `minifyPath`, and `roundPaths` adds the path functions, the transform functions, `parseStyle` and the reads of `viewBox` and lengths it uses. A bundle of `parse` alone does not change.
 
 ## Whitespace
 
@@ -93,7 +87,6 @@ The first document passes, `removeComments`, `minifyColors`, `minifyPaths` and `
 - **Where whitespace stays.** Whitespace may be drawn or read in some places, so the pass keeps it, with everything inside: in `<text>`, `<tspan>`, `<textPath>`, `<tref>` and `<altGlyph>`, which lay out every space, including one between two `<tspan>` in an `<a>`; in `<style>` and `<script>`; in `<title>` and `<desc>`, which screen readers read; in `<metadata>`, whose RDF literals may be spaces; and in `<foreignObject>`, whose HTML draws a space between inline elements. It also stays under `xml:space="preserve"`, in an element with other text or CDATA, and in a prefixed element, such as editor data, whose meaning the pass does not know.
 - **Styles and scripts.** CSS `:empty` matches an element only without whitespace text, so an element whose only child is whitespace keeps it when a `<style>` mentions `:empty`, `:blank` or `@import`, or a style sheet is linked with `<?xml-stylesheet?>`. A document with a `<script>` or an event handler attribute is left alone, since a script may read the text nodes.
 - **One set of rules.** The same rules decide where `stringify(node, { pretty: true })` adds indentation ([Serialization](ARCHITECTURE.md#serialization-stringify-module)), so the pass undoes pretty printing: a document and its pretty output read back give the same tree after it.
-- **Corpus.** Every fixture and icon keeps its text other than whitespace and round-trips, and the browser tests draw the same pixels. What it saves is in [Documents](../website/src/content/docs/benchmarks.md#documents).
 
 ## Invisible elements
 
@@ -106,7 +99,6 @@ The first document passes, `removeComments`, `minifyColors`, `minifyPaths` and `
 - **Styles and scripts.** With a `<style>`, only what it cannot show is removed: one that sets `fill` keeps shapes without a fill, one that sets `display` keeps hidden elements. With a selector that depends on the elements around, such as `:nth-child` or `a + b`, with a `<script>`, an event handler or a linked style sheet, nothing is removed.
 - **Outside the file.** A page that shows a hidden element no longer finds it, but the picture of the file itself stays the same, so the pass is safe in the sense above.
 - **The document.** For an element passed in, what its ancestors set is not known, so only elements with `display="none"` and empty containers are removed.
-- **Tests.** In browsers, 300 random documents per run, with nested groups, `<use>`, markers, clip paths, masks and filters, draw exactly the same pixels. In the corpus, every reference still finds its element, and the painted bounds stay the same.
 
 ## Redundant attributes
 
@@ -120,7 +112,6 @@ The first document passes, `removeComments`, `minifyColors`, `minifyPaths` and `
 - **Styles, animations and scripts.** A property that a `<style>` mentions or an animation sets is kept everywhere, whatever its value. With an attribute selector, a `<script>`, an event handler or a linked style sheet, nothing is removed.
 - **In a page.** An inline SVG inherits from the elements around it, so an icon without its `fill="#000"` takes the `fill` of the page. The file itself draws the same, so the pass is safe in the sense above.
 - **The document.** For an element passed in, what it inherits is not known, so its inherited properties stay.
-- **Tests.** In browsers, 500 random documents per run keep the computed style of every element, and 300 draw exactly the same pixels, with `<use>`, markers, clip paths and values that are not valid. In the corpus, the painted bounds of every element stay the same.
 
 ## Context passes
 
@@ -130,15 +121,6 @@ Three passes, `removeMetadata`, `removeEditorData` and `removeUnusedIds`, remove
 - **`removeUnusedIds`** removes the `id` attributes nothing in the document refers to. An id counts as used when an `href` or `xlink:href` links to it, or an animation sets such a link (`<set attributeName="href" to="#a">`), a `url(#…)` in any attribute or `<style>` names it, a `<style>` selects by it, an animation's `begin` or `end` waits for it, or an ARIA relation, or an HTML attribute such as `for` inside `<foreignObject>`, lists it. References are read decoded: `#a\-b` in CSS and in `begin`, and `#a%20b` in a URL. A color such as `#abc` in a `<style>` is not a reference. The pass keeps the ids of `<view>` and `<symbol>`, which are only there for links from outside, and ids with anything but ASCII letters, digits, `_` and `-`, which editors rarely generate. A document keeps every id when something may refer to any of them: a `<script>`, an event handler attribute, a `javascript:` link, a style sheet it imports with `@import` or links with `<?xml-stylesheet?>`, or an attribute selector that matches ids or references, such as `[id^="a"]`. The references are found by the `references` module ([Module structure](ARCHITECTURE.md#module-structure)).
 - **`removeUnusedNamespaces`** is not a context pass: it removes the `xmlns:prefix` declarations that no element or attribute name in their scope uses, such as the `xmlns:rdf` and `xmlns:dc` that `removeMetadata` leaves behind, and an unused `xmlns:svg`. A declaration nobody uses draws nothing and changes nothing anyone reads. The default namespace, `xmlns`, stays.
 - **Texts are joined** where a removed element stood between two, as for comments, so the output round-trips.
-- **Corpus.** Every fixture and icon, after the context passes and `removeUnusedNamespaces`, round-trips, and every `href` and `url(#…)` that found an element still finds it. What they save is in [Documents](../website/src/content/docs/benchmarks.md#documents).
-
-## Checked by pixels
-
-`test/render.test.ts` runs in the browser projects only. It draws each document as an image, from a `Blob` URL, to a 128×128 canvas, before and after every pass, safe and context ones, and compares the two:
-
-- **The measure.** The largest difference of one channel, averaged over blocks of 4×4 pixels, must stay within 32 of 255, an eighth of the range. Single pixels are a poor measure: browsers compute the coverage of a pixel from a few rows of samples, so an edge that moves by a hundredth of a pixel across a row of samples changes a line of pixels by up to a quarter, as rounding to `getPathPrecision` does. Averaged over a block, that stays below 16 on the corpus; rounding ten times coarser goes over 32 in one file of twenty, and a hundred times coarser in one of six, up to 236.
-- **The corpus.** Every fixture and every 20th icon of each set, about 600 files, drawn in up to 7 seconds per browser. The passes that change no number, such as `minifyPaths`, draw exactly the same pixels; all the difference comes from rounding. Files with `<foreignObject>` are left out: Chromium does not let a canvas be read after drawing such an image.
-- **Random documents.** Few paths in the corpus have a `transform` of their own, so 100 random closed shapes of lines, curves and arcs per run, with random translations, scales and rotations on the path and on its group, are drawn the same way. They exercise `applyTransforms`, `minifyTransforms` and `roundPaths` under a matrix.
 
 ## Compared with SVGO
 

@@ -483,8 +483,11 @@ describe("painted bounds in browsers", () => {
           const inside = beyond(least);
           const message = `${content} ${JSON.stringify({ outside, inside, most })}`;
           // Nothing is painted outside, and something is near each edge: the
-          // tip of a sharp corner is too thin to see. Of 45,000 strokes, the
-          // browsers drew the worst 1.7 pixels outside.
+          // tip of a sharp corner is too thin to see, and browsers simplify a
+          // bend much tighter than the stroke. Of 45,000 strokes, the browsers
+          // drew the worst 1.7 pixels outside. For a few cubic curves that lie
+          // on a line and turn back, such as M2 -3L2 1C2 -1 2 -3 2 -2, a
+          // rounding error of theirs rounds the corner before the curve.
           expect(Math.max(...outside), message).toBeLessThan(2);
           if (!content.includes("dasharray")) {
             // The transforms stretch the stroke by less than 1.5.

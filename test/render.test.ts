@@ -21,10 +21,11 @@ import {
 } from "../src";
 import { styledContent } from "./documents";
 
-// Pixel check from docs/OPTIMIZE.md: every optimization pass draws the same
-// picture. Corpus files and random documents are drawn as images to a
-// canvas before and after the passes, in Chromium, Firefox and WebKit, and
-// the pixels compared. In Node.js, without a canvas, the tests are skipped.
+// Pixel check from docs/OPTIMIZE.md#what-is-safe: every optimization pass
+// draws the same picture. Corpus files and random documents are drawn as
+// images to a canvas before and after the passes, in Chromium, Firefox and
+// WebKit, and the pixels compared. In Node.js, without a canvas, the tests are
+// skipped.
 
 declare global {
   interface ImportMeta {
