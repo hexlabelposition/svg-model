@@ -413,7 +413,7 @@ The module works with colors where they are written, not with the color an eleme
 
 - **To a relative error below 10⁻¹⁰,** without an option: a length is cheap at this precision, so a lower one would not save enough.
 - **Narrow dips.** Where a curve nearly stops and turns back, a quadrature that halves its interval can agree with itself and still miss the dip; property tests found such a curve off by 4 × 10⁻⁹. So the intervals are split around each dip first.
-- **Browsers are less exact.** They draw arcs as cubic curves and measure them up to about 0.04% longer, and Firefox measures a curve that lies along a line up to a third too short.
+- **Browsers are less exact.** They draw arcs as cubic curves and measure them up to about 0.04% longer, or 0.2% where the radii are too small and get scaled up, and Firefox measures a curve that lies along a line up to a third too short.
 
 #### Point at a length
 

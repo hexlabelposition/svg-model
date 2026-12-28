@@ -6,6 +6,7 @@ import {
   parsePath,
   reversePath,
   splitPath,
+  type SvgNormalizedPathSegment,
 } from "../src/index";
 
 // Properties (ARCHITECTURE.md#reversing). Lines have a length, since one
@@ -40,14 +41,50 @@ const subpath = fc
   );
 const read = (text: string) => parsePath(text) ?? [];
 
+/**
+ * Leaves out a line to the start right before `Z`, which draws the same line
+ * without it, unless the subpath begins with a line. Reversed, both forms
+ * begin with that line, so reversing again cannot tell which one it was.
+ *
+ * @example
+ * ```ts
+ * // M0 0 Q0 5 5 5 L0 0 Z becomes M0 0 Q0 5 5 5 Z
+ * withoutClosingLine(splitPath(parsePath("M0 0 Q0 5 5 5 L0 0 Z")!)[0]!);
+ * ```
+ */
+function withoutClosingLine(
+  subpath: SvgNormalizedPathSegment[],
+): SvgNormalizedPathSegment[] {
+  const start = subpath[0];
+  const line = subpath.at(-2);
+  if (
+    subpath.at(-1)?.type === "Z" &&
+    subpath[1]?.type !== "L" &&
+    start?.type === "M" &&
+    line?.type === "L" &&
+    line.x === start.x &&
+    line.y === start.y
+  ) {
+    return [...subpath.slice(0, -2), ...subpath.slice(-1)];
+  }
+  return subpath;
+}
+
 describe("reversePath", () => {
   test("gives the path back when reversed twice", async () => {
     await fc.assert(
       fc.property(fc.array(subpath, { maxLength: 4 }), (subpaths) => {
         const path = read(subpaths.join(""));
-        expect(reversePath(reversePath(path))).toEqual(splitPath(path).flat());
+        expect(reversePath(reversePath(path))).toEqual(
+          splitPath(path).flatMap(withoutClosingLine),
+        );
       }),
     );
+  });
+
+  test("leaves a closing line after a curve to Z when reversed twice", () => {
+    const path = read("M0 0 Q0 5 5 5 L0 0 Z");
+    expect(reversePath(reversePath(path))).toEqual(read("M0 0 Q0 5 5 5 Z"));
   });
 
   test("draws the same points from the other end", async () => {

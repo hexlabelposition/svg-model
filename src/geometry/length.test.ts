@@ -361,9 +361,13 @@ describe.skipIf(document === undefined)("getPathLength in a browser", () => {
           const actual = getPathLength(segments);
           // Browsers draw arcs as cubic curves, which are 0.014% longer for
           // a circle and up to about 0.04% for a thin ellipse, and keep
-          // paths in 32-bit floats.
+          // paths in 32-bit floats. Where the radii are too small to reach
+          // the end point and are scaled up, Chromium and WebKit were up to
+          // 0.17% off in 30,000 arcs, and M776.74 0.13 A0.13 0.02 260 1 1
+          // 744.67 103.84 is 0.11% off, but 0.02% with its scaled radii.
+          const hasArc = segments.some(({ type }) => /a/i.test(type));
           expect(Math.abs(actual - expected), d).toBeLessThan(
-            1e-3 * Math.max(1, actual),
+            (hasArc ? 3e-3 : 1e-3) * Math.max(1, actual),
           );
         }),
         // Shrinking in a browser is slow and leads to tiny paths, which
