@@ -74,6 +74,27 @@ som.transformPoint(som.invertMatrix(both)!, { x: 12, y: 2 }); // { x: 1, y: 1 }
 
 `invertMatrix` returns `undefined` for a matrix without an inverse, such as that of `scale(0)`.
 
+## Transform an element
+
+`transformElement` moves, scales or turns an element, by adding a transform to the one it has:
+
+```ts
+import * as som from "svg-model";
+// or: import { transformElement } from "svg-model";
+
+const box = som.createElement("rect", { width: 5, transform: "scale(2)" });
+
+som.transformElement(box, "translate(10 0)"); // true
+box.attributes.transform; // "translate(10 0) scale(2)"
+
+som.transformElement(box, "translate(-4 3)"); // true
+box.attributes.transform; // "translate(6 3) scale(2)"
+```
+
+The new transform is in the coordinates around the element and comes after its own, so `translate(10 0)` moves it by 10 to the right, also when it is scaled or turned already. It can be a matrix too. The attribute does not grow with each call: two translations, scales or rotations in a row become one, and a list of more than three functions becomes a `matrix(…)`.
+
+It returns `false` and changes nothing when the attribute would not do that: on an element that does not take it, such as `<svg>`, `<tspan>` or a gradient, when the present `transform` does not parse, and with a `transform-origin`, or a `transform`, `rotate` or the like in `style`. A new transform that is not valid throws a `TypeError`.
+
 ## Transform a path
 
 `transformPath` draws path data through a matrix, arcs included:

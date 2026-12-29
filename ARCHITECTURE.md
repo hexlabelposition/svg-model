@@ -484,7 +484,7 @@ A cubic curve cannot draw an ellipse, so arcs are approximated by a curve for ea
 
 ### Layout
 
-The module works on elements, not on values, and changes nothing. When a document does not tell the answer, the result is `undefined` rather than a guess.
+The module works on elements, not on values, and only `fitViewBox` and `transformElement` change them. When a document does not tell the answer, the result is `undefined` rather than a guess.
 
 #### Element matrices
 
@@ -493,6 +493,12 @@ The module works on elements, not on values, and changes nothing. When a documen
 - **A `transform` that does not parse** gives `undefined`, although browsers draw the element as if it had none.
 - **One or many.** Nodes do not link to their parents, so `getElementMatrix` searches the root on each call. `getAllElementMatrices` does all in one pass and is a snapshot, like `measurePath`.
 - **WebKit** ignores a `transform` on a nested `<svg>`, and applies the attribute in spite of `transform: none` in `style`. Chromium, Firefox and this module do as SVG 2 and CSS define.
+
+#### Transforming elements
+
+- **In the coordinates of the parent,** after the transform the element has, as an editor moves what is selected: a step of 10 to the right is that, however the element is turned.
+- **Readable, but bounded.** `minifyTransform` would write `translate(10 0) scale(2)` as a matrix, and a person or an editor could no longer see the parts. So functions stay, neighbors of one kind are merged, and only a list of more than three becomes a matrix, so that moving an element many times does not make the attribute longer.
+- **`false` rather than a guess** where the attribute does not decide alone, as with `transform-origin` or the CSS properties. A nested `<svg>` is left too, since WebKit ignores its `transform`.
 
 #### CSS transforms
 

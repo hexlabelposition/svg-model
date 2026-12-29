@@ -113,6 +113,7 @@ export {
   getAllElementMatrices,
   getElementBounds,
   getElementMatrix,
+  transformElement,
   type ElementBoundsOptions,
   type FitViewBoxOptions,
 } from "./layout";

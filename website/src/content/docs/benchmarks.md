@@ -115,6 +115,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `getElementBounds`           | 35.3         | 13.5        |
 | `getAllElementBounds`        | 34.9         | 13.4        |
 | `fitViewBox`                 | 38.5         | 14.7        |
+| `transformElement`           | 7.0          | 3.0         |
 | **References**               |              |             |
 | `findReferences`             | 3.9          | 1.9         |
 | `prefixClasses`              | 5.2          | 2.4         |

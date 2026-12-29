@@ -69,6 +69,9 @@ const dot = svg.createElement("line", { x2: 1 });
 same(svg.replaceShapeWithPath(dot), true);
 same(svg.stringify(dot), '<path d="M0 0 L1 0"/>');
 
+same(svg.transformElement(dot, "scale(2)"), true);
+same(dot.attributes.transform, "scale(2)");
+
 svg.removeComments(document);
 same(svg.prefixIds(document, "x_"), true);
 same(svg.prefixClasses(document, "x_"), true);
