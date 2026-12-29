@@ -96,20 +96,22 @@ The callback may change the node it gets, but must not add or remove its sibling
 
 ## Add and remove nodes
 
-`createElement` makes an element from a name, attributes and children. Children are an array, so change them as any other array:
+`createElement` makes an element from a name, attributes and children, and `removeElement` takes one out, wherever it is in the tree:
 
 ```ts
 import * as som from "svg-model";
-// or: import { createElement } from "svg-model";
+// or: import { createElement, removeElement } from "svg-model";
 
 svg.children.push(som.createElement("path", { d: "M4 12H20" }));
-svg.children = svg.children.filter(
-  (node) => !(node.type === "element" && node.name === "title"),
-);
+som.removeElement(doc, som.findElement(doc, "title")!); // true
 
 som.stringify(doc);
 // <svg viewBox="0 0 24 24"><circle r="8" fill="blue"/><path d="M4 12H20"/></svg>
 ```
+
+`removeElement` returns `false` when the element is not in the tree, or is the root of the document. References to its `id` stay: `findReferences` lists them, as described in [Ids and sprites](../ids-and-sprites/).
+
+Children are an array, so you can also change them as any other array, for example to put an element first with `unshift`.
 
 Attributes can be numbers, which are written as strings, and a string among the children becomes a text node:
 

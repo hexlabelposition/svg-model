@@ -77,6 +77,9 @@ same(svg.replaceAllColors(icon, "currentColor"), 1);
 same(svg.getRoot(icon).attributes.fill, "currentColor");
 same(svg.getUniqueColors(icon), ["currentColor"]);
 
+same(svg.removeElement(icon, svg.findElement(icon, "path")), true);
+same(svg.stringify(icon), '<svg fill="currentColor"/>');
+
 svg.removeComments(document);
 same(svg.prefixIds(document, "x_"), true);
 same(svg.prefixClasses(document, "x_"), true);

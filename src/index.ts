@@ -14,6 +14,7 @@ export {
   isElement,
   isInstruction,
   isText,
+  removeElement,
   walk,
   type SvgCData,
   type SvgChild,
