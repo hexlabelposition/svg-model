@@ -133,6 +133,17 @@ describe("extractSvgs", () => {
     ["<div><svg><g></div><svg/>", ["<svg><g/></svg>", "<svg/>"]],
     ["<svg><g></body></html>\n", ["<svg><g/></svg>"]],
     ["<svg></div><g/></svg>", ["<svg><g/></svg>"]],
+    // An end tag of an item closes none around the list it is in.
+    ["<li><svg></li><g/>", ["<svg/>"]],
+    ["<li><ul><svg></li><g/>", ["<svg><g/></svg>"]],
+    ["<li><ol><b><svg></li><g/>", ["<svg><g/></svg>"]],
+    ["<li><ul><li><svg></li><g/>", ["<svg/>"]],
+    ["<li><ul></li><svg></ul><g/>", ["<svg/>"]],
+    ["<li><ul></ul></li><svg></li><g/>", ["<svg><g/></svg>"]],
+    [
+      "<svg><desc><li><ul></li>a</ul></li></desc>",
+      [`<svg><desc><li ${xhtml}><ul>a</ul></li></desc></svg>`],
+    ],
     ["<svg><g>a", ["<svg><g>a</g></svg>"]],
     ["<svg><font/><font size=1>", ["<svg><font/></svg>"]],
   ])("ends an <svg> that is not closed in %j", (html, expected) => {
@@ -176,6 +187,7 @@ describe("extractSvgs", () => {
     for (const html of [
       "<b>".repeat(count) + "<i><div><svg>" + "</b>".repeat(count),
       "<div>".repeat(count) + "</p>".repeat(count),
+      "<li><ul>" + "<b>".repeat(count) + "</li>".repeat(count),
       "<!--".repeat(count),
       "<svg>" + "<!--->&".repeat(count),
       "<svg>" + '<a b="'.repeat(count),

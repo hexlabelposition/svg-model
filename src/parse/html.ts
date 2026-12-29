@@ -78,6 +78,8 @@ interface Page {
   outer: string[];
   /** How many of them have a name, to not search for one in vain. */
   counts: Map<string, number>;
+  /** Where the lists and list items are among them. */
+  lists: number[];
   drawing: Drawing | undefined;
   found: { document: SvgDocument; start: number; end: number }[];
 }
@@ -149,6 +151,7 @@ export function extractSvgs(
     repairs: options.onRepair && [],
     outer: [],
     counts: new Map(),
+    lists: [],
     drawing: undefined,
     found: [],
   };
@@ -278,9 +281,12 @@ function skipRawText(scanner: Scanner, name: string): void {
   scanner.pos = end.exec(scanner.input)?.index ?? scanner.input.length;
 }
 
+/** A list, which `</li>` does not close an item around of. */
+const listTag = /^[uo]l$/;
+
 /** Moves on in HTML outside of an `<svg>`: to the next one, or past a tag. */
 function skipHtml(page: Page): void {
-  const { scanner, names, outer, counts } = page;
+  const { scanner, names, outer, counts, lists } = page;
   const { input } = scanner;
   scanner.pos = nextIndex(input, "<", scanner.pos);
   const next = input[scanner.pos + 1];
@@ -298,10 +304,12 @@ function skipHtml(page: Page): void {
     if (isEnd) {
       scanner.pos = tag.end;
       if ((counts.get(name) ?? 0) === 0) return;
+      if (name === "li" && outer[lists.at(-1) ?? 0] !== "li") return;
       const index = outer.lastIndexOf(name);
       for (const closed of outer.splice(index)) {
         counts.set(closed, (counts.get(closed) ?? 0) - 1);
       }
+      while ((lists.at(-1) ?? -1) >= index) lists.pop();
     } else if (name === "svg") {
       page.drawing = {
         scanner,
@@ -324,6 +332,7 @@ function skipHtml(page: Page): void {
       if (names.raw.has(name)) {
         skipRawText(scanner, name);
       } else if (!names.empty.has(name)) {
+        if (name === "li" || listTag.test(name)) lists.push(outer.length);
         outer.push(name);
         counts.set(name, (counts.get(name) ?? 0) + 1);
       }
@@ -511,6 +520,7 @@ function findOpen({ names }: Page, { open }: Drawing, name: string): number {
       if (tag === name && !isOutside) return index;
       // `<i><p></i>` does not close the <i>.
       if (names.block.has(tag) && !isBlock) isOutside = true;
+      if (name === "li" && listTag.test(tag)) isOutside = true;
       inHtml = true;
     } else {
       // Of the elements around HTML, only those that hold it are closed.
@@ -579,6 +589,7 @@ function closesOuter(page: Page, drawing: Drawing, name: string): boolean {
   for (let index = outer.length - 1; index >= 0; index--) {
     const tag = outer[index] ?? "";
     if (tag === name) return true;
+    if (name === "li" && listTag.test(tag)) break;
     if (stop.test(tag) || (!isBlock && names.block.has(tag))) break;
   }
   // What is around does not change, so it is not searched for again.
