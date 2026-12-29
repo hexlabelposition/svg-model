@@ -15,6 +15,7 @@ export type {
   SvgXmlDeclaration,
 } from "./types";
 export { clone } from "./clone";
+export { createElement } from "./create";
 export {
   isCData,
   isComment,

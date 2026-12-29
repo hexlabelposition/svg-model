@@ -176,12 +176,7 @@ Whitespace also stays in `<style>`, `<script>`, `<title>`, `<desc>`, `<metadata>
 You can pass a document or a single node, parsed or built by hand. Text and attribute values are escaped, so put plain characters in the tree:
 
 ```ts
-const label = {
-  type: "element" as const,
-  name: "text",
-  attributes: { "data-note": 'a "b"' },
-  children: [{ type: "text" as const, value: "1 < 2" }],
-};
+const label = som.createElement("text", { "data-note": 'a "b"' }, ["1 < 2"]);
 som.stringify(label);
 // <text data-note="a &quot;b&quot;">1 &lt; 2</text>
 ```

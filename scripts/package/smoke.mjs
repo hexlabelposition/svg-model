@@ -60,6 +60,11 @@ same(
   svg.minifyPath(svg.parsePath("M1 2H11V8H1Z")),
 );
 
+same(
+  svg.stringify(svg.createElement("text", { x: 1 }, ["a"])),
+  '<text x="1">a</text>',
+);
+
 svg.removeComments(document);
 same(svg.prefixIds(document, "x_"), true);
 same(svg.prefixClasses(document, "x_"), true);

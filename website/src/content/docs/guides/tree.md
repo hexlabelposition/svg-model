@@ -96,19 +96,13 @@ The callback may change the node it gets, but must not add or remove its sibling
 
 ## Add and remove nodes
 
-Children are an array, so change them as any other array:
+`createElement` makes an element from a name, attributes and children. Children are an array, so change them as any other array:
 
 ```ts
 import * as som from "svg-model";
-// or: import { type SvgElement } from "svg-model";
+// or: import { createElement } from "svg-model";
 
-const line: som.SvgElement = {
-  type: "element",
-  name: "path",
-  attributes: { d: "M4 12H20" },
-  children: [],
-};
-svg.children.push(line);
+svg.children.push(som.createElement("path", { d: "M4 12H20" }));
 svg.children = svg.children.filter(
   (node) => !(node.type === "element" && node.name === "title"),
 );
@@ -116,6 +110,19 @@ svg.children = svg.children.filter(
 som.stringify(doc);
 // <svg viewBox="0 0 24 24"><circle r="8" fill="blue"/><path d="M4 12H20"/></svg>
 ```
+
+Attributes can be numbers, which are written as strings, and a string among the children becomes a text node:
+
+```ts
+const label = som.createElement("text", { x: 4, y: 20 }, [
+  "1 < ",
+  som.createElement("tspan", { fill: "red" }, ["2"]),
+]);
+som.stringify(label);
+// <text x="4" y="20">1 &lt; <tspan fill="red">2</tspan></text>
+```
+
+An element is a plain object, so you can also write it out: `{ type: "element", name: "g", attributes: {}, children: [] }`.
 
 ## Copy
 

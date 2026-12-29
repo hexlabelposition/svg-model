@@ -2,6 +2,7 @@
 // modules does not become public (ARCHITECTURE.md#public-api).
 export {
   clone,
+  createElement,
   find,
   findAll,
   findAllElements,
