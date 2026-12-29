@@ -547,7 +547,7 @@ The module works on elements, not on values, and only `fitViewBox` and `transfor
 ### References
 
 - **Finding and changing references share their code** with `removeUnusedIds` ([Context passes](#context-passes)) and the other passes, so they agree on what a link, a `<style>` and a script are. An `href` may have spaces and percent-encoding, and an element may have a prefix, as in `<svg:style>`.
-- **All or nothing.** `prefixIds` and `prefixClasses` return `false` and change nothing when something may use a name in a way that cannot be read, such as a `<script>` or `[id^="a"]`. A partly renamed document would be broken, and without a result the caller would not know that its names still clash.
+- **All or nothing.** `prefixIds` and `prefixClasses` return `false` and change nothing when something may use a name in a way that cannot be read, such as a `<script>` or `[id^="a"]`. A partly renamed document would be broken, and without a result the caller would not know that its names still clash. The same goes for a prefix that would make a new name the same as one the document only refers to: `x` with `a_` next to a link to `#a_x`.
 - **`complete` in `findReferences`** is `false` in the same cases. The result is an object, so that this is not missed.
 - **`_` is a better end of a prefix than `-`.** In `begin="a-b.click"` SMIL reads `-` as a minus: Firefox needs `a\-b.click`, and Chromium and WebKit do not find the id either way. So a prefix with `-` gives `false` when an animation waits for an id that would change.
 - **Every call adds the prefix,** also to a name that starts with it. Skipping those would give `a` and `x_a` the same id, `x_a`.

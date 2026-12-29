@@ -17,8 +17,9 @@ const isInTiming = (reference: IdReference): boolean =>
  * id that is not in the document or element stays as it is, and so does
  * everything else in a value.
  *
- * Returns `true`, or `false` when it changed nothing because it could not
- * update every reference: with a `<script>`, an event handler attribute, a
+ * Returns `true`, or `false` when it changed nothing, because a reference to an
+ * id elsewhere would find one of the new ids, for which another prefix helps,
+ * or because it could not update every reference: with a `<script>`, an event handler attribute, a
  * style sheet that is imported or linked, an attribute selector such as
  * `[id^="a"]`, or a prefix with `-` when an animation waits for an id, since
  * `begin="a-b.click"` does not work in browsers. End a prefix with `_` to
@@ -48,7 +49,13 @@ export function prefixIds(parent: SvgParent, prefix: string): boolean {
     ({ attributes }) => attributes.id !== undefined && attributes.id !== "",
   );
   const known = new Set(elements.map(({ attributes }) => attributes.id));
-  const found = references.filter(({ ids }) => ids.some((id) => known.has(id)));
+  const isKnown = ({ ids }: IdReference) => ids.some((id) => known.has(id));
+  const found = references.filter(isKnown);
+  // What refers to an id elsewhere would find one from here.
+  const outside = new Set(
+    references.filter((one) => !isKnown(one)).flatMap(({ ids }) => ids),
+  );
+  if ([...known].some((id) => outside.has(prefix + (id ?? "")))) return false;
   if (prefix.includes("-") && found.some(isInTiming)) return false;
 
   insertPrefix(found, prefix);

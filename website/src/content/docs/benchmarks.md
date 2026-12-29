@@ -128,11 +128,11 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | **References**               |              |             |
 | `findReferences`             | 4.1          | 2.0         |
 | `hasScripts`                 | 1.0          | 0.5         |
-| `prefixClasses`              | 5.7          | 2.5         |
-| `prefixIds`                  | 4.6          | 2.2         |
+| `prefixClasses`              | 5.8          | 2.6         |
+| `prefixIds`                  | 4.7          | 2.2         |
 | **Sprites**                  |              |             |
-| `createSprite`               | 17.4         | 6.9         |
-| `canAddToSprite`             | 12.5         | 5.0         |
+| `createSprite`               | 17.6         | 7.0         |
+| `canAddToSprite`             | 13.4         | 5.4         |
 | **Transforms**               |              |             |
 | `parseTransform`             | 1.4          | 0.7         |
 | `stringifyTransform`         | 1.0          | 0.5         |

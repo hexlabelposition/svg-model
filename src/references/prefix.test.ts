@@ -108,6 +108,22 @@ describe("prefixIds", () => {
     expect(svg).toEqual(before);
   });
 
+  test.each<SvgNode>([
+    element("use", { href: "#x_a" }),
+    element("path", { fill: "url(#x_a)" }),
+    element("g", { "aria-labelledby": "b x_a" }),
+    element("set", { begin: "x_a.click" }),
+    style("#x_a { fill: red }"),
+  ])("changes nothing when a reference would find a new id: %j", (node) => {
+    const svg = element("svg", { id: "a", fill: "url(#a)" }, [node]);
+    const before = structuredClone(svg);
+    expect(prefixIds(svg, "x_")).toBe(false);
+    expect(svg).toEqual(before);
+    expect(prefixIds(svg, "y_")).toBe(true);
+    expect(svg.attributes).toEqual({ id: "y_a", fill: "url(#y_a)" });
+    expect(svg.children).toEqual(before.children);
+  });
+
   test("is not stopped by a text that looks like code", () => {
     const svg = element("svg", { id: "a", "data-note": "javascript:b" });
     expect(prefixIds(svg, "x_")).toBe(true);

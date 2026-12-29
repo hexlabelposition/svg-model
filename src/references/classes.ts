@@ -166,8 +166,9 @@ function scanNames(text: string): Names {
  * style it: in `class="cls-1 icon"` only `cls-1` changes. Values that an
  * animation gives to `class` change as well.
  *
- * Returns `true`, or `false` when it changed nothing because it could not
- * update every name: with a `<script>`, an event handler attribute, a style
+ * Returns `true`, or `false` when it changed nothing, because a class or an
+ * animation that it leaves would be the same as a new name, for which another
+ * prefix helps, or because it could not update every name: with a `<script>`, an event handler attribute, a style
  * sheet that is imported or linked, an attribute selector that compares `class`
  * or `style`, such as `[class^="a"]`, or `@keyframes` whose name is a keyword
  * of `animation`, such as `ease`, or may come from a `var()`.
@@ -190,18 +191,24 @@ export function prefixClasses(parent: SvgParent, prefix: string): boolean {
   checkPrefix(prefix);
   const found = findNames(parent);
   if (found === undefined) return false;
+  const { defined, kept } = found;
+  if ([...defined].some((name) => kept.has(prefix + name))) return false;
   insertPrefix(found.places, prefix);
   return true;
 }
 
 /**
- * Finds the places that `prefixClasses` changes and the names of classes and
- * animations that it leaves, as no `<style>` here has them, or returns
- * `undefined` when it could not change every name.
+ * Finds the places that `prefixClasses` changes, the names of classes and
+ * animations that a `<style>` here has, and those that it leaves, as none has
+ * them, or returns `undefined` when it could not change every name.
  */
-export function findNames(
-  parent: SvgParent,
-): { places: Place[]; kept: ReadonlySet<string> } | undefined {
+export function findNames(parent: SvgParent):
+  | {
+      places: Place[];
+      defined: ReadonlySet<string>;
+      kept: ReadonlySet<string>;
+    }
+  | undefined {
   const elements = listElements(parent);
   if (hasUnknownReferences(parent, elements)) return undefined;
 
@@ -267,5 +274,5 @@ export function findNames(
       }
     }
   }
-  return { places, kept };
+  return { places, defined: new Set([...classes, ...rules]), kept };
 }

@@ -63,6 +63,7 @@ Both return `false` and change nothing when they cannot update every reference: 
 
 - **The prefix** starts with a letter or `_`, followed by letters, digits, `_` and `-`. Anything else throws a `TypeError`.
 - **End it with `_`,** not `-`: in animations, `-` reads as a minus, so `prefixIds` returns `false` where one waits for a changed id.
+- **Choose another prefix** when a name that is not from the document would become one of the new ones: with an element `x` and a link to `#a_x` on the page, the prefix `a_` gives `false`.
 - **Call each once.** A second call adds the prefix again.
 - **Outside of the document,** links such as `icon.svg#a` and scripts of the page still use the old names.
 

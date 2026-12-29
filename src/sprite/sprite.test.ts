@@ -187,6 +187,7 @@ describe("createSprite", () => {
       style(".x{fill:red}"),
       element("path", { class: "x a_x" }),
     );
+    expect(canAddToSprite(one)).toBe(true);
     expect(symbols({ a: one })).toEqual([
       element("symbol", { id: "a" }, [
         style(".a_1_x{fill:red}"),

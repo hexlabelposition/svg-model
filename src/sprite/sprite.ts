@@ -269,6 +269,8 @@ export function createSprite(icons: readonly SvgSpriteIcon[]): SvgDocument {
  * @throws {TypeError} If the document does not have exactly one root element.
  */
 export function canAddToSprite(document: SvgDocument): boolean {
-  // Whether the names in an icon can be changed does not depend on the prefix.
-  return hasSvgRoot(document) && isolate(clone(document), "a_") === undefined;
+  if (!hasSvgRoot(document)) return false;
+  const { ids, classes } = findKeptNames(document);
+  const [prefix = ""] = choosePrefixes(["a"], [...ids, ...classes]);
+  return isolate(clone(document), prefix) === undefined;
 }

@@ -140,6 +140,23 @@ describe("prefixClasses", () => {
     expect(svg).toEqual(before);
   });
 
+  test.each<SvgNode>([
+    element("path", { class: "b x_a" }),
+    element("set", { attributeName: "class", to: "x_a" }),
+    element("path", { style: "animation: x_k 1s" }),
+  ])("changes nothing when a name outside would be a new one: %j", (node) => {
+    const svg = element("svg", { class: "a" }, [
+      style(".a{}@keyframes k{}"),
+      node,
+    ]);
+    const before = structuredClone(svg);
+    expect(prefixClasses(svg, "x_")).toBe(false);
+    expect(svg).toEqual(before);
+    expect(prefixClasses(svg, "y_")).toBe(true);
+    expect(svg.attributes.class).toBe("y_a");
+    expect(svg.children[1]).toEqual(node);
+  });
+
   test("changes nothing with a linked style sheet", () => {
     const document: SvgDocument = {
       type: "document",
