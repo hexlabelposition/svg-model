@@ -1,1 +1,1 @@
-export { createSprite, type SvgSpriteIcon } from "./sprite";
+export { canAddToSprite, createSprite, type SvgSpriteIcon } from "./sprite";

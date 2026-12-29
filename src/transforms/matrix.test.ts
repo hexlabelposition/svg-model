@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
+  canInvertMatrix,
   getTransformMatrix,
   invertMatrix,
   multiplyMatrix,
@@ -121,6 +122,8 @@ describe("invertMatrix", () => {
     expect(invertMatrix(matrixOf("rotate(90)"))).toEqual(
       matrixOf("rotate(-90)"),
     );
+    expect(canInvertMatrix(m(2, 0, 0, 2, 10, 0))).toBe(true);
+    expect(canInvertMatrix(matrixOf("rotate(90)"))).toBe(true);
   });
 
   test.each([
@@ -129,6 +132,7 @@ describe("invertMatrix", () => {
     m(1e200, 0, 0, 1e200, 0, 0),
   ])("returns undefined without an inverse: %j", (matrix) => {
     expect(invertMatrix(matrix)).toBeUndefined();
+    expect(canInvertMatrix(matrix)).toBe(false);
   });
 });
 

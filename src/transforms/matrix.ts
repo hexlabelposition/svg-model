@@ -194,6 +194,21 @@ export function invertMatrix(m: SvgMatrix): SvgMatrix | undefined {
 }
 
 /**
+ * Checks whether a matrix has an inverse, so that {@link invertMatrix} returns
+ * one. A matrix without one, such as that of `scale(0)`, draws everything on a
+ * line or a point, so a point on the screen cannot be mapped back.
+ *
+ * @example
+ * ```ts
+ * canInvertMatrix(getTransformMatrix(parseTransform("scale(2)")!)); // true
+ * canInvertMatrix(getTransformMatrix(parseTransform("scale(0)")!)); // false
+ * ```
+ */
+export function canInvertMatrix(m: SvgMatrix): boolean {
+  return invertMatrix(m) !== undefined;
+}
+
+/**
  * Applies a matrix to a point: `(a·x + c·y + e, b·x + d·y + f)`.
  *
  * @example

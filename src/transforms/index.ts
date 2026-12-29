@@ -1,4 +1,5 @@
 export {
+  canInvertMatrix,
   getTransformMatrix,
   isIdentityMatrix,
   invertMatrix,

@@ -185,6 +185,7 @@ export {
   type SvgReferences,
 } from "./references";
 export {
+  canReplaceShapeWithPath,
   isShape,
   replaceShapeWithPath,
   shapeToPath,
@@ -199,9 +200,10 @@ export {
   type SvgPresentationValue,
   type SvgVersion,
 } from "./spec";
-export { createSprite, type SvgSpriteIcon } from "./sprite";
+export { canAddToSprite, createSprite, type SvgSpriteIcon } from "./sprite";
 export { stringify, type StringifyOptions } from "./stringify";
 export {
+  canInvertMatrix,
   getTransformMatrix,
   invertMatrix,
   isIdentityMatrix,

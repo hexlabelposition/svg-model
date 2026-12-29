@@ -108,3 +108,13 @@ Draw an icon in a page with `<use>`:
 - its `<style>` has a selector without a class or an id, such as `path`, or selects the root;
 - `prefixIds` or `prefixClasses` cannot change it, as with a `<script>`;
 - its root has a `transform`, `clip-path`, `mask` or `filter`.
+
+`canAddToSprite` checks one icon before, so that one bad icon does not stop the others:
+
+```ts
+import * as som from "svg-model";
+// or: import { canAddToSprite } from "svg-model";
+
+som.canAddToSprite(som.parse('<svg><path d="M3 9h18"/></svg>')); // true
+som.canAddToSprite(som.parse("<svg><style>path { fill: red }</style></svg>")); // false
+```

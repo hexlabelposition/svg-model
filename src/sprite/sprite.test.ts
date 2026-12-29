@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { SvgDocument, SvgElement, SvgNode } from "../ast";
-import { createSprite } from "./sprite";
+import { canAddToSprite, createSprite } from "./sprite";
 
 const element = (
   name: string,
@@ -188,6 +188,7 @@ describe("createSprite", () => {
   ])("throws for a root with %j", (attributes) => {
     const document = icon(attributes);
     expect(() => createSprite([{ id: "a", document }])).toThrow(/its root has/);
+    expect(canAddToSprite(document)).toBe(false);
     expect(symbols({ a: icon({ mask: "none" }) })).toHaveLength(1);
   });
 
@@ -210,6 +211,12 @@ describe("createSprite", () => {
       { id: "fine", document: icon(box) },
       { id: "bad", document: icon(box, node) },
     ];
+    const before = structuredClone(icons);
+    expect(icons.map(({ document }) => canAddToSprite(document))).toEqual([
+      true,
+      false,
+    ]);
+    expect(icons).toEqual(before);
     expect(() => createSprite(icons)).toThrow(
       /^The icon "bad" cannot be in a sprite: /,
     );
@@ -229,5 +236,6 @@ describe("createSprite", () => {
       children: [element("g")],
     };
     expect(() => createSprite([{ id: "a", document }])).toThrow(TypeError);
+    expect(canAddToSprite(document)).toBe(false);
   });
 });

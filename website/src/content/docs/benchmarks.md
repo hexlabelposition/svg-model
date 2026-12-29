@@ -114,7 +114,8 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `pathToCubics`               | 3.6          | 1.6         |
 | `simplifyPath`               | 8.1          | 3.5         |
 | `shapeToPath`                | 9.3          | 3.6         |
-| `replaceShapeWithPath`       | 11.0         | 4.1         |
+| `replaceShapeWithPath`       | 11.1         | 4.2         |
+| `canReplaceShapeWithPath`    | 9.9          | 3.8         |
 | `isShape`                    | 0.2          | 0.1         |
 | **Layout**                   |              |             |
 | `getElementMatrix`           | 28.2         | 10.8        |
@@ -131,6 +132,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `prefixIds`                  | 4.4          | 2.1         |
 | **Sprites**                  |              |             |
 | `createSprite`               | 16.6         | 6.6         |
+| `canAddToSprite`             | 12.2         | 4.9         |
 | **Transforms**               |              |             |
 | `parseTransform`             | 1.4          | 0.7         |
 | `stringifyTransform`         | 1.0          | 0.5         |
@@ -138,6 +140,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `getTransformMatrix`         | 1.0          | 0.6         |
 | `multiplyMatrix`             | 0.2          | 0.2         |
 | `invertMatrix`               | 0.2          | 0.2         |
+| `canInvertMatrix`            | 0.3          | 0.2         |
 | `isIdentityMatrix`           | 0.1          | 0.1         |
 | `transformPoint`             | 0.1          | 0.1         |
 | `transformPath`              | 5.9          | 2.6         |

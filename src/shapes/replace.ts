@@ -1,6 +1,6 @@
 import { isElement, localName, type SvgElement } from "../ast";
 import { removeStyleProperty } from "../attributes";
-import { stringifyPath } from "../paths";
+import { stringifyPath, type SvgPathSegment } from "../paths";
 import { shapeToPath } from "./shape-to-path";
 
 /** The attributes that give each shape its outline, which `d` replaces. */
@@ -39,10 +39,9 @@ const geometry: ReadonlyMap<string, readonly string[]> = new Map([
  */
 export function replaceShapeWithPath(element: SvgElement): boolean {
   if (element.name === "path") return true;
-  const names = geometry.get(element.name);
-  if (names === undefined || isOutlineAnimated(element, names)) return false;
-  const path = shapeToPath(element);
-  if (path === undefined) return false;
+  const outline = readOutline(element);
+  if (outline === undefined) return false;
+  const { names, path } = outline;
 
   element.name = "path";
   for (const name of names) {
@@ -54,6 +53,37 @@ export function replaceShapeWithPath(element: SvgElement): boolean {
   removeStyleProperty(element, "d");
   element.attributes.d = stringifyPath(path);
   return true;
+}
+
+/**
+ * Checks whether {@link replaceShapeWithPath} can turn an element into a
+ * `<path>`, without changing it: whether it would return `true`, as it also
+ * does for a `<path>`.
+ *
+ * @example
+ * ```ts
+ * canReplaceShapeWithPath(createElement("circle", { r: 8 })); // true
+ * canReplaceShapeWithPath(createElement("circle", { r: "50%" })); // false
+ * canReplaceShapeWithPath(createElement("text")); // false
+ * ```
+ */
+export function canReplaceShapeWithPath(element: SvgElement): boolean {
+  return element.name === "path" || readOutline(element) !== undefined;
+}
+
+/**
+ * The outline of a basic shape and the attributes it is in, or `undefined`
+ * when a path cannot replace them.
+ */
+function readOutline(
+  element: SvgElement,
+): { names: readonly string[]; path: SvgPathSegment[] } | undefined {
+  const names = geometry.get(element.name);
+  if (names === undefined || isOutlineAnimated(element, names)) {
+    return undefined;
+  }
+  const path = shapeToPath(element);
+  return path && { names, path };
 }
 
 /** Whether an animation in a shape changes one of the attributes. */

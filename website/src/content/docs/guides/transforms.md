@@ -72,7 +72,7 @@ som.transformPoint(both, { x: 1, y: 1 }); // { x: 12, y: 2 }
 som.transformPoint(som.invertMatrix(both)!, { x: 12, y: 2 }); // { x: 1, y: 1 }
 ```
 
-`invertMatrix` returns `undefined` for a matrix without an inverse, such as that of `scale(0)`.
+`invertMatrix` returns `undefined` for a matrix without an inverse, such as that of `scale(0)`. `canInvertMatrix` tells whether it has one.
 
 ## Transform an element
 

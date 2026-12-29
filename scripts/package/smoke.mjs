@@ -81,6 +81,9 @@ same(svg.removeElement(icon, svg.findElement(icon, "path")), true);
 same(svg.stringify(icon), '<svg fill="currentColor"/>');
 
 same(svg.isShape(rect), true);
+same(svg.canReplaceShapeWithPath(rect), true);
+same(svg.canInvertMatrix(matrix), true);
+same(svg.canAddToSprite(document), true);
 same(svg.hasStyleProperty(rect, "fill"), false);
 same(svg.hasAnimations(document), false);
 same(svg.hasScripts(document), false);

@@ -112,6 +112,10 @@ function isolate(document: SvgDocument, prefix: string): string | undefined {
   return undefined;
 }
 
+/** Whether the root of a document is an `<svg>`, whatever its prefix is. */
+const hasSvgRoot = (document: SvgDocument): boolean =>
+  /^(?:.*:)?svg$/.test(getRoot(document).name);
+
 /** Turns the root of an icon into a symbol. */
 function toSymbol(document: SvgDocument, id: string): SvgElement {
   const root = getRoot(document);
@@ -203,10 +207,9 @@ export function createSprite(icons: readonly SvgSpriteIcon[]): SvgDocument {
   const prefixes = choosePrefixes(icons.map(({ id }) => id));
   const symbols = icons.map(({ id, document }, index) => {
     const icon = clone(document);
-    const { name } = getRoot(icon);
-    if (!/^(?:.*:)?svg$/.test(name)) {
+    if (!hasSvgRoot(icon)) {
       throw new TypeError(
-        `The root of the icon ${JSON.stringify(id)} is not an <svg>, but <${name}>`,
+        `The root of the icon ${JSON.stringify(id)} is not an <svg>, but <${getRoot(icon).name}>`,
       );
     }
     const problem = isolate(icon, prefixes[index] ?? "");
@@ -228,4 +231,26 @@ export function createSprite(icons: readonly SvgSpriteIcon[]): SvgDocument {
       },
     ],
   };
+}
+
+/**
+ * Checks whether {@link createSprite} takes an icon, without changing it:
+ * whether its root is an `<svg>`, and nothing in it would change other icons or
+ * lose its own styles in a sprite. Whether the id for it is valid is not
+ * checked.
+ *
+ * To tell why an icon cannot be in a sprite, call `createSprite` with it alone
+ * and read the message of the error.
+ *
+ * @example
+ * ```ts
+ * canAddToSprite(parse('<svg><path d="M3 9h18"/></svg>')); // true
+ * canAddToSprite(parse("<svg><style>path { fill: red }</style></svg>")); // false
+ * ```
+ *
+ * @throws {TypeError} If the document does not have exactly one root element.
+ */
+export function canAddToSprite(document: SvgDocument): boolean {
+  // Whether the names in an icon can be changed does not depend on the prefix.
+  return hasSvgRoot(document) && isolate(clone(document), "a_") === undefined;
 }

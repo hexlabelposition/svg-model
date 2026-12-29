@@ -1,9 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { createElement, type SvgElement } from "../ast";
-import { replaceShapeWithPath } from "./replace";
+import { canReplaceShapeWithPath, replaceShapeWithPath } from "./replace";
 
 /** The element after the call, which has to return `true`. */
 function replaced(element: SvgElement): SvgElement {
+  expect(canReplaceShapeWithPath(element)).toBe(true);
   expect(replaceShapeWithPath(element)).toBe(true);
   return element;
 }
@@ -92,5 +93,27 @@ describe("replaceShapeWithPath", () => {
     const before = structuredClone(element);
     expect(replaceShapeWithPath(element)).toBe(false);
     expect(element).toEqual(before);
+  });
+});
+
+describe("canReplaceShapeWithPath", () => {
+  test.each([
+    createElement("path"),
+    createElement("circle", { r: 8 }),
+    createElement("rect"),
+    createElement("circle", { r: "50%" }),
+    createElement("circle", { r: 8 }, [
+      createElement("animate", { attributeName: "r" }),
+    ]),
+    createElement("circle", { r: 8 }, [
+      createElement("animate", { attributeName: "fill" }),
+    ]),
+    createElement("g"),
+    createElement("svg:rect"),
+  ])("tells what replaceShapeWithPath returns for %j", (element) => {
+    const before = structuredClone(element);
+    const can = canReplaceShapeWithPath(element);
+    expect(element).toEqual(before);
+    expect(can).toBe(replaceShapeWithPath(element));
   });
 });
