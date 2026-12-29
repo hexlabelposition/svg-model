@@ -126,6 +126,29 @@ som.stringify(label);
 
 An element is a plain object, so you can also write it out: `{ type: "element", name: "g", attributes: {}, children: [] }`.
 
+## Check for scripts and animations
+
+`hasScripts` and `hasAnimations` tell whether a document, or an element with what is in it, runs code or moves:
+
+```ts
+import * as som from "svg-model";
+// or: import { hasAnimations, hasScripts } from "svg-model";
+
+const button = som.parse(
+  '<svg onclick="go()"><rect style="animation: a 1s"/></svg>',
+);
+som.hasScripts(button); // true
+som.hasAnimations(button); // true
+```
+
+- **Scripts** are `<script>` elements, event handlers such as `onclick`, and `javascript:` links.
+- **Animations** are elements such as `<animate>` and `<set>`, and the CSS property `animation`. A `transition` does not count, since it needs something else to change first.
+- **Only the document is read,** not style sheets, images or pages it links to.
+
+:::caution
+`hasScripts` is not a security check. An SVG for which it returns `false` can still load files from other servers or hold HTML in a `<foreignObject>`. Before you put an SVG from someone else into a page, sanitize it with a tool made for that.
+:::
+
 ## Copy
 
 Functions that change a document change the one you pass. To keep the original, copy it with `clone`, which takes a document or any node:

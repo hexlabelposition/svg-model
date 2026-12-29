@@ -46,6 +46,7 @@ export {
   getStyleProperty,
   getViewBox,
   hasClass,
+  hasStyleProperty,
   parseAngle,
   parseInteger,
   parseKeyword,
@@ -117,6 +118,7 @@ export {
   getAllElementMatrices,
   getElementBounds,
   getElementMatrix,
+  hasAnimations,
   transformElement,
   type ElementBoundsOptions,
   type FitViewBoxOptions,
@@ -176,6 +178,7 @@ export {
 } from "./paths";
 export {
   findReferences,
+  hasScripts,
   prefixClasses,
   prefixIds,
   type SvgReference,

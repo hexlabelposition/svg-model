@@ -278,14 +278,20 @@ const linksStyleSheet = (parent: SvgParent): boolean =>
   );
 
 /**
- * Whether an element runs code, which may look up any element by its id or
- * class: a `<script>`, an event handler or a `javascript:` link.
+ * A `javascript:` URL, alone or as one of the values of an animation. Browsers
+ * skip spaces and control characters before it, and line breaks and tabs in it.
  */
-const runsCode = (element: SvgElement): boolean =>
-  localName(element) === "script" ||
+const codeUrl = /(?:^|;)[^!-~]*j\s*a\s*v\s*a\s*s\s*c\s*r\s*i\s*p\s*t\s*:/i;
+
+/**
+ * Whether an element runs code, which may look up any element by its id or
+ * class: a `<script>`, an event handler or a `javascript:` link, also one that
+ * an animation sets. In HTML, the names of event handlers can be in any case.
+ */
+export const runsCode = (element: SvgElement): boolean =>
+  localName(element).toLowerCase() === "script" ||
   Object.entries(element.attributes).some(
-    ([name, value]) =>
-      name.startsWith("on") || (isHref(name) && /^\s*javascript:/i.test(value)),
+    ([name, value]) => /^on/i.test(name) || codeUrl.test(value),
   );
 
 /**

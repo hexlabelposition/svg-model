@@ -57,6 +57,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `parseStyle`                 | 2.0          | 0.9         |
 | `stringifyStyle`             | 2.1          | 1.0         |
 | `getStyleProperty`           | 2.1          | 1.0         |
+| `hasStyleProperty`           | 2.1          | 1.0         |
 | `setStyleProperty`           | 2.6          | 1.2         |
 | `removeStyleProperty`        | 1.8          | 0.9         |
 | **Typed reads**              |              |             |
@@ -122,8 +123,10 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `getAllElementBounds`        | 35.1         | 13.5        |
 | `fitViewBox`                 | 38.6         | 14.8        |
 | `transformElement`           | 7.0          | 3.0         |
+| `hasAnimations`              | 3.9          | 1.5         |
 | **References**               |              |             |
-| `findReferences`             | 3.9          | 1.9         |
+| `findReferences`             | 4.0          | 1.9         |
+| `hasScripts`                 | 0.6          | 0.4         |
 | `prefixClasses`              | 5.2          | 2.4         |
 | `prefixIds`                  | 4.4          | 2.1         |
 | **Sprites**                  |              |             |
@@ -143,16 +146,16 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `minifyAllPaths`             | 6.9          | 2.7         |
 | `minifyAllTransforms`        | 5.2          | 2.2         |
 | `getPathPrecision`           | 0.3          | 0.3         |
-| `roundAllPaths`              | 19.7         | 7.8         |
-| `simplifyAllPaths`           | 20.6         | 8.3         |
+| `roundAllPaths`              | 19.7         | 7.9         |
+| `simplifyAllPaths`           | 20.7         | 8.4         |
 | `applyTransformsToPaths`     | 18.2         | 7.3         |
 | `removeMetadata`             | 0.6          | 0.3         |
 | `removeEditorData`           | 2.2          | 1.0         |
-| `removeUnusedIds`            | 4.0          | 1.9         |
+| `removeUnusedIds`            | 4.0          | 2.0         |
 | `removeUnusedNamespaces`     | 0.7          | 0.4         |
-| `removeInvisibleElements`    | 29.6         | 11.8        |
-| `removeRedundantAttributes`  | 13.7         | 5.3         |
-| `optimizeDocument`           | 69.7         | 25.8        |
+| `removeInvisibleElements`    | 29.7         | 11.9        |
+| `removeRedundantAttributes`  | 13.8         | 5.3         |
+| `optimizeDocument`           | 69.8         | 25.8        |
 | `optimizeSvgString`          | 89.5         | 32.3        |
 | `removeFormattingWhitespace` | 1.5          | 0.7         |
 

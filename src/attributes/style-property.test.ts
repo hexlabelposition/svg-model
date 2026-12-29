@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { SvgElement } from "../ast";
 import {
   getStyleProperty,
+  hasStyleProperty,
   readProperty,
   removeStyleProperty,
   setStyleProperty,
@@ -138,5 +139,36 @@ describe("removeStyleProperty", () => {
     const empty = path("");
     removeStyleProperty(empty, "fill");
     expect(empty.attributes).toEqual({ style: "" });
+  });
+});
+
+describe("hasStyleProperty", () => {
+  test.each([
+    ["fill: red", "fill", true],
+    ["FILL: red", "fill", true],
+    ["fill: none", "fill", true],
+    ["--a: 1", "--a", true],
+    ["--a: 1", "--A", false],
+    ["fill:", "fill", false],
+    ["stroke: fill", "fill", false],
+    ["", "fill", false],
+  ])("%j sets %s: %j", (style, name, expected) => {
+    const attributes = { fill: "red", style };
+    expect(
+      hasStyleProperty(
+        { type: "element", name: "path", attributes, children: [] },
+        name,
+      ),
+    ).toBe(expected);
+  });
+
+  test("does not count an attribute", () => {
+    const attributes = { fill: "red" };
+    expect(
+      hasStyleProperty(
+        { type: "element", name: "path", attributes, children: [] },
+        "fill",
+      ),
+    ).toBe(false);
   });
 });

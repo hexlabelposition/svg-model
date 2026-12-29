@@ -669,7 +669,7 @@ A pass is **safe** when the file, shown on its own, as in `<img>` or a CSS `back
 
 - Rendering, canvas or editor UI.
 - Parsing JSX/TSX.
-- Sanitizing SVG. Parsed documents keep scripts, event handlers and external references and must not be injected into a page as is.
+- Sanitizing SVG. Parsed documents keep scripts, event handlers and external references and must not be injected into a page as is. `hasScripts` tells whether a document runs code, not whether it is safe.
 - Interpreting the DTD beyond text entities, or resolving namespace URIs.
 - Every optimization SVGO has: passes are added one at a time, each safe on its own ([Optimization](#optimization)).
 - Complete coverage of the SVG specification: modules cover attribute values one kind at a time ([Modules](#modules)).

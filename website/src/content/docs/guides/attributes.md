@@ -42,9 +42,10 @@ Properties in the `style` attribute are read and changed one by one. The rest of
 
 ```ts
 import * as som from "svg-model";
-// or: import { getStyleProperty, removeStyleProperty, setStyleProperty } from "svg-model";
+// or: import { getStyleProperty, hasStyleProperty, removeStyleProperty, setStyleProperty } from "svg-model";
 
 som.getStyleProperty(rect, "fill"); // "red"
+som.hasStyleProperty(rect, "opacity"); // false: only an attribute
 
 som.setStyleProperty(rect, "fill", "green");
 som.removeStyleProperty(rect, "stroke");

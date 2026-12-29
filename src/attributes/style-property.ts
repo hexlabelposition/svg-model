@@ -35,6 +35,22 @@ export function getStyleProperty(
 }
 
 /**
+ * Checks whether the `style` attribute of an element sets a property, whatever
+ * the value is. As in {@link getStyleProperty}, a presentation attribute such
+ * as `fill="red"` or a `<style>` sheet does not count.
+ *
+ * @example
+ * ```ts
+ * // <path fill="red" style="stroke: none"/>
+ * hasStyleProperty(path, "stroke"); // true
+ * hasStyleProperty(path, "fill"); // false
+ * ```
+ */
+export function hasStyleProperty(element: SvgElement, name: string): boolean {
+  return getStyleProperty(element, name) !== undefined;
+}
+
+/**
  * Returns the value an element sets for a property, in `style`, without
  * `!important`, or else as an attribute, as it is written there. In an
  * attribute, `!important` is not valid, so it stays in the text.

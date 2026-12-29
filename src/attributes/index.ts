@@ -20,6 +20,7 @@ export {
 export { parseStyle, stringifyStyle } from "./style";
 export {
   getStyleProperty,
+  hasStyleProperty,
   removeStyleProperty,
   setStyleProperty,
 } from "./style-property";

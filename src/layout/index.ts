@@ -1,3 +1,4 @@
+export { hasAnimations } from "./animations";
 export { fitViewBox, type FitViewBoxOptions } from "./fit";
 export {
   getAllElementBounds,
