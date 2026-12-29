@@ -126,10 +126,45 @@ describe("invertMatrix", () => {
     expect(canInvertMatrix(matrixOf("rotate(90)"))).toBe(true);
   });
 
+  test.each([1e-300, 1e-200, 1e-160, 1e160, 1e200, 1e300])(
+    "undoes a scale of %d",
+    (scale) => {
+      const { a, d, ...rest } = invertMatrix(m(scale, 0, 0, scale, 0, 0)) ?? {};
+      expect((a ?? 0) * scale).toBeCloseTo(1, 12);
+      expect(d).toBe(a);
+      expect(rest).toEqual({ b: 0, c: 0, e: 0, f: 0 });
+    },
+  );
+
+  test("gives a matrix that multiplies to about the identity", async () => {
+    const number = fc.double({ min: -100, max: 100, noNaN: true });
+    await fc.assert(
+      fc.property(
+        fc.tuple(number, number, number, number, number, number),
+        ([a, b, c, d, e, f]) => {
+          fc.pre(Math.abs(a * d - b * c) > 1);
+          const given = m(a, b, c, d, e, f);
+          const inverse = invertMatrix(given);
+          expect(inverse).toBeDefined();
+          if (inverse === undefined) return;
+          const product = multiplyMatrix(given, inverse);
+          const expected = m(1, 0, 0, 1, 0, 0);
+          for (const key of ["a", "b", "c", "d", "e", "f"] as const) {
+            expect(product[key]).toBeCloseTo(expected[key], 6);
+          }
+        },
+      ),
+    );
+  });
+
   test.each([
     m(0, 0, 0, 0, 0, 0),
     m(1, 2, 2, 4, 5, 6),
-    m(1e200, 0, 0, 1e200, 0, 0),
+    m(1e200, 2e200, 2e200, 4e200, 0, 0),
+    m(1e-309, 0, 0, 1, 0, 0),
+    m(1e-200, 0, 0, 1e-200, 1e200, 0),
+    m(Infinity, 0, 0, 1, 0, 0),
+    m(1, 0, 0, 1, NaN, 0),
   ])("returns undefined without an inverse: %j", (matrix) => {
     expect(invertMatrix(matrix)).toBeUndefined();
     expect(canInvertMatrix(matrix)).toBe(false);

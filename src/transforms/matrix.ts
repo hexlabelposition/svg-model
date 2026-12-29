@@ -170,8 +170,8 @@ export function getTransformMatrix(
 
 /**
  * Returns the inverse of a matrix, which undoes it, or `undefined` if the
- * matrix has none: when its determinant `a·d − b·c` is 0, as for
- * `scale(0)`, or not finite.
+ * matrix has none: when its determinant `a·d − b·c` is 0, as for `scale(0)`.
+ * It is also `undefined` when a number of the inverse would not be finite.
  *
  * @example
  * ```ts
@@ -181,16 +181,24 @@ export function getTransformMatrix(
  * ```
  */
 export function invertMatrix(m: SvgMatrix): SvgMatrix | undefined {
-  const determinant = m.a * m.d - m.b * m.c;
-  if (determinant === 0 || !Number.isFinite(determinant)) return undefined;
-  return matrix(
-    m.d / determinant,
-    -m.b / determinant,
-    -m.c / determinant,
-    m.a / determinant,
-    (m.c * m.f - m.d * m.e) / determinant,
-    (m.b * m.e - m.a * m.f) / determinant,
+  const { e, f } = m;
+  // Products of very small or large numbers would become 0 or infinite. A
+  // power of two brings the largest to about 1 and changes no digit.
+  const largest = Math.max(...[m.a, m.b, m.c, m.d].map(Math.abs));
+  const scale = 2 ** Math.min(-Math.floor(Math.log2(largest)), 1023);
+  const [a, b, c, d] = [m.a * scale, m.b * scale, m.c * scale, m.d * scale];
+  const determinant = a * d - b * c;
+  if (determinant === 0) return undefined;
+  const over = (value: number): number => (value / determinant) * scale;
+  const inverse = matrix(
+    over(d),
+    over(-b),
+    over(-c),
+    over(a),
+    over(c * f - d * e),
+    over(b * e - a * f),
   );
+  return Object.values(inverse).every(Number.isFinite) ? inverse : undefined;
 }
 
 /**

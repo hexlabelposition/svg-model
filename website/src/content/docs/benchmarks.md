@@ -139,8 +139,8 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `minifyTransform`            | 3.5          | 1.5         |
 | `getTransformMatrix`         | 1.0          | 0.6         |
 | `multiplyMatrix`             | 0.2          | 0.2         |
-| `invertMatrix`               | 0.2          | 0.2         |
-| `canInvertMatrix`            | 0.3          | 0.2         |
+| `invertMatrix`               | 0.4          | 0.3         |
+| `canInvertMatrix`            | 0.4          | 0.3         |
 | `isIdentityMatrix`           | 0.1          | 0.1         |
 | `transformPoint`             | 0.1          | 0.1         |
 | `transformPath`              | 5.9          | 2.6         |
@@ -151,15 +151,15 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `getPathPrecision`           | 0.3          | 0.3         |
 | `roundAllPaths`              | 19.9         | 7.9         |
 | `simplifyAllPaths`           | 20.9         | 8.4         |
-| `applyTransformsToPaths`     | 18.4         | 7.4         |
+| `applyTransformsToPaths`     | 18.6         | 7.4         |
 | `removeMetadata`             | 0.6          | 0.3         |
 | `removeEditorData`           | 2.2          | 1.0         |
 | `removeUnusedIds`            | 4.2          | 2.0         |
 | `removeUnusedNamespaces`     | 0.7          | 0.4         |
 | `removeInvisibleElements`    | 30.0         | 12.0        |
 | `removeRedundantAttributes`  | 13.9         | 5.4         |
-| `optimizeDocument`           | 70.1         | 26.0        |
-| `optimizeSvgString`          | 89.8         | 32.4        |
+| `optimizeDocument`           | 70.2         | 26.1        |
+| `optimizeSvgString`          | 89.9         | 32.5        |
 | `removeFormattingWhitespace` | 1.5          | 0.7         |
 
 ## Optimization
