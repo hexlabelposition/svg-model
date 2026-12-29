@@ -47,6 +47,15 @@ describe("getPathPrecision", () => {
     expect(getPathPrecision(box(0), matrixOf(""))).toBe(undefined);
   });
 
+  test.each([
+    [1e-94, 99],
+    [1e-95, 100],
+    [1e-96, undefined],
+    [1e-200, undefined],
+  ])("gives a drawing of %d %s places", (size, places) => {
+    expect(getPathPrecision(box(size), matrixOf(""))).toBe(places);
+  });
+
   test("keeps the error within 10⁻⁴ of the drawing", async () => {
     const value = fc.double({ min: -100, max: 100, noNaN: true });
     await fc.assert(
@@ -59,7 +68,7 @@ describe("getPathPrecision", () => {
         (size, a, b, c, d) => {
           const matrix = { a, b, c, d, e: 0, f: 0 };
           const places = getPathPrecision(box(size), matrix);
-          if (places === undefined || places === 100) return;
+          if (places === undefined) return;
           // One and a half units, stretched by the matrix at most by the
           // sum of the absolute values of a column.
           const error = 1.5 * 10 ** -places;

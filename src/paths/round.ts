@@ -5,7 +5,7 @@ import type { SvgArcTo, SvgPathSegment } from "./types";
  * The most decimal places `roundPath` accepts, as `Number.prototype.toFixed`
  * does.
  */
-const maxDecimals = 100;
+export const maxDecimals = 100;
 
 /**
  * Whether the radii of an arc are too small to reach its end point, so that

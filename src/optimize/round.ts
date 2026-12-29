@@ -1,5 +1,6 @@
 import type { SvgDocument } from "../ast";
 import {
+  maxDecimals,
   minifyPath,
   normalizePath,
   roundPath,
@@ -68,8 +69,9 @@ function roundArcs(
   allowed: number,
 ): SvgPathSegment[] | undefined {
   const points = arcPoints(path);
-  for (let more = 0; more <= morePlaces; more++) {
-    const rounded = roundPath(path, decimals + more);
+  const most = Math.min(decimals + morePlaces, maxDecimals);
+  for (let places = decimals; places <= most; places++) {
+    const rounded = roundPath(path, places);
     if (points.length === 0) return rounded;
     const moved = arcPoints(rounded);
     const isClose = points.every(([x, y], index) => {
@@ -106,8 +108,8 @@ function roundArcs(
  * - paths in or under an element with a `transform` that does not parse, a
  *   `style` that sets such a property, or an `<animateTransform>` or
  *   `<animateMotion>` child;
- * - paths a singular matrix draws nothing of, and path data that does not
- *   parse.
+ * - paths a singular matrix draws nothing of, paths that need more than 100
+ *   places, and path data that does not parse.
  *
  * @example
  * ```ts

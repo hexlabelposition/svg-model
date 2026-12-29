@@ -184,6 +184,26 @@ describe("roundAllPaths", () => {
     });
   });
 
+  test.each([
+    // It needs more places than there are.
+    ["1e-105", "M0 0 L1e-105 0 L0 1e-105Z"],
+    // The ends need 100, and the arc more.
+    ["1e-95", "M0 0 A1e-95 1e-95 0 0 1 1e-95 0"],
+    ["1e-94", "M0 0 A1e-94 1e-94 0 0 1 1e-94 0"],
+  ])("keeps the outline of a drawing of %s", (size, tiny) => {
+    const root = element("svg", { viewBox: `0 0 ${size} ${size}` }, [
+      element("path", { d: tiny }),
+    ]);
+    const [rounded = ""] = paths(round(root));
+    const from = getPathBounds(parsePath(tiny) ?? []);
+    const to = getPathBounds(parsePath(rounded) ?? []);
+    expect(from).toBeDefined();
+    for (const side of ["x", "y", "width", "height"] as const) {
+      const moved = Math.abs((from?.[side] ?? 0) - (to?.[side] ?? 9));
+      expect(moved).toBeLessThan(Number(size) * 1e-3);
+    }
+  });
+
   test("rounds under a <style> that does not move elements", () => {
     const root = icon(
       element("style", {}, [{ type: "text", value: ".a { fill: red }" }]),

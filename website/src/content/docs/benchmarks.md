@@ -148,7 +148,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `removeComments`             | 0.6          | 0.3         |
 | `minifyAllPaths`             | 6.9          | 2.7         |
 | `minifyAllTransforms`        | 5.2          | 2.2         |
-| `getPathPrecision`           | 0.3          | 0.3         |
+| `getPathPrecision`           | 0.4          | 0.3         |
 | `roundAllPaths`              | 19.9         | 7.9         |
 | `simplifyAllPaths`           | 20.9         | 8.4         |
 | `applyTransformsToPaths`     | 18.6         | 7.4         |
@@ -159,7 +159,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `removeInvisibleElements`    | 30.0         | 12.0        |
 | `removeRedundantAttributes`  | 13.9         | 5.4         |
 | `optimizeDocument`           | 70.2         | 26.1        |
-| `optimizeSvgString`          | 89.9         | 32.5        |
+| `optimizeSvgString`          | 90.0         | 32.5        |
 | `removeFormattingWhitespace` | 1.5          | 0.7         |
 
 ## Optimization

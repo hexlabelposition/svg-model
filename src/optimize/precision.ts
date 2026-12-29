@@ -1,4 +1,5 @@
 import type { SvgViewBox } from "../attributes";
+import { maxDecimals } from "../paths";
 import type { SvgMatrix } from "../transforms";
 
 /**
@@ -6,9 +7,6 @@ import type { SvgMatrix } from "../transforms";
  * of the drawing (ARCHITECTURE.md#precision).
  */
 export const tolerance = 1e-4;
-
-/** The most decimal places `roundPath` accepts. */
-const maxDecimals = 100;
 
 /**
  * Returns how much a matrix stretches a length at most: the larger singular
@@ -26,7 +24,9 @@ export function largestStretch({ a, b, c, d }: SvgMatrix): number {
 /**
  * Returns the fewest decimal places to round the path data of an element to
  * so that no point of it moves by more than 10⁻⁴ of the larger side of the
- * drawing, or `undefined` when the matrix draws nothing.
+ * drawing, or `undefined` when the path should not be rounded: the matrix or
+ * the `viewBox` draws nothing, or even the 100 places that `roundPath` takes at
+ * most are too few.
  *
  * `viewBox` is the drawing, usually the `viewBox` of the root `<svg>`, and
  * `matrix` maps the coordinates of the element to those of the drawing: the
@@ -58,8 +58,9 @@ export function getPathPrecision(
   }
   const allowed = (tolerance * size) / stretch;
   let decimals = 0;
-  while (1.5 * 10 ** -decimals > allowed && decimals < maxDecimals) {
+  while (1.5 * 10 ** -decimals > allowed) {
     decimals++;
+    if (decimals > maxDecimals) return undefined;
   }
   return decimals;
 }
