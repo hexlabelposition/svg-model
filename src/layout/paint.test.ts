@@ -397,6 +397,21 @@ function hasCusp(d: string): boolean {
   return false;
 }
 
+/** A line written as a curve, which stops at its control point. */
+const straightCurve: [SvgElement] = [
+  svg(
+    element(
+      "g",
+      { transform: "scale(-1 1.2)" },
+      path("M0 -11Q-2 2 -2 2", {
+        "stroke-width": "7",
+        "stroke-miterlimit": "1",
+        transform: "rotate(30)",
+      }),
+    ),
+  ),
+];
+
 /** Short lines and curves that end or turn back within half the stroke. */
 const turningBack = [
   ["M0 0L-1 -2Q0 0 -1 -2", {}],
@@ -426,6 +441,28 @@ const turningBack = [
     ),
   ),
 ]);
+
+describe("painted bounds of a curve that is a line", () => {
+  // The curves stop at an end, which rounding must not take for a turn.
+  test.each([
+    ["M0 -11Q-2 2 -2 2", "M0 -11L-2 2"],
+    ["M-15 15Q-5 4 -5 4", "M-15 15L-5 4"],
+    ["M3 6Q3 6 -3 -7", "M3 6L-3 -7"],
+    ["M0.1 0.7C2.3 9.1 2.3 9.1 2.3 9.1", "M0.1 0.7L2.3 9.1"],
+    ["M0.1 0.7C0.1 0.7 2.3 9.1 2.3 9.1", "M0.1 0.7L2.3 9.1"],
+    ["M0.1 0.7C0.1 0.7 0.1 0.7 2.3 9.1", "M0.1 0.7L2.3 9.1"],
+  ])("%s", (curve, line) => {
+    for (const transform of ["", "rotate(30)", "scale(-1 1.2) rotate(30)"]) {
+      const [actual, expected] = [curve, line].map((d) =>
+        paintedOf(svg(path(d, { "stroke-width": "7", transform }))),
+      );
+      expect(actual).toHaveLength(4);
+      for (const [index, value] of (expected ?? []).entries()) {
+        expect(actual?.[index]).toBeCloseTo(value, 9);
+      }
+    }
+  });
+});
 
 describe("painted bounds in browsers", () => {
   test.skipIf(browser.document === undefined)(
@@ -497,7 +534,10 @@ describe("painted bounds in browsers", () => {
             expect(Math.min(...inside), message).toBeGreaterThan(-5 - round);
           }
         }),
-        { numRuns: 300, examples: [...turningBack, nearLimit, flatCusp] },
+        {
+          numRuns: 300,
+          examples: [...turningBack, nearLimit, flatCusp, straightCurve],
+        },
       );
     },
   );

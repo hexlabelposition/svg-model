@@ -112,9 +112,9 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | **Layout**                   |              |             |
 | `getElementMatrix`           | 28.2         | 10.8        |
 | `getAllElementMatrices`      | 28.1         | 10.7        |
-| `getElementBounds`           | 35.3         | 13.5        |
-| `getAllElementBounds`        | 34.9         | 13.4        |
-| `fitViewBox`                 | 38.5         | 14.7        |
+| `getElementBounds`           | 35.4         | 13.6        |
+| `getAllElementBounds`        | 35.0         | 13.5        |
+| `fitViewBox`                 | 38.6         | 14.8        |
 | `transformElement`           | 7.0          | 3.0         |
 | **References**               |              |             |
 | `findReferences`             | 3.9          | 1.9         |
@@ -143,10 +143,10 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `removeEditorData`           | 2.2          | 1.0         |
 | `removeUnusedIds`            | 4.0          | 1.9         |
 | `removeUnusedNamespaces`     | 0.7          | 0.4         |
-| `removeInvisibleElements`    | 29.5         | 11.8        |
+| `removeInvisibleElements`    | 29.6         | 11.8        |
 | `removeRedundantAttributes`  | 13.7         | 5.3         |
-| `optimizeDocument`           | 69.6         | 25.7        |
-| `optimizeSvgString`          | 89.3         | 32.2        |
+| `optimizeDocument`           | 69.7         | 25.8        |
+| `optimizeSvgString`          | 89.4         | 32.2        |
 | `removeFormattingWhitespace` | 1.5          | 0.7         |
 
 ## Optimization

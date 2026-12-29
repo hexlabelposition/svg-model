@@ -69,6 +69,11 @@ function toLine(from: Vector, to: Vector): Piece | undefined {
   return start && { from, to, start, end: start };
 }
 
+const same = (a: Vector, b: Vector): boolean => a[0] === b[0] && a[1] === b[1];
+
+/** How far from the end of a curve that stops there rounding may put it. */
+const nearEnd = 1e-6;
+
 /** Returns a cubic curve, or a quadratic one when `p3` is left out. */
 function toBezier(
   from: Vector,
@@ -91,6 +96,10 @@ function toBezier(
     subtract(to, from),
   );
   if (start === undefined || end === undefined) return undefined;
+  // Where a control point is at an end, the curve only stops there, but
+  // rounding may put that inside of it, as if it turned back.
+  const low = same(p1, from) ? nearEnd : 0;
+  const high = same(p3 === undefined ? p1 : p2, to) ? 1 - nearEnd : 1;
   // The derivative divided by 3 is `a t² + b t + c`.
   const a = add(subtract(to, from), subtract(c2, c1), -3);
   const b = add(add(add([0, 0], from, 2), c1, -4), c2, 2);
@@ -110,7 +119,10 @@ function toBezier(
       },
       first: (t) => add([0, 0], add(add(c, b, t), a, t * t), 3),
       second: (t) => add([0, 0], add(b, a, 2 * t), 3),
-      turns: (r) => quadraticRoots(dot(r, a), dot(r, b), dot(r, c)),
+      turns: (r) =>
+        quadraticRoots(dot(r, a), dot(r, b), dot(r, c)).filter(
+          (t) => t > low && t < high,
+        ),
     },
   };
 }
