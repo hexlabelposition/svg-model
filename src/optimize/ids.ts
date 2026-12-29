@@ -1,4 +1,4 @@
-import { listElements, type SvgParent } from "../ast";
+import { listElements, localName, type SvgParent } from "../ast";
 import { findIdReferences } from "../references";
 
 /**
@@ -22,8 +22,10 @@ const externalTargets: ReadonlySet<string> = new Set(["view", "symbol"]);
  * An id counts as used when an `href` or `xlink:href` links to it, also one
  * that an animation sets, a `url(#…)` in any attribute or `<style>` names it,
  * a `<style>` selects by it, an animation's `begin` or `end` waits for it, or
- * an `aria-*` attribute lists it. Ids are kept on `<view>` and `<symbol>`, which are
- * there for links from outside, and ids with anything but letters, digits, `_` and `-`. A document with a
+ * an `aria-*` attribute lists it. Ids are kept on `<view>` and `<symbol>`,
+ * whatever their namespace prefix is, since these are there for links from
+ * outside, and so are ids other than an ASCII letter or `_` followed by
+ * letters, digits, `_` and `-`: `path12` may go, `123` stays. A document with a
  * `<script>`, an event handler attribute, a style sheet it imports or links
  * with `<?xml-stylesheet?>`, or an attribute selector such as `[id^="a"]`,
  * which may find any id, keeps every id.
@@ -50,7 +52,7 @@ export function removeUnusedIds(parent: SvgParent): void {
       id === undefined ||
       referenced.has(id) ||
       !plainId.test(id) ||
-      externalTargets.has(element.name)
+      externalTargets.has(localName(element))
     ) {
       continue;
     }

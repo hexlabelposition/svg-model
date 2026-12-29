@@ -118,7 +118,7 @@ som.stringify(drawing);
 // <svg><path d="M0 0h9v9"/></svg>
 ```
 
-`removeUnusedIds` keeps the ids of `<symbol>` and `<view>`, which are there for links from outside, and every id in a document with a `<script>`. `removeMetadata` keeps `<title>` and `<desc>`, which screen readers use. After `removeEditorData`, the editor that made the file no longer finds its layers and guides.
+`removeUnusedIds` keeps the ids of `<symbol>` and `<view>`, which are there for links from outside, and every id in a document with a `<script>`. It removes only ids that start with a letter or `_` and go on with letters, digits, `_` and `-`: `path12` may go, `123` stays. `removeMetadata` keeps `<title>` and `<desc>`, which screen readers use. After `removeEditorData`, the editor that made the file no longer finds its layers and guides.
 
 ## Paths
 

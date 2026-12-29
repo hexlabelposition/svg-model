@@ -649,7 +649,7 @@ A pass is **safe** when the file, shown on its own, as in `<img>` or a CSS `back
 `removeMetadata`, `removeEditorData` and `removeUnusedIds` remove data that draws nothing but that someone else may read: a page, a link to `file.svg#id`, or an editor that opens the file again.
 
 - **Editors are recognized by the URI of their namespace,** whatever its prefix.
-- **Some unused ids stay:** those of `<view>` and `<symbol>`, which are only there for links from outside, and those with anything but ASCII letters, digits, `_` and `-`, which editors rarely generate.
+- **Some unused ids stay:** those of `<view>` and `<symbol>`, which are only there for links from outside, whatever their prefix is, and those that are not an ASCII letter or `_` followed by letters, digits, `_` and `-`, such as `123`, which editors rarely generate.
 - **`removeUnusedNamespaces` is not a context pass:** a declaration nobody uses changes nothing anyone reads.
 
 ### Compared with SVGO

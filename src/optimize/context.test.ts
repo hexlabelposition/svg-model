@@ -229,11 +229,14 @@ describe("removeUnusedIds", () => {
     expect(svg.children[0]).toEqual(element("g"));
   });
 
-  test.each(["view", "symbol"])("keeps the id of <%s>", (name) => {
-    const svg = element("svg", {}, [element(name, { id: "x" })]);
-    removeUnusedIds(svg);
-    expect(svg.children[0]).toEqual(element(name, { id: "x" }));
-  });
+  test.each(["view", "symbol", "svg:view", "svg:symbol"])(
+    "keeps the id of <%s>",
+    (name) => {
+      const svg = element("svg", {}, [element(name, { id: "x" })]);
+      removeUnusedIds(svg);
+      expect(svg.children[0]).toEqual(element(name, { id: "x" }));
+    },
+  );
 
   test.each(["a.b", "a:b", "1a", "a b"])("keeps the id %j", (id) => {
     const svg = element("svg", {}, [element("g", { id })]);
