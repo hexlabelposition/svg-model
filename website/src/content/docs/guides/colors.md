@@ -111,7 +111,7 @@ som.stringify(logo);
 It does what a loop over `replaceColor` would miss:
 
 - **Shapes without a `fill`** are black, although no color is written. In a document, the root gets a `fill` for them.
-- **Masks** stay as they are, since black and white in a `<mask>` mean hidden and shown.
+- **Masks** stay as they are, since black and white in a `<mask>` mean hidden and shown. So does what a mask is drawn with, such as a gradient or the target of a `<use>`, also where the drawing itself uses it.
 - **`none` and transparent colors** stay, so nothing appears that was not visible. A half-transparent color is replaced as a whole, with its alpha; `opacity` and `fill-opacity` stay.
 
 A rule in a `<style>` is changed wherever it applies, also in a mask. A gradient gets the same color at every stop, but a stop without a `stop-color` stays black.

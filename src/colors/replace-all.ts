@@ -1,11 +1,13 @@
 import {
   getRoot,
   isElement,
+  listElements,
   localName,
   type SvgElement,
   type SvgParent,
 } from "../ast";
-import { readProperty } from "../attributes";
+import { readProperty, setStyleProperty } from "../attributes";
+import { drawnIds } from "../references";
 import type { SvgColor } from "./color";
 import { normalizeColor } from "./normalize";
 import { formatGiven } from "./replace";
@@ -45,9 +47,11 @@ const isTransparent = (color: SvgColor): boolean => {
  * too: it is written as the `fill` of the root. An element alone does not tell
  * what it inherits, so there only written colors are replaced.
  *
- * The content of a `<mask>` keeps its colors, since they say what the mask
- * hides. Selectors are not matched, so a rule of a `<style>` is changed for
- * every element, also in a mask. A gradient gets the same color at every stop
+ * A `<mask>` keeps its colors, since they say what it hides, and so does what
+ * it is drawn with, such as a gradient or the target of a `<use>`, even if
+ * something outside of the mask uses it as well. Selectors are not matched, so
+ * a rule of a `<style>` is changed for every element, also in a mask, and what
+ * only such a rule refers to is not kept. A gradient gets the same color at every stop
  * with a `stop-color`.
  *
  * @example
@@ -68,49 +72,121 @@ export function replaceAllColors(
 ): number {
   const replacement = formatGiven(color);
   const root = parent.type === "document" ? getRoot(parent) : parent;
-  const masks: [SvgElement, Inherited][] = [];
-  /** The shapes that are black because nothing sets a `fill`. */
-  const black: SvgElement[] = [];
-  let count = 0;
 
+  // Everything is read before the first color is replaced.
+  const inheritedBy = new Map<SvgElement, Inherited>();
+  /** The elements that are black when nothing sets a `fill`. */
+  const black: SvgElement[] = [];
   const visit = (element: SvgElement, inherited: Inherited): void => {
-    const name = localName(element);
-    if (name === "mask") {
-      masks.push([element, inherited]);
-      return;
-    }
-    // Read before the colors are replaced.
+    inheritedBy.set(element, inherited);
     const own = { ...inherited };
     for (const property of inheritedProperties) {
       const text = readProperty(element, property)?.text;
-      if (text !== undefined && text.trim() !== "inherit") own[property] = text;
+      if (text !== undefined && !isInherit(property, text)) {
+        own[property] = text;
+      }
     }
-    if (own.fill === undefined && filled.has(name)) black.push(element);
-    scanElement(element, (use) => {
-      if (use.color === undefined || isTransparent(use.color)) return undefined;
-      count++;
-      return replacement;
-    });
+    if (own.fill === undefined && filled.has(localName(element))) {
+      black.push(element);
+    }
     for (const child of element.children) {
       if (isElement(child)) visit(child, own);
     }
   };
   visit(root, {});
+  const { kept, pinned } = findKept(root, inheritedBy);
 
+  let count = 0;
+  for (const element of inheritedBy.keys()) {
+    if (kept.has(element)) continue;
+    scanElement(element, (use) => {
+      if (use.color === undefined || isTransparent(use.color)) return undefined;
+      count++;
+      return replacement;
+    });
+  }
   const addsFill =
-    parent.type === "document" && root.name === "svg" && black.length > 0;
+    parent.type === "document" &&
+    localName(root) === "svg" &&
+    black.some((element) => !kept.has(element));
   if (addsFill) {
     root.attributes.fill = replacement;
     count++;
   }
-  for (const [mask, inherited] of masks) {
-    if (addsFill) inherited.fill ??= "black";
+
+  // What the kept elements inherited may have another color now.
+  for (const element of pinned) {
+    const inherited = inheritedBy.get(element) ?? {};
     for (const property of inheritedProperties) {
-      const text = inherited[property];
-      if (text !== undefined && readProperty(mask, property) === undefined) {
-        mask.attributes[property] = text;
-      }
+      const text =
+        inherited[property] ??
+        (property === "fill" && addsFill ? "black" : undefined);
+      if (text === undefined) continue;
+      const own = readProperty(element, property);
+      if (own !== undefined && !isInherit(property, own.text)) continue;
+      if (own?.inStyle) setStyleProperty(element, property, text);
+      else element.attributes[property] = text;
     }
   }
   return count;
+}
+
+/** Whether a value of an inherited property means the inherited one. */
+const isInherit = (property: string, text: string): boolean =>
+  /^\s*(?:inherit|unset)\s*$/i.test(text) ||
+  (property === "color" && /^\s*currentcolor\s*$/i.test(text));
+
+/**
+ * Elements that inherit from their parents wherever they are used. What a
+ * `<use>` draws inherits from the `<use>`.
+ */
+const inheritsInPlace: ReadonlySet<string> = new Set([
+  "mask",
+  "linearGradient",
+  "radialGradient",
+  "pattern",
+  "filter",
+  "marker",
+  "clipPath",
+]);
+
+/**
+ * Finds the elements that keep their colors: masks, and what they are drawn
+ * with, such as a gradient or the target of a `<use>`, with everything inside.
+ * Those that are `pinned` have to keep what they inherit, too.
+ */
+function findKept(
+  root: SvgElement,
+  inheritedBy: ReadonlyMap<SvgElement, Inherited>,
+): { kept: ReadonlySet<SvgElement>; pinned: readonly SvgElement[] } {
+  const kept = new Set<SvgElement>();
+  const pinned: SvgElement[] = [];
+  const byId = new Map<string, SvgElement>();
+  for (const element of inheritedBy.keys()) {
+    const { id } = element.attributes;
+    if (id !== undefined && !byId.has(id)) byId.set(id, element);
+  }
+  const keepTargets = (element: SvgElement): void => {
+    for (const id of drawnIds(element)) {
+      const target = byId.get(id);
+      // Nothing can be drawn with the root, which it is in itself.
+      if (target !== undefined && target !== root) keep(target);
+    }
+  };
+  const keep = (element: SvgElement): void => {
+    if (kept.has(element)) return;
+    const inner = listElements(element);
+    for (const one of inner) kept.add(one);
+    if (inheritsInPlace.has(localName(element))) {
+      pinned.push(element);
+      // It may inherit a gradient.
+      const attributes = { ...inheritedBy.get(element) };
+      keepTargets({ type: "element", name: "g", attributes, children: [] });
+    }
+    inner.forEach(keepTargets);
+  };
+  for (const element of inheritedBy.keys()) {
+    if (localName(element) === "mask") keep(element);
+  }
+  return { kept, pinned };
 }

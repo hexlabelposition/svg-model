@@ -380,6 +380,7 @@ describe.skipIf(browser.document === undefined)(
         `<mask id="m"${attributes}><path fill="#fff" d="M0 0h100v100H0z"/><path d="M40 0h20v100H40z"/></mask>`;
       const shape = (attributes = "") =>
         `<path${attributes} mask="url(#m)" d="M10 10h80v80H10z"/>`;
+      const half = '<path d="M0 0h50v100H0z"/>';
       const pairs = [
         [mask() + shape(), mask() + shape(' fill="red"')],
         [
@@ -390,6 +391,20 @@ describe.skipIf(browser.document === undefined)(
           `${mask()}${shape()}<path fill="none" d="M0 0h50v50H0z"/><circle r="30" fill="#0000"/>`,
           mask() + shape(' fill="red"'),
         ],
+        // The mask takes its white from outside: it inherits it, draws a
+        // shape again, or is painted with a gradient.
+        ...[
+          `<g fill="#fff"><mask id="m" fill="inherit">${half}</mask></g>`,
+          `<g fill="#fff"><mask id="m" style="fill:inherit">${half}</mask></g>`,
+          `<g fill="#fff"><mask id="m"><g fill="inherit">${half}</g></mask></g>`,
+          `<defs><path id="r" fill="#fff" d="M0 0h50v100H0z"/></defs><mask id="m"><use href="#r"/></mask>`,
+          `<defs><g id="r">${half}</g></defs><mask id="m" fill="#fff"><use href="#r"/></mask>`,
+          `<g color="#fff"><linearGradient id="g"><stop stop-color="currentColor"/></linearGradient></g><linearGradient id="h" href="#g"/><mask id="m"><path fill="url(#h)" d="M0 0h50v100H0z"/></mask>`,
+          `<linearGradient id="g"><stop stop-color="#fff"/></linearGradient><g fill="url(#g)"><mask id="m">${half}</mask></g>`,
+        ].map((source) => [
+          `${source}${shape(' fill="blue"')}<path d="M0 94h9v4H0z"/>`,
+          `<mask id="m"><path fill="#fff" d="M0 0h50v100H0z"/></mask>${shape(' fill="red"')}<path fill="red" d="M0 94h9v4H0z"/>`,
+        ]),
       ];
       for (const [before = "", expected = ""] of pairs) {
         const document = wrap(before);

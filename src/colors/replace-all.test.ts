@@ -117,6 +117,49 @@ describe("replaceAllColors", () => {
       expect(root.attributes).toEqual({ fill: "blue" });
       expect(mask).toEqual(element("mask", { fill: "black" }, content()));
     });
+
+    test.each([
+      [{ fill: "inherit" }, { fill: "white", color: "red" }],
+      [{ style: "fill: unset" }, { style: "fill: white", color: "red" }],
+      [{ color: "currentColor" }, { color: "red", fill: "white" }],
+    ])("get what they inherit for %o", (given, expected) => {
+      const mask = element("mask", given, content());
+      const root = element("svg", { fill: "white", color: "red" }, [mask]);
+      expect(replaceAllColors(root, "blue")).toBe(2);
+      expect(mask).toEqual(element("mask", expected, content()));
+    });
+
+    test("keep what they are drawn with, through several links", () => {
+      const kept = () => [
+        element("linearGradient", { id: "a" }, [
+          element("stop", { "stop-color": "white" }),
+        ]),
+        element("linearGradient", { id: "b", href: "#a" }),
+        element("g", { id: "c", fill: "url(#b)" }, [
+          element("path", { stroke: "gray" }),
+          // A circle of links, which draws nothing.
+          element("use", { href: "#c" }),
+        ]),
+        element("mask", { id: "m" }, [element("use", { href: "#c" })]),
+      ];
+      const root = element("svg", {}, [
+        ...kept(),
+        element("linearGradient", { id: "d" }, [
+          element("stop", { "stop-color": "white" }),
+        ]),
+        element("path", { fill: "url(#d)", mask: "url(#m)" }),
+      ]);
+      expect(replaceAllColors(documentOf(root), "blue")).toBe(1);
+      expect(root.children.slice(0, 4)).toEqual(kept());
+    });
+
+    test("do not keep the whole drawing when they link to it", () => {
+      const root = element("svg", { id: "a" }, [
+        element("mask", {}, [element("use", { href: "#a" })]),
+        element("path", { fill: "red" }),
+      ]);
+      expect(replaceAllColors(documentOf(root), "blue")).toBe(1);
+    });
   });
 
   test.each(["none", "url(#a)", "", "inherit"])("throws for %j", (color) => {

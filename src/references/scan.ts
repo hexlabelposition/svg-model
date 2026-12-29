@@ -322,6 +322,19 @@ export function linkedIds(elements: readonly SvgElement[]): Set<string> {
 }
 
 /**
+ * The ids of what an element is drawn with: those it links to with `href` or
+ * names in a `url(#…)`, also when an animation sets them. Unlike an
+ * `aria-labelledby` or the timing of an animation, these change the picture.
+ */
+export function drawnIds(element: SvgElement): string[] {
+  return Object.entries(element.attributes).flatMap(([name, value]) =>
+    isTiming(name) || idLists.has(name)
+      ? []
+      : scanAttribute(element, name, value).flatMap(({ ids }) => ids),
+  );
+}
+
+/**
  * Finds every reference to an id in a document or element, those in one value
  * in the order they are written, whether or not an element has the id.
  *

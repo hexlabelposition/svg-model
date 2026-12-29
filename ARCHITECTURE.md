@@ -117,12 +117,12 @@ svg-model/
    ```text
    shared ← ast ← parse
                 ← stringify
-                ← attributes ← colors
-                             ← spec
+                ← attributes ← spec
           ← paths ← geometry
           ← transforms ←┘
    shared, ast, attributes, paths ← shapes
    shared, ast ← references
+   shared, ast, attributes, references ← colors
    shared, ast, attributes, paths, geometry, transforms, shapes, references ← layout
    ast, attributes, shapes, references ← sprite
    shared, ast, parse, stringify, attributes, colors, paths, transforms, geometry, references, layout ← optimize
@@ -130,7 +130,7 @@ svg-model/
 
    `paths` works on strings only and uses `shared` for the CSS `<number>` scanner it shares with the typed reads ([Attributes module](#attributes-module)), and so does `transforms` ([Transforms](#transforms)). `geometry` measures path segments and draws them through matrices ([Transforms](#transforms)), so it uses `paths` and `transforms`, and `shared` for the exact decimal sums of normalization ([Paths](#paths)), which a translation uses too. `shapes` reads elements and gives path segments, so it uses `ast`, `attributes` and `paths`; it is a module of its own because `paths` and `geometry` work on values only (rule 3). `layout` places and measures elements, so it uses `transforms`, `geometry`, `shapes` for their paths and lengths in user units, and `references` for the ids that `<use>` links to. `references` finds where a document refers to ids, for `prefixIds` and `removeUnusedIds`. `sprite` builds a document from others, so it uses `ast`, `references` for their names, and `attributes` and `shapes` for the size of a root. `optimize` holds the document passes over path data and transforms ([Optimization](#optimization)), so it uses `ast`, `paths` and `transforms`, `geometry` for `transformPath`, `attributes` for the `viewBox` and `style` of elements, and `shared` for the whitespace rules it shares with pretty printing ([Whitespace](#whitespace)). Only `optimizeSvgString` uses `parse` and `stringify`, so a bundle of the passes holds neither.
 
-   `spec` uses `attributes` for the `style` attribute; `attributes` never uses `spec`, so its helpers pull no spec data into a bundle. `colors` also uses `ast` and `shared` directly: the CSS tokenizer that `attributes` uses for `style` lives in `shared`, so `colors` reads `style` attributes and `<style>` sheets with it ([Colors](#colors)).
+   `spec` uses `attributes` for the `style` attribute; `attributes` never uses `spec`, so its helpers pull no spec data into a bundle. `colors` also uses `ast` and `shared` directly: the CSS tokenizer that `attributes` uses for `style` lives in `shared`, so `colors` reads `style` attributes and `<style>` sheets with it ([Colors](#colors)). It uses `references` to find what a mask is drawn with ([One color for all](#one-color-for-all)).
 
    A helper goes to the lowest module that has what it needs: one for strings and numbers, such as the center form of arcs, to `shared`, which knows no node types, and one for any elements, such as `listElements`, to `ast`.
 
@@ -403,7 +403,8 @@ The module works with colors where they are written, not with the color an eleme
 `replaceAllColors` keeps what a drawing shows and hides, which replacing every color in a loop would not.
 
 - **The implicit black** of shapes without a `fill` is written as a `fill` on the root, which any other `fill` wins over. It needs a document: for an element, what it inherits is not known.
-- **Masks** are left alone, and get the values they inherit as attributes of their own, since the elements around them change. Selectors are not matched, so a `<style>` changes for a mask too.
+- **Masks** are left alone, and get the values they inherit as their own, since the elements around them change. Selectors are not matched, so a `<style>` changes for a mask too.
+- **What a mask is drawn with** is left alone as well: gradients, the targets of `<use>` and what these refer to in turn. When the drawing uses one of them too, it keeps its old color there. A wrong color is easy to see and to correct, while a changed mask would hide a part of the drawing; a copy for the mask would need new ids.
 
 ### Paths
 
