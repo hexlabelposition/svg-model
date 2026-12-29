@@ -13,6 +13,9 @@ import { walk } from "./walk";
  * Only the element goes: whitespace around it stays, and so do references to
  * its id, which `findReferences` lists.
  *
+ * Every call searches again. To remove many elements from a large document,
+ * filter the `children` of each element in one `walk` instead.
+ *
  * @example
  * ```ts
  * // <svg><title>Dot</title><circle r="8"/></svg>

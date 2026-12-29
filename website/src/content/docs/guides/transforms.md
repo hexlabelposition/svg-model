@@ -56,7 +56,7 @@ matrix; // { a: 0, b: 1, c: -1, d: 0, e: 10, f: 20 }
 som.stringifyTransform([{ type: "matrix", ...matrix }]); // "matrix(0 1 -1 0 10 20)"
 ```
 
-The last function in a list applies first: `translate(10 20) rotate(90)` rotates, then moves. Right angles are exact, without noise such as `6e-17`. For the identity, call `getTransformMatrix([])`, and `isIdentityMatrix` tells whether a matrix is one.
+The last function in a list applies first: `translate(10 20) rotate(90)` rotates, then moves. Right angles are exact, without noise such as `6e-17`. For the identity, call `getTransformMatrix([])`, and `isIdentityMatrix` tells whether a matrix is one. It compares exactly, so a matrix that is off by a rounding error is not.
 
 `multiplyMatrix(m, n)` applies `n` first and then `m`, `invertMatrix` undoes a matrix, and `transformPoint` maps a point:
 
@@ -72,7 +72,7 @@ som.transformPoint(both, { x: 1, y: 1 }); // { x: 12, y: 2 }
 som.transformPoint(som.invertMatrix(both)!, { x: 12, y: 2 }); // { x: 1, y: 1 }
 ```
 
-`invertMatrix` returns `undefined` for a matrix without an inverse, such as that of `scale(0)`. `canInvertMatrix` tells whether it has one.
+`invertMatrix` returns `undefined` for a matrix without an inverse, such as that of `scale(0)`, or whose inverse has numbers too large to write. `canInvertMatrix` tells whether it has one.
 
 ## Transform an element
 

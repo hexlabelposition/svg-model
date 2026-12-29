@@ -4,7 +4,7 @@
 
 # svg-model
 
-Parse, edit, measure and optimize SVG as plain objects, in any JavaScript runtime.
+Parse, edit, measure and optimize SVG as plain objects, in Node.js, Bun, Deno and browsers.
 
 [![npm](https://img.shields.io/npm/v/svg-model)](https://www.npmjs.com/package/svg-model)
 [![CI](https://github.com/hexlabelposition/svg-model/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hexlabelposition/svg-model/actions/workflows/ci.yml)
@@ -53,6 +53,8 @@ som.fitViewBox(icon); // true
 som.stringify(icon);
 // <svg viewBox="4 4 16 8" class="icon"><path fill="currentColor" d="m12 4c4.418 0 8 3.582 8 8H4c0-4.418 3.582-8 8-8z"/></svg>
 ```
+
+Scripts and event handlers in an SVG stay in it. Before you put one from someone else into a page, sanitize it with a tool made for that.
 
 ## Learn more
 

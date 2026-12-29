@@ -66,7 +66,7 @@ som.stringifyStyle({ fill: "red", "stroke-width": "2" });
 
 - **Repeated properties** are read as in CSS: the last one counts, or the last with `!important`. `setStyleProperty` leaves only the new one, and `removeStyleProperty` removes all.
 - **Names** can be in any case, except custom properties such as `--main`.
-- **Invalid declarations** are skipped when read. Writing a value that would break the ones after it, such as `red; x: 1`, throws a `TypeError`.
+- **Invalid declarations,** such as one without a `:`, are skipped when read. Whether a value suits its property is not checked: `fill: red; fill: bogus` gives `bogus`, where a browser keeps `red`. Writing a value that would break the ones after it, such as `red; x: 1`, throws a `TypeError`.
 - **An empty `style`** is removed with its last property.
 
 A property can be set by an attribute and by `style`. `getPresentationValue` tells which one applies on the element:

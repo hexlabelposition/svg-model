@@ -264,17 +264,17 @@ Behavior: [Write](website/src/content/docs/guides/parsing.md#write).
 - Works on any tree that matches the AST types, whether it came from `parse()` or was built by hand, and writes it as it is by default.
 - **Pretty printing.** Element-only content is indented in place of the whitespace-only text there. Content where whitespace may be drawn or read is written as it is, descendants included, by the rules of `removeFormattingWhitespace` ([Whitespace](#whitespace)). So `removeFormattingWhitespace` gives the same tree for a document and for its pretty output read back, in documents it does not leave alone, and pretty output formats to itself; the corpus and property tests check both. `indent` without `pretty` is ignored.
 - Characters that `parse()` would normalize are written as character references: `\r` in text, and tab, `\n` and `\r` in attribute values.
-- **Output always reads back.** Every character is checked to be allowed in XML, and anything that cannot be written so that `parse()` returns the same tree throws a `TypeError`: invalid names, `--` in a comment, `]]>` in CDATA, `?>` in a processing instruction, `\r` where it cannot be escaped, non-whitespace text outside the root element, or a document without exactly one root element. Namespace prefixes are not checked.
+- **The output for a document reads back,** if its namespace prefixes are declared. Every character is checked to be allowed in XML, and anything that cannot be written so that `parse()` returns the same tree throws a `TypeError`: invalid names, `--` in a comment, `]]>` in CDATA, `?>` in a processing instruction, `\r` where it cannot be escaped, non-whitespace text outside the root element, or a document without exactly one root element. Namespace prefixes are not checked, so `parse()` rejects the output when an edit leaves one undeclared. A single node is written as a fragment, which `parse()` reads only if it is an element.
 
 ### Round-trip guarantee
 
-- For any document from `parse()`, `parse(stringify(doc))` is deeply equal to `doc`.
+- For any document from `parse()`, `parse(stringify(doc))` is deeply equal to `doc`. This is for a document read without `positions`, which tell where nodes were in the source, and written without `pretty`, which changes whitespace. A document changed by hand may differ: two text nodes next to each other, as `removeElement` may leave them, are read back as one.
 - Kept: element order, text including whitespace, comments, CDATA, processing instructions, the XML declaration, DOCTYPE, namespaces, attribute order, unknown elements and attributes.
 - Normalized: quote style, entity spelling and whitespace inside tags.
 
 ### Options
 
-`parse` takes `positions` ([Source positions](#source-positions)) and `stringify` takes `pretty` and `indent`; no other function takes options yet. Every option has this form, for every function alike:
+Few functions take options: `parse` (`positions`, [Source positions](#source-positions)), `parseLenient` and `extractSvgs` (`onRepair`), `stringify` (`pretty`, `indent`), `getElementBounds` and `getAllElementBounds` (such as `painted`), and `fitViewBox` (`padding`). Every option has this form, for every function alike:
 
 - One `options` object as the optional last argument: `parse(input, options?)`.
 - Every field is optional, and `{}` gives the same result as no argument.

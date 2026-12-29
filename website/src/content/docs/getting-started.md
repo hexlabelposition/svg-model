@@ -52,6 +52,8 @@ stringify(parse("<svg />")); // "<svg/>"
 
 The examples in the guides use `som`, with the import by name in a comment.
 
+Scripts and event handlers stay in the tree. Before you put an SVG from someone else into a page, sanitize it with a tool made for that.
+
 ## Keep the original
 
 Operations change the document they are given. To keep the original, copy it first:

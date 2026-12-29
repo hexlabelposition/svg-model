@@ -172,8 +172,8 @@ function toSymbol(document: SvgDocument, id: string): SvgElement {
  *
  * The attributes of the root of an icon move to its symbol, so a `fill` or
  * `stroke` there still applies. `width` and `height` do not: the page sets the
- * size. Without a `viewBox`, the symbol gets one of that size. Ids, classes and
- * `@keyframes` get a prefix made of the id of the icon, as `prefixIds` and
+ * size. Without a `viewBox`, the symbol gets one of that size, if both are
+ * positive lengths. Ids, classes and `@keyframes` get a prefix made of the id of the icon, as `prefixIds` and
  * `prefixClasses` add it, so that icons do not take each other's gradients and
  * styles. A class without a rule in its icon stays, and no prefix makes one of
  * another icon the same.
@@ -196,10 +196,10 @@ function toSymbol(document: SvgDocument, id: string): SvgElement {
  *   a `<script>`, an event handler attribute, a style sheet that is imported
  *   or linked, or a `<style>` with a selector that has no class or id, such as
  *   `path`, that selects the root, as `svg` does, or that `prefixIds` or
- *   `prefixClasses` cannot read, or with a `transform`, `clip-path`, `mask` or
- *   `filter` on the root, which work in pixels of the page there, or with a
- *   reference to an id that only a symbol of the sprite has. The message has
- *   the id of the icon.
+ *   `prefixClasses` cannot read, or with a `transform`, `clip-path`, `mask`,
+ *   `filter`, `translate`, `rotate` or `scale` on the root, which work in
+ *   pixels of the page there, or with a reference to an id that only a symbol
+ *   of the sprite has. The message has the id of the icon.
  */
 export function createSprite(icons: readonly SvgSpriteIcon[]): SvgDocument {
   const seen = new Set<string>();

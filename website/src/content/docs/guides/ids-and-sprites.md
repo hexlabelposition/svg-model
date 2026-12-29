@@ -98,7 +98,7 @@ Draw an icon in a page with `<use>`:
 <svg width="24" height="24"><use href="sprite.svg#home" /></svg>
 ```
 
-- **Attributes of the root** move to the `<symbol>`, so its `fill` or `stroke` still applies. `width` and `height` do not: the page sets the size. An icon without a `viewBox` gets one from them.
+- **Attributes of the root** move to the `<symbol>`, so its `fill` or `stroke` still applies. `width` and `height` do not: the page sets the size. An icon without a `viewBox` gets one from them if both are positive lengths such as `24` or `1in`. With another size, such as `100%`, the symbol has no `viewBox` and does not scale.
 - **Ids of icons** are letters, digits, `_` and `-`. Another one, or the same twice, throws a `TypeError`.
 - **Names inside** get a prefix made from the id of the icon. Do not rely on the exact names. A class that the icon has no rule for stays, so the page can style it.
 - **To put the sprite in an HTML page,** hide it with `width="0" height="0" style="position:absolute"` on its root. With `display:none`, gradients in it may not be drawn.
@@ -106,10 +106,12 @@ Draw an icon in a page with `<use>`:
 
 `createSprite` throws an `Error` for an icon that would change the others or look different in a sprite:
 
-- its `<style>` has a selector without a class or an id, such as `path`, or selects the root;
+- its `<style>` has a selector without a class or an id, such as `path`, or selects the root, as `svg` or `:root`;
 - `prefixIds` or `prefixClasses` cannot change it, as with a `<script>`;
 - it refers to an id that it does not have, but another icon does, such as `<use href="#plus"/>`;
-- its root has a `transform`, `clip-path`, `mask` or `filter`.
+- its root has a `transform`, `translate`, `rotate`, `scale`, `clip-path`, `mask` or `filter` other than `none`, as an attribute or in `style`.
+
+One of these properties that a `<style>` sets on a class of the root is not found, and the icon may look different.
 
 `canAddToSprite` checks one icon before, so that one bad icon does not stop the others. It does not know the ids or the other icons:
 

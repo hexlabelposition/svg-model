@@ -181,6 +181,9 @@ som.stringify(label);
 // <text data-note="a &quot;b&quot;">1 &lt; 2</text>
 ```
 
-What `stringify` writes can always be read back. For a tree that XML cannot express, such as an invalid name or a comment with `--`, it throws a `TypeError`.
+`parse` reads back what `stringify` writes for a document. For a tree that XML cannot express, such as an invalid name or a comment with `--`, it throws a `TypeError`. Two things to know when you change a tree by hand:
+
+- **Prefixes are not checked.** If you use one, such as `xlink:href`, declare it with `xmlns:xlink` on the element or above it, or `parse` throws `UNDECLARED_PREFIX`.
+- **A single node is only a part of a document:** text or a comment on its own is written, but `parse` needs a root element.
 
 To write as few characters as possible, see [Optimization](../optimization/).

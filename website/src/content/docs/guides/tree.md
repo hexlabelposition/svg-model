@@ -21,7 +21,7 @@ svg.attributes; // { viewBox: "0 0 24 24" }
 svg.children.length; // 2
 ```
 
-Attribute values are always strings, as they are written. Functions that read them as numbers, lengths or colors are in [Attributes](../attributes/) and [Colors](../colors/).
+Attribute values are always strings, with XML references such as `&amp;` and `&#10;` replaced by their characters. Numbers and colors stay as they are written. Functions that read them as numbers, lengths or colors are in [Attributes](../attributes/) and [Colors](../colors/).
 
 ## Node types
 
@@ -111,7 +111,26 @@ som.stringify(doc);
 
 `removeElement` returns `false` when the element is not in the tree, or is the root of the document. References to its `id` stay: `findReferences` lists them, as described in [Ids and sprites](../ids-and-sprites/).
 
-Children are an array, so you can also change them as any other array, for example to put an element first with `unshift`.
+Text on both sides of a removed element stays as two text nodes. They are written as one text, so `parse` reads back one node.
+
+Children are an array, so you can also change them as any other array, for example to put an element first with `unshift`. Since `removeElement` searches the tree each time, remove many elements from a large document in one walk:
+
+```ts
+import * as som from "svg-model";
+// or: import { walk } from "svg-model";
+
+const drawing = som.parse(
+  "<svg><metadata/><g><desc>a</desc><path/></g><desc>b</desc></svg>",
+);
+const unwanted = ["metadata", "desc"];
+som.walk(drawing, (node) => {
+  if (node.type !== "element") return;
+  node.children = node.children.filter(
+    (child) => child.type !== "element" || !unwanted.includes(child.name),
+  );
+});
+som.stringify(drawing); // <svg><g><path/></g></svg>
+```
 
 Attributes can be numbers, which are written as strings, and a string among the children becomes a text node:
 
@@ -128,7 +147,7 @@ An element is a plain object, so you can also write it out: `{ type: "element", 
 
 ## Check for scripts and animations
 
-`hasScripts` and `hasAnimations` tell whether a document, or an element with what is in it, runs code or moves:
+`hasScripts` and `hasAnimations` look for code and animations in a document, or in an element with what is in it:
 
 ```ts
 import * as som from "svg-model";
@@ -142,7 +161,7 @@ som.hasAnimations(button); // true
 ```
 
 - **Scripts** are `<script>` elements, event handlers such as `onclick`, and `javascript:` links.
-- **Animations** are elements such as `<animate>` and `<set>`, and the CSS property `animation`. A `transition` does not count, since it needs something else to change first.
+- **Animations** are elements such as `<animate>` and `<set>`, and the CSS property `animation`. A `transition` does not count, since it needs something else to change first. Whether an animation ever runs is not checked, so `animation: none 1s` counts as one.
 - **Only the document is read,** not style sheets, images or pages it links to.
 
 :::caution

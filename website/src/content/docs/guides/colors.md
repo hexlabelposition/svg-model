@@ -69,6 +69,8 @@ som.isSameColor("red", "#F00"); // true
 som.isSameColor("red", "#f008"); // false: half-transparent
 ```
 
+Colors are compared as `getUniqueColors` and `replaceColor` do, in the 256 steps per channel, alpha included, that a screen shows. So an alpha of `0.001` is the same as `0`. Text that is not a color, such as `none`, throws a `TypeError`.
+
 ## Replace a color
 
 `replaceColor` changes every color that looks the same, whatever notation it is written in, and returns how many it replaced:
@@ -110,7 +112,7 @@ som.stringify(logo);
 
 It does what a loop over `replaceColor` would miss:
 
-- **Shapes without a `fill`** are black, although no color is written. In a document, the root gets a `fill` for them.
+- **Shapes without a `fill`** are black, although no color is written. In a document, the root gets a `fill` for them. An element alone does not tell what it inherits, so there only written colors are replaced.
 - **Masks** stay as they are, since black and white in a `<mask>` mean hidden and shown. So does what a mask is drawn with, such as a gradient or the target of a `<use>`, also where the drawing itself uses it.
 - **`none` and transparent colors** stay, so nothing appears that was not visible. A half-transparent color is replaced as a whole, with its alpha; `opacity` and `fill-opacity` stay.
 
