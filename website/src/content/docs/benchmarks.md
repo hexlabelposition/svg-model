@@ -108,6 +108,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `pathToCubics`               | 3.6          | 1.6         |
 | `simplifyPath`               | 8.1          | 3.5         |
 | `shapeToPath`                | 9.3          | 3.6         |
+| `replaceShapeWithPath`       | 11.0         | 4.1         |
 | **Layout**                   |              |             |
 | `getElementMatrix`           | 28.2         | 10.8        |
 | `getAllElementMatrices`      | 28.1         | 10.7        |

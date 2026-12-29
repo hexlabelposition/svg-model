@@ -141,16 +141,13 @@ Morphing also needs the same number of curves in both paths and matching startin
 import * as som from "svg-model";
 // or: import { shapeToPath } from "svg-model";
 
-const first = (source: string) =>
-  som.find(som.getRoot(som.parse(source)), som.isElement)!;
-
-const rect = first('<svg><rect width="10" height="6"/></svg>');
+const rect = som.createElement("rect", { width: 10, height: 6 });
 som.stringifyPath(som.shapeToPath(rect)!); // "M0 0 L10 0 L10 6 L0 6 Z"
 
-const circle = first('<svg><circle cx="5" cy="5" r="3"/></svg>');
+const circle = som.createElement("circle", { cx: 5, cy: 5, r: 3 });
 som.getPathBounds(som.shapeToPath(circle)!); // { x: 2, y: 2, width: 6, height: 6 }
 
-const relative = first('<svg><rect width="50%" height="6"/></svg>');
+const relative = som.createElement("rect", { width: "50%", height: 6 });
 som.shapeToPath(relative); // undefined: depends on the viewport
 ```
 
@@ -161,5 +158,18 @@ It takes `<rect>`, `<circle>`, `<ellipse>`, `<line>`, `<polyline>`, `<polygon>` 
 - **`undefined`** for any other element, an invalid value, or one that depends on the viewport or font, such as `50%` or `2em`.
 
 A `<style>` sheet, the `transform` and the stroke are not taken into account.
+
+`shapeToPath` leaves the element alone. To turn the element itself into a `<path>`, use `replaceShapeWithPath`:
+
+```ts
+import * as som from "svg-model";
+// or: import { replaceShapeWithPath } from "svg-model";
+
+const box = som.createElement("rect", { width: 10, height: 6, fill: "red" });
+som.replaceShapeWithPath(box); // true
+som.stringify(box); // <path fill="red" d="M0 0 L10 0 L10 6 L0 6 Z"/>
+```
+
+It returns `false` and changes nothing when the element is not a shape, when its outline is not known, as with `50%`, or when an `<animate>` or `<set>` inside of it changes the outline. A rule in a `<style>` that selects the old name, such as `rect { … }`, no longer applies to the element.
 
 For the bounds of an element where it is drawn, with every `transform` above it, see [Layout](../layout/).

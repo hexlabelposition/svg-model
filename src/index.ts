@@ -175,7 +175,7 @@ export {
   type SvgReference,
   type SvgReferences,
 } from "./references";
-export { shapeToPath } from "./shapes";
+export { replaceShapeWithPath, shapeToPath } from "./shapes";
 export {
   getPresentationValue,
   isSvgAttributeName,

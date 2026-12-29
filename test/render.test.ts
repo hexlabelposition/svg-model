@@ -2,6 +2,7 @@ import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
   clone,
+  createElement,
   createSprite,
   getRoot,
   isElement,
@@ -14,6 +15,7 @@ import {
   removeUnusedIds,
   prefixClasses,
   prefixIds,
+  replaceShapeWithPath,
   stringify,
   stringifyPath,
   type SvgDocument,
@@ -366,6 +368,47 @@ describe.skipIf(browser.document === undefined)(
         }
       },
     );
+
+    test("draws a path as the shape it replaces", async () => {
+      const shapes: [string, Record<string, string | number>][] = [
+        ["rect", { x: 10, y: 20, width: 70, height: 50 }],
+        ["rect", { x: 10, y: 20, width: 70, height: 50, rx: 12, ry: 30 }],
+        ["rect", { style: "x:5px;width:80px;height:40px;ry:9px" }],
+        ["circle", { cx: 50, cy: 45, r: 30 }],
+        ["ellipse", { cx: 50, cy: 45, rx: 40, ry: 20 }],
+        ["line", { x1: 10, y1: 20, x2: 90, y2: 70 }],
+        ["polyline", { points: "10,10 90,20 50,90" }],
+        ["polygon", { points: "10,10 90,20 50,90" }],
+      ];
+      for (const [name, attributes] of shapes) {
+        const shape = createElement(name, attributes);
+        // The dashes show where the outline starts and which way it runs.
+        const document: SvgDocument = {
+          type: "document",
+          children: [
+            createElement(
+              "svg",
+              {
+                xmlns: "http://www.w3.org/2000/svg",
+                viewBox: "0 0 100 100",
+                fill: "red",
+                stroke: "blue",
+                "stroke-width": 6,
+                "stroke-dasharray": "23 11 5",
+              },
+              [shape],
+            ),
+          ],
+        };
+        const before = clone(document);
+        expect(replaceShapeWithPath(shape)).toBe(true);
+        const value = difference(
+          await draw(sized(before)),
+          await draw(sized(document)),
+        );
+        expect(value, stringify(shape)).toBeLessThanOrEqual(tolerance);
+      }
+    });
 
     test("draws icons with the same names from a sprite", async () => {
       const shapes =

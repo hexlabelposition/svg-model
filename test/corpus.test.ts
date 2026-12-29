@@ -52,6 +52,7 @@ import {
   roundAllPaths,
   simplifyAllPaths,
   roundPath,
+  replaceShapeWithPath,
   shapeToPath,
   stringify,
   stringifyPath,
@@ -501,6 +502,10 @@ function checkShapes(input: string): string | undefined {
       }
       const output = stringifyPath(path);
       expect(parsePath(output)).toEqual(path);
+      if (replaceShapeWithPath(element)) {
+        expect(element.name).toBe("path");
+        expect(shapeToPath(element)).toEqual(path);
+      }
     }
   } catch (error) {
     return error instanceof Error ? error.message : String(error);

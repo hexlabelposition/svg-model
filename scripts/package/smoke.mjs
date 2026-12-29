@@ -65,6 +65,10 @@ same(
   '<text x="1">a</text>',
 );
 
+const dot = svg.createElement("line", { x2: 1 });
+same(svg.replaceShapeWithPath(dot), true);
+same(svg.stringify(dot), '<path d="M0 0 L1 0"/>');
+
 svg.removeComments(document);
 same(svg.prefixIds(document, "x_"), true);
 same(svg.prefixClasses(document, "x_"), true);

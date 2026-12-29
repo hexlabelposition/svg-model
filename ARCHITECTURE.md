@@ -480,6 +480,7 @@ A cubic curve cannot draw an ellipse, so arcs are approximated by a curve for ea
 
 - **The start and direction of SVG 2.** Dashes, and positions along the outline, count from the start, so they are part of what the shape draws.
 - **Three results.** `[]` when the shape draws nothing, and `undefined` when the element alone does not tell. An invalid value makes the whole result `undefined`, as in `parsePath`, although browsers fall back to another value or draw the points before the error.
+- **`replaceShapeWithPath` looks at the element alone,** so that it needs no document. It leaves a shape whose own children animate its outline, since the animation would do nothing on a `<path>`. Style sheets, animations that link to the shape from elsewhere and inherited markers are described in its TSDoc instead.
 
 ### Layout
 
