@@ -86,6 +86,31 @@ This makes an icon take the text color of the page around it.
 - **In animations,** `from`, `to` and `values` change. `by` stays, and so do all of them with `additive="sum"`, since they are added to another color.
 - **Not a color:** `none` cannot be replaced or written, and a text that is not a color throws a `TypeError`.
 
+## Replace all colors
+
+`replaceAllColors` gives a drawing one color, whatever colors it has:
+
+```ts
+import * as som from "svg-model";
+// or: import { replaceAllColors } from "svg-model";
+
+const logo = som.parse(
+  '<svg><path d="M0 0h9v9z"/><path fill="none" stroke="red" d="M0 0h9"/></svg>',
+);
+som.replaceAllColors(logo, "currentColor"); // 2
+
+som.stringify(logo);
+// <svg fill="currentColor"><path d="M0 0h9v9z"/><path fill="none" stroke="currentColor" d="M0 0h9"/></svg>
+```
+
+It does what a loop over `replaceColor` would miss:
+
+- **Shapes without a `fill`** are black, although no color is written. In a document, the root gets a `fill` for them.
+- **Masks** stay as they are, since black and white in a `<mask>` mean hidden and shown.
+- **`none` and transparent colors** stay, so nothing appears that was not visible. A half-transparent color is replaced as a whole, with its alpha; `opacity` and `fill-opacity` stay.
+
+A rule in a `<style>` is changed wherever it applies, also in a mask. A gradient gets the same color at every stop, but a stop without a `stop-color` stays black.
+
 ## Supported notations
 
 | Notation       | Examples                                     | Fields besides `type`                     |

@@ -398,6 +398,13 @@ The module works with colors where they are written, not with the color an eleme
 - **Paints without a color,** such as `none`, are reported, so that the result also tells which shapes are unpainted.
 - **No helper for distinct colors:** it would only wrap one line.
 
+#### One color for all
+
+`replaceAllColors` keeps what a drawing shows and hides, which replacing every color in a loop would not.
+
+- **The implicit black** of shapes without a `fill` is written as a `fill` on the root, which any other `fill` wins over. It needs a document: for an element, what it inherits is not known.
+- **Masks** are left alone, and get the values they inherit as attributes of their own, since the elements around them change. Selectors are not matched, so a `<style>` changes for a mask too.
+
 ### Paths
 
 #### Path data model

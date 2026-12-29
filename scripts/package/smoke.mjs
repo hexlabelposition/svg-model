@@ -72,6 +72,10 @@ same(svg.stringify(dot), '<path d="M0 0 L1 0"/>');
 same(svg.transformElement(dot, "scale(2)"), true);
 same(dot.attributes.transform, "scale(2)");
 
+const icon = svg.parse('<svg><path d="M0 0h1v1z"/></svg>');
+same(svg.replaceAllColors(icon, "currentColor"), 1);
+same(svg.getRoot(icon).attributes.fill, "currentColor");
+
 svg.removeComments(document);
 same(svg.prefixIds(document, "x_"), true);
 same(svg.prefixClasses(document, "x_"), true);

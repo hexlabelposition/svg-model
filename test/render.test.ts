@@ -15,6 +15,7 @@ import {
   removeUnusedIds,
   prefixClasses,
   prefixIds,
+  replaceAllColors,
   replaceShapeWithPath,
   stringify,
   stringifyPath,
@@ -368,6 +369,38 @@ describe.skipIf(browser.document === undefined)(
         }
       },
     );
+
+    test("draws the same shapes in one color", async () => {
+      const wrap = (content: string) =>
+        parse(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${content}</svg>`,
+        );
+      // What is drawn, and the same in one color. The masks hide a part.
+      const mask = (attributes = "") =>
+        `<mask id="m"${attributes}><path fill="#fff" d="M0 0h100v100H0z"/><path d="M40 0h20v100H40z"/></mask>`;
+      const shape = (attributes = "") =>
+        `<path${attributes} mask="url(#m)" d="M10 10h80v80H10z"/>`;
+      const pairs = [
+        [mask() + shape(), mask() + shape(' fill="red"')],
+        [
+          `<g fill="#222">${mask()}</g>${shape(' fill="blue"')}`,
+          mask(' fill="#222"') + shape(' fill="red"'),
+        ],
+        [
+          `${mask()}${shape()}<path fill="none" d="M0 0h50v50H0z"/><circle r="30" fill="#0000"/>`,
+          mask() + shape(' fill="red"'),
+        ],
+      ];
+      for (const [before = "", expected = ""] of pairs) {
+        const document = wrap(before);
+        replaceAllColors(document, "red");
+        const value = difference(
+          await draw(sized(document)),
+          await draw(sized(wrap(expected))),
+        );
+        expect(value, before).toBeLessThanOrEqual(1);
+      }
+    });
 
     test("draws a path as the shape it replaces", async () => {
       const shapes: [string, Record<string, string | number>][] = [

@@ -13,7 +13,7 @@ const colorKey = (color: SvgColor): string =>
 /**
  * Parses a color given as a string, or throws if it is not one.
  */
-function toColor(color: SvgColor | string): SvgColor {
+export function toColor(color: SvgColor | string): SvgColor {
   if (typeof color !== "string") return color;
   const parsed = parseColor(color);
   if (parsed === undefined) {
@@ -23,10 +23,11 @@ function toColor(color: SvgColor | string): SvgColor {
 }
 
 /**
- * Returns a color given as a string as it is written, trimmed, after checking
- * that it is one.
+ * Returns the text of a new color: one given as a string as it is written,
+ * trimmed, after checking that it is a color.
  */
-function formatGiven(color: string): string {
+export function formatGiven(color: SvgColor | string): string {
+  if (typeof color !== "string") return stringifyColor(color);
   toColor(color);
   return color.trim();
 }
@@ -66,8 +67,7 @@ export function replaceColor(
   to: SvgColor | string,
 ): number {
   const key = colorKey(toColor(from));
-  const replacement =
-    typeof to === "string" ? formatGiven(to) : stringifyColor(to);
+  const replacement = formatGiven(to);
 
   let count = 0;
   scanColors(parent, (use) => {

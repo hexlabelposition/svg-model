@@ -108,7 +108,8 @@ export function scanColors(parent: SvgParent, replace: Replace): void {
   });
 }
 
-function scanElement(element: SvgElement, replace: Replace): void {
+/** Does what {@link scanColors} does for one element, without its children. */
+export function scanElement(element: SvgElement, replace: Replace): void {
   const { attributes } = element;
   const animated = animatedProperty(element);
   for (const [name, text] of Object.entries(attributes)) {

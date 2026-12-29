@@ -91,6 +91,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `normalizeColor`             | 5.6          | 2.6         |
 | `extractColors`              | 12.6         | 5.0         |
 | `replaceColor`               | 16.9         | 6.6         |
+| `replaceAllColors`           | 18.0         | 7.1         |
 | `minifyColor`                | 7.5          | 3.3         |
 | `minifyAllColors`            | 17.1         | 6.7         |
 | **Paths and geometry**       |              |             |

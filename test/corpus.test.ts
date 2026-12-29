@@ -48,6 +48,7 @@ import {
   prefixClasses,
   prefixIds,
   removeUnusedNamespaces,
+  replaceAllColors,
   replaceColor,
   roundAllPaths,
   simplifyAllPaths,
@@ -218,6 +219,19 @@ function checkColors(input: string): string | undefined {
         ),
       );
       expect(parse(stringify(copy))).toEqual(copy);
+    }
+
+    const recolored = clone(document);
+    replaceAllColors(recolored, unused);
+    expect(parse(stringify(recolored))).toEqual(recolored);
+    const again = clone(recolored);
+    replaceAllColors(again, unused);
+    expect(again).toEqual(recolored);
+    if (!input.includes("<mask")) {
+      for (const { color } of extractColors(recolored)) {
+        if (color === undefined || colorKey(color) === unused) continue;
+        expect(normalizeColor(color)).toMatchObject({ alpha: 0 });
+      }
     }
   } catch (error) {
     return error instanceof Error ? error.message : String(error);

@@ -77,6 +77,7 @@ export {
   minifyAllColors,
   normalizeColor,
   parseColor,
+  replaceAllColors,
   replaceColor,
   stringifyColor,
   type SvgColor,
