@@ -278,20 +278,38 @@ const linksStyleSheet = (parent: SvgParent): boolean =>
   );
 
 /**
- * A `javascript:` URL, alone or as one of the values of an animation. Browsers
- * skip spaces and control characters before it, and line breaks and tabs in it.
+ * A `javascript:` URL. Browsers skip spaces and control characters before it,
+ * and line breaks and tabs in it.
  */
-const codeUrl = /(?:^|;)[^!-~]*j\s*a\s*v\s*a\s*s\s*c\s*r\s*i\s*p\s*t\s*:/i;
+const codeUrl = /^[^!-~]*j\s*a\s*v\s*a\s*s\s*c\s*r\s*i\s*p\s*t\s*:/i;
+
+/** Attributes of HTML in a `<foreignObject>` that load a URL, as links do. */
+const htmlUrls: ReadonlySet<string> = new Set(["src", "action", "formaction"]);
+
+/**
+ * Whether an attribute runs code: an event handler, whose name in HTML can be
+ * in any case, or a `javascript:` link, also one that an animation sets. In
+ * other attributes, such a URL is only text.
+ */
+function holdsCode(element: SvgElement, name: string, value: string): boolean {
+  if (/^on/i.test(name)) return true;
+  if (isHref(name) || htmlUrls.has(name.toLowerCase())) {
+    return codeUrl.test(value);
+  }
+  return (
+    holdsLink(element, name) &&
+    value.split(";").some((one) => codeUrl.test(one))
+  );
+}
 
 /**
  * Whether an element runs code, which may look up any element by its id or
- * class: a `<script>`, an event handler or a `javascript:` link, also one that
- * an animation sets. In HTML, the names of event handlers can be in any case.
+ * class: a `<script>`, or an attribute that `holdsCode`.
  */
 export const runsCode = (element: SvgElement): boolean =>
   localName(element).toLowerCase() === "script" ||
-  Object.entries(element.attributes).some(
-    ([name, value]) => /^on/i.test(name) || codeUrl.test(value),
+  Object.entries(element.attributes).some(([name, value]) =>
+    holdsCode(element, name, value),
   );
 
 /**

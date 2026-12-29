@@ -108,6 +108,12 @@ describe("prefixIds", () => {
     expect(svg).toEqual(before);
   });
 
+  test("is not stopped by a text that looks like code", () => {
+    const svg = element("svg", { id: "a", "data-note": "javascript:b" });
+    expect(prefixIds(svg, "x_")).toBe(true);
+    expect(svg.attributes.id).toBe("x_a");
+  });
+
   test("changes nothing with a linked style sheet", () => {
     const document: SvgDocument = {
       type: "document",
