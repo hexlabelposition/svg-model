@@ -137,7 +137,9 @@ describe("invertMatrix", () => {
   );
 
   test("gives a matrix that multiplies to about the identity", async () => {
-    const number = fc.double({ min: -100, max: 100, noNaN: true });
+    // Not `fc.double`: most of its numbers are close to 0, and so few matrices
+    // would pass the check below that the test could fail.
+    const number = fc.integer({ min: -1e5, max: 1e5 }).map((n) => n / 1000);
     await fc.assert(
       fc.property(
         fc.tuple(number, number, number, number, number, number),
