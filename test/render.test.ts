@@ -178,7 +178,7 @@ const sample = Object.keys(files)
 /**
  * The largest difference `difference` allows: an eighth of the range. The
  * passes stay below 16 on the corpus; rounding paths ten times coarser than
- * `getPathPrecision` gives goes over it in one file of twenty, and a hundred
+ * `getPathDecimalPlaces` gives goes over it in one file of twenty, and a hundred
  * times coarser in one of six, up to 236.
  */
 const tolerance = 32;

@@ -5,13 +5,13 @@ import {
   parseTransform,
   type SvgMatrix,
 } from "../transforms";
-import { getPathPrecision } from "./precision";
+import { getPathDecimalPlaces } from "./precision";
 
 const box = (width: number, height = width) => ({ x: 0, y: 0, width, height });
 const matrixOf = (text: string): SvgMatrix =>
   getTransformMatrix(parseTransform(text) ?? []);
 
-describe("getPathPrecision", () => {
+describe("getPathDecimalPlaces", () => {
   test.each<[number, string, number]>([
     [24, "", 3],
     [16, "", 3],
@@ -27,24 +27,26 @@ describe("getPathPrecision", () => {
   ])(
     "gives a drawing of %i through %j %i places",
     (size, transform, places) => {
-      expect(getPathPrecision(box(size), matrixOf(transform))).toBe(places);
+      expect(getPathDecimalPlaces(box(size), matrixOf(transform))).toBe(places);
     },
   );
 
   test("uses the larger side", () => {
-    expect(getPathPrecision(box(10, 1000), matrixOf(""))).toBe(2);
+    expect(getPathDecimalPlaces(box(10, 1000), matrixOf(""))).toBe(2);
   });
 
   test("gives undefined for a matrix that draws nothing", () => {
-    expect(getPathPrecision(box(24), matrixOf("scale(0)"))).toBe(undefined);
+    expect(getPathDecimalPlaces(box(24), matrixOf("scale(0)"))).toBe(undefined);
   });
 
   test("gives places for a matrix that draws a path onto a line", () => {
-    expect(getPathPrecision(box(24), matrixOf("matrix(1 1 1 1 0 0)"))).toBe(4);
+    expect(getPathDecimalPlaces(box(24), matrixOf("matrix(1 1 1 1 0 0)"))).toBe(
+      4,
+    );
   });
 
   test("gives undefined for an empty drawing", () => {
-    expect(getPathPrecision(box(0), matrixOf(""))).toBe(undefined);
+    expect(getPathDecimalPlaces(box(0), matrixOf(""))).toBe(undefined);
   });
 
   test.each([
@@ -53,7 +55,7 @@ describe("getPathPrecision", () => {
     [1e-96, undefined],
     [1e-200, undefined],
   ])("gives a drawing of %d %s places", (size, places) => {
-    expect(getPathPrecision(box(size), matrixOf(""))).toBe(places);
+    expect(getPathDecimalPlaces(box(size), matrixOf(""))).toBe(places);
   });
 
   test("keeps the error within 10⁻⁴ of the drawing", async () => {
@@ -67,7 +69,7 @@ describe("getPathPrecision", () => {
         value,
         (size, a, b, c, d) => {
           const matrix = { a, b, c, d, e: 0, f: 0 };
-          const places = getPathPrecision(box(size), matrix);
+          const places = getPathDecimalPlaces(box(size), matrix);
           if (places === undefined) return;
           // One and a half units, stretched by the matrix at most by the
           // sum of the absolute values of a column.

@@ -43,11 +43,11 @@ export function largestStretch({ a, b, c, d }: SvgMatrix): number {
  * @example
  * ```ts
  * const viewBox = { x: 0, y: 0, width: 24, height: 24 };
- * getPathPrecision(viewBox, getTransformMatrix([])); // 3
- * getPathPrecision(viewBox, getTransformMatrix(parseTransform("scale(10)")!)); // 4
+ * getPathDecimalPlaces(viewBox, getTransformMatrix([])); // 3
+ * getPathDecimalPlaces(viewBox, getTransformMatrix(parseTransform("scale(10)")!)); // 4
  * ```
  */
-export function getPathPrecision(
+export function getPathDecimalPlaces(
   viewBox: SvgViewBox,
   matrix: SvgMatrix,
 ): number | undefined {

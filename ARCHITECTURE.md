@@ -431,11 +431,11 @@ The module works with colors where they are written, not with the color an eleme
 
 #### Splitting into subpaths
 
-`splitPath` leaves nothing out, not even a moveto that draws nothing, so that `splitPath(path).flat()` draws the same as the path. To drop these, keep the subpaths with more than one segment.
+`splitPathIntoSubpaths` leaves nothing out, not even a moveto that draws nothing, so that `splitPathIntoSubpaths(path).flat()` draws the same as the path. To drop these, keep the subpaths with more than one segment.
 
 #### Reversing
 
-`reversePath` is for the direction of a dash animation, of text on a path or of a hole. It reverses the order of the subpaths too, so that the point at a distance from the start is the one that was at that distance from the end; `splitPath(path).flatMap(reversePath)` keeps the order. Points are swapped, not computed, so the result is exact.
+`reversePath` is for the direction of a dash animation, of text on a path or of a hole. It reverses the order of the subpaths too, so that the point at a distance from the start is the one that was at that distance from the end; `splitPathIntoSubpaths(path).flatMap(reversePath)` keeps the order. Points are swapped, not computed, so the result is exact.
 
 ### Geometry
 
@@ -600,7 +600,7 @@ A pass is **safe** when the file, shown on its own, as in `<img>` or a CSS `back
 - **Decimal places, not significant digits.** Coordinates in one drawing share one scale, so the same absolute error is what matters everywhere in it; significant digits would keep `0.5` to a millionth and move `1000.5` by a unit.
 - **No accumulated error.** `roundPath` rounds absolute positions and writes relative commands as their exact differences ([Paths](#paths)). Rounding relative numbers on their own would add up: a hundred `l0.004` rounded to two decimals move the end of the path by 0.4.
 - **What is not rounded.** The rotation of an arc, since an error in degrees moves a point by the radius times that error, and radii where rounding would change the shape.
-- **10⁻⁴ of the larger side of the drawing** is the most `getPathPrecision` lets a point move, through the matrix of the path. That is 3 places for a 24×24 icon, where 2 would move a reflected control point by up to 0.015, and at most 0.2 px in a drawing shown 2000 px wide. The caller still passes the result to `roundPath`, so rounding is never implicit. A drawing so small that it needs more than the 100 places of `roundPath` is not rounded.
+- **10⁻⁴ of the larger side of the drawing** is the most `getPathDecimalPlaces` lets a point move, through the matrix of the path. That is 3 places for a 24×24 icon, where 2 would move a reflected control point by up to 0.015, and at most 0.2 px in a drawing shown 2000 px wide. The caller still passes the result to `roundPath`, so rounding is never implicit. A drawing so small that it needs more than the 100 places of `roundPath` is not rounded.
 - **Arcs may need more.** The ends of an arc stay within that distance, but its middle may not: the center of a half circle moves by about the square root of the error of its radius. With 3 places, 38 of the 3466 Simple Icons had an arc off by more than 1.5 times the tolerance, the worst by 35 times. So `roundAllPaths` compares points of every arc and gives the path more places where it needs them.
 
 ### Path data

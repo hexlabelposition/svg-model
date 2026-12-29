@@ -9,7 +9,7 @@ import {
 import { arcPoint, toCenterArc } from "../shared";
 import { findDrawnPaths } from "./drawn";
 import type { MinifiedPaths } from "./paths";
-import { getPathPrecision, largestStretch, tolerance } from "./precision";
+import { getPathDecimalPlaces, largestStretch, tolerance } from "./precision";
 
 /** How many more places than those of the drawing are tried for arcs. */
 const morePlaces = 6;
@@ -85,7 +85,7 @@ function roundArcs(
 
 /**
  * Rounds the path data of every `<path>` in a document to the places
- * `getPathPrecision` gives for it, so that no point moves by more than
+ * `getPathDecimalPlaces` gives for it, so that no point moves by more than
  * 10⁻⁴ of the larger side of the drawing, and writes it with `minifyPath`
  * where that is shorter.
  *
@@ -133,7 +133,7 @@ export function roundDrawnPaths(
   for (const { element, d, path, matrix, drawing } of findDrawnPaths(
     document,
   )) {
-    const decimals = getPathPrecision(drawing, matrix);
+    const decimals = getPathDecimalPlaces(drawing, matrix);
     if (decimals === undefined) continue;
     const size = Math.max(Math.abs(drawing.width), Math.abs(drawing.height));
     const allowed = (tolerance * size) / largestStretch(matrix);

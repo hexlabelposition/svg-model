@@ -65,13 +65,15 @@ The result has only `M`, `L`, `C`, `Q`, `A` and `Z`. Arcs stay arcs. The functio
 
 ## Split and reverse
 
-`splitPath` gives each subpath as a path of its own, and `reversePath` draws a path from its end to its start:
+`splitPathIntoSubpaths` gives each subpath as a path of its own, and `reversePath` draws a path from its end to its start:
 
 ```ts
 import * as som from "svg-model";
-// or: import { reversePath, splitPath } from "svg-model";
+// or: import { reversePath, splitPathIntoSubpaths } from "svg-model";
 
-som.splitPath(som.parsePath("M0 0 h4 v4 z m1 1 h2")!).map(som.stringifyPath);
+som
+  .splitPathIntoSubpaths(som.parsePath("M0 0 h4 v4 z m1 1 h2")!)
+  .map(som.stringifyPath);
 // ["M0 0 L4 0 L4 4 Z", "M1 1 L3 1"]
 
 som.stringifyPath(som.reversePath(som.parsePath("M0 0 h4 q2 0 2 2")!));
@@ -90,9 +92,9 @@ som.isClosedPath(som.parsePath("M0 0 h4 v4 L0 0")!); // false: only comes back
 
 Only the commands count, not the area: `M0 0 Z` is closed, and a path that draws nothing, such as `M0 0`, is not.
 
-- **Holes.** A subpath that is a hole is filled when it becomes a path of its own. `splitPath` does not keep outlines and their holes together.
+- **Holes.** A subpath that is a hole is filled when it becomes a path of its own. `splitPathIntoSubpaths` does not keep outlines and their holes together.
 - **Closed subpaths** stay closed when reversed, and start at the same point.
-- **The order of subpaths** is reversed too. To keep it, use `splitPath(path).flatMap(reversePath)`.
+- **The order of subpaths** is reversed too. To keep it, use `splitPathIntoSubpaths(path).flatMap(reversePath)`.
 - **Fill and markers.** Reversing the whole path does not change its fill, but reversing some subpaths may, with `fill-rule="nonzero"`. `marker-start` and `marker-end` change places.
 
 ## Measure

@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { createElement, type SvgElement } from "../ast";
 import {
   getTransformMatrix,
-  multiplyMatrix,
+  multiplyMatrices,
   parseTransform,
 } from "../transforms";
 import { getElementMatrix } from "./matrix";
@@ -80,7 +80,7 @@ describe("transformElement", () => {
         const root = createElement("svg", {}, [element]);
         expect(transformElement(element, added)).toBe(true);
         const matrix = getElementMatrix(root, element);
-        const expected = multiplyMatrix(matrixOf(added), matrixOf(own));
+        const expected = multiplyMatrices(matrixOf(added), matrixOf(own));
         for (const key of ["a", "b", "c", "d", "e", "f"] as const) {
           const value = expected[key];
           const actual = matrix?.[key] ?? NaN;

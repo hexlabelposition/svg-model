@@ -5,7 +5,7 @@ import {
   getPathPointAtLength,
   parsePath,
   reversePath,
-  splitPath,
+  splitPathIntoSubpaths,
   type SvgNormalizedPathSegment,
 } from "../src/index";
 
@@ -49,7 +49,7 @@ const read = (text: string) => parsePath(text) ?? [];
  * @example
  * ```ts
  * // M0 0 Q0 5 5 5 L0 0 Z becomes M0 0 Q0 5 5 5 Z
- * withoutClosingLine(splitPath(parsePath("M0 0 Q0 5 5 5 L0 0 Z")!)[0]!);
+ * withoutClosingLine(splitPathIntoSubpaths(parsePath("M0 0 Q0 5 5 5 L0 0 Z")!)[0]!);
  * ```
  */
 function withoutClosingLine(
@@ -76,7 +76,7 @@ describe("reversePath", () => {
       fc.property(fc.array(subpath, { maxLength: 4 }), (subpaths) => {
         const path = read(subpaths.join(""));
         expect(reversePath(reversePath(path))).toEqual(
-          splitPath(path).flatMap(withoutClosingLine),
+          splitPathIntoSubpaths(path).flatMap(withoutClosingLine),
         );
       }),
     );

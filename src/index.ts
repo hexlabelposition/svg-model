@@ -125,7 +125,7 @@ export {
 } from "./layout";
 export {
   applyTransformsToPaths,
-  getPathPrecision,
+  getPathDecimalPlaces,
   minifyAllPaths,
   minifyAllTransforms,
   optimizeDocument,
@@ -161,7 +161,7 @@ export {
   parsePath,
   reversePath,
   roundPath,
-  splitPath,
+  splitPathIntoSubpaths,
   stringifyPath,
   type SvgArcTo,
   type SvgClosePath,
@@ -208,7 +208,7 @@ export {
   invertMatrix,
   isIdentityMatrix,
   minifyTransform,
-  multiplyMatrix,
+  multiplyMatrices,
   parseTransform,
   stringifyTransform,
   transformPoint,

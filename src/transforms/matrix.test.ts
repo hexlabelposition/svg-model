@@ -4,7 +4,7 @@ import {
   canInvertMatrix,
   getTransformMatrix,
   invertMatrix,
-  multiplyMatrix,
+  multiplyMatrices,
   transformPoint,
 } from "./matrix";
 import { parseTransform } from "./parse";
@@ -105,12 +105,12 @@ describe("getTransformMatrix", () => {
   });
 });
 
-describe("multiplyMatrix", () => {
+describe("multiplyMatrices", () => {
   test("applies the second matrix first", () => {
     const translate = m(1, 0, 0, 1, 10, 0);
     const scale = m(2, 0, 0, 2, 0, 0);
-    expect(multiplyMatrix(translate, scale)).toEqual(m(2, 0, 0, 2, 10, 0));
-    expect(multiplyMatrix(scale, translate)).toEqual(m(2, 0, 0, 2, 20, 0));
+    expect(multiplyMatrices(translate, scale)).toEqual(m(2, 0, 0, 2, 10, 0));
+    expect(multiplyMatrices(scale, translate)).toEqual(m(2, 0, 0, 2, 20, 0));
   });
 });
 
@@ -147,7 +147,7 @@ describe("invertMatrix", () => {
           const inverse = invertMatrix(given);
           expect(inverse).toBeDefined();
           if (inverse === undefined) return;
-          const product = multiplyMatrix(given, inverse);
+          const product = multiplyMatrices(given, inverse);
           const expected = m(1, 0, 0, 1, 0, 0);
           for (const key of ["a", "b", "c", "d", "e", "f"] as const) {
             expect(product[key]).toBeCloseTo(expected[key], 6);
@@ -282,7 +282,7 @@ function absoluteProduct(functions: SvgTransformFunction[]): SvgMatrix {
   );
   return steps
     .map(absolute)
-    .reduce((product, step) => multiplyMatrix(product, step));
+    .reduce((product, step) => multiplyMatrices(product, step));
 }
 
 describe("getTransformMatrix with random lists", () => {
@@ -310,7 +310,7 @@ describe("getTransformMatrix with random lists", () => {
         const inverse = invertMatrix(matrix);
         const determinant = matrix.a * matrix.d - matrix.b * matrix.c;
         fc.pre(inverse !== undefined && Math.abs(determinant) > 1e-6);
-        const product = multiplyMatrix(matrix, inverse);
+        const product = multiplyMatrices(matrix, inverse);
         const tolerance = 1e-6 * size(matrix) * size(inverse);
         for (const [key, value] of Object.entries(m(1, 0, 0, 1, 0, 0))) {
           expect(

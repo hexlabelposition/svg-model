@@ -58,16 +58,16 @@ som.stringifyTransform([{ type: "matrix", ...matrix }]); // "matrix(0 1 -1 0 10 
 
 The last function in a list applies first: `translate(10 20) rotate(90)` rotates, then moves. Right angles are exact, without noise such as `6e-17`. For the identity, call `getTransformMatrix([])`, and `isIdentityMatrix` tells whether a matrix is one. It compares exactly, so a matrix that is off by a rounding error is not.
 
-`multiplyMatrix(m, n)` applies `n` first and then `m`, `invertMatrix` undoes a matrix, and `transformPoint` maps a point:
+`multiplyMatrices(m, n)` applies `n` first and then `m`, `invertMatrix` undoes a matrix, and `transformPoint` maps a point:
 
 ```ts
 import * as som from "svg-model";
-// or: import { invertMatrix, multiplyMatrix, transformPoint } from "svg-model";
+// or: import { invertMatrix, multiplyMatrices, transformPoint } from "svg-model";
 
 const translate = { a: 1, b: 0, c: 0, d: 1, e: 10, f: 0 };
 const scale = { a: 2, b: 0, c: 0, d: 2, e: 0, f: 0 };
 
-const both = som.multiplyMatrix(translate, scale); // scales, then moves
+const both = som.multiplyMatrices(translate, scale); // scales, then moves
 som.transformPoint(both, { x: 1, y: 1 }); // { x: 12, y: 2 }
 som.transformPoint(som.invertMatrix(both)!, { x: 12, y: 2 }); // { x: 1, y: 1 }
 ```

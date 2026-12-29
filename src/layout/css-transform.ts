@@ -3,7 +3,7 @@ import type { SvgBounds } from "../geometry";
 import { toUserUnits } from "../shapes";
 import {
   getTransformMatrix,
-  multiplyMatrix,
+  multiplyMatrices,
   type SvgMatrix,
   type SvgTransformFunction,
 } from "../transforms";
@@ -189,7 +189,7 @@ export function readCssTransform(
       if (single === undefined) return undefined;
       next = getTransformMatrix(Array.isArray(single) ? single : [single]);
     }
-    matrix = matrix === undefined ? next : multiplyMatrix(matrix, next);
+    matrix = matrix === undefined ? next : multiplyMatrices(matrix, next);
   }
   return matrix;
 }

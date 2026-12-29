@@ -6,7 +6,7 @@ import { linkedIds } from "../references";
 import {
   getTransformMatrix,
   identity,
-  multiplyMatrix,
+  multiplyMatrices,
   parseTransform,
   type SvgMatrix,
 } from "../transforms";
@@ -109,7 +109,7 @@ export function findDrawnPaths(
       if (!isPath && !containers.has(element.name)) continue;
       const own = ownMatrix(element, linked);
       if (own === undefined) continue;
-      const combined = multiplyMatrix(matrix, own);
+      const combined = multiplyMatrices(matrix, own);
       const inner = [...chain, element];
       if (!isPath) {
         visit(element.children, combined, inner);

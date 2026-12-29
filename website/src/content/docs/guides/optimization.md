@@ -140,14 +140,14 @@ som.minifyPath(som.simplifyPath(curve, 0.01)); // "m0 0a5 5 0 015 5"
 - **`simplifyPath`** replaces segments one for one and does not merge them. Call it after rounding, and once: each call may move the outline by the tolerance again.
 - **`minifyPath`** changes no number, only how the path is written.
 
-`getPathPrecision` gives the decimal places that suit a drawing, as `roundAllPaths` uses them, or `undefined` when a path should not be rounded, such as one that `scale(0)` hides:
+`getPathDecimalPlaces` gives the decimal places that suit a drawing, as `roundAllPaths` uses them, or `undefined` when a path should not be rounded, such as one that `scale(0)` hides:
 
 ```ts
 import * as som from "svg-model";
-// or: import { getPathPrecision } from "svg-model";
+// or: import { getPathDecimalPlaces } from "svg-model";
 
 const viewBox = { x: 0, y: 0, width: 24, height: 24 };
-som.getPathPrecision(viewBox, som.getTransformMatrix([])); // 3
+som.getPathDecimalPlaces(viewBox, som.getTransformMatrix([])); // 3
 ```
 
 The second argument is the matrix from the path to the root, since a path in `scale(10)` needs more places. `getElementMatrix`, described in [Layout](../layout/#matrix-of-an-element), gives it.

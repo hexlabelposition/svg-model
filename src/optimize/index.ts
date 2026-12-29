@@ -3,7 +3,7 @@ export { removeComments } from "./comments";
 export { optimizeDocument } from "./document";
 export { minifyAllPaths } from "./paths";
 export { minifyAllTransforms } from "./transforms";
-export { getPathPrecision } from "./precision";
+export { getPathDecimalPlaces } from "./precision";
 export { roundAllPaths } from "./round";
 export { simplifyAllPaths } from "./simplify";
 export { optimizeSvgString } from "./string";

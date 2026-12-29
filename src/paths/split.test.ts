@@ -2,15 +2,15 @@ import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { normalizePath } from "./normalize";
 import { parsePath } from "./parse";
-import { splitPath } from "./split";
+import { splitPathIntoSubpaths } from "./split";
 import { stringifyPath } from "./stringify";
 import type { SvgPathSegment } from "./types";
 
 /** Splits path data and writes each subpath back. */
 const split = (text: string): string[] =>
-  splitPath(parsePath(text) ?? []).map(stringifyPath);
+  splitPathIntoSubpaths(parsePath(text) ?? []).map(stringifyPath);
 
-describe("splitPath", () => {
+describe("splitPathIntoSubpaths", () => {
   test.each<[string, string[]]>([
     ["M1 2 L3 4", ["M1 2 L3 4"]],
     ["M0 0 L4 0 M1 1 L3 1", ["M0 0 L4 0", "M1 1 L3 1"]],
@@ -47,13 +47,13 @@ describe("splitPath", () => {
   });
 
   test("gives no subpaths for an empty path", () => {
-    expect(splitPath([])).toEqual([]);
+    expect(splitPathIntoSubpaths([])).toEqual([]);
   });
 
   test("leaves the path as it is and shares no segments with it", () => {
     const path = parsePath("M1 2 L5 2 Z L3 4") ?? [];
     const copy = structuredClone(path);
-    for (const segment of splitPath(path).flat()) {
+    for (const segment of splitPathIntoSubpaths(path).flat()) {
       expect(path).not.toContain(segment);
       if (segment.type !== "Z") segment.x += 1;
     }
@@ -64,7 +64,9 @@ describe("splitPath", () => {
     [[{ type: "L", x: 0, y: 0 }]],
     [[{ type: "M", x: 0, y: 0 }, { type: "X" }]],
   ])("throws for %j", (path) => {
-    expect(() => splitPath(path as SvgPathSegment[])).toThrow(TypeError);
+    expect(() => splitPathIntoSubpaths(path as SvgPathSegment[])).toThrow(
+      TypeError,
+    );
   });
 });
 
@@ -93,7 +95,7 @@ describe("properties", () => {
   test("gives subpaths with one moveto, first, and at most one Z, last", async () => {
     await fc.assert(
       fc.property(path, (path) => {
-        for (const subpath of splitPath(path)) {
+        for (const subpath of splitPathIntoSubpaths(path)) {
           const types = subpath.map(({ type }) => type).join("");
           expect(types).toMatch(/^M[LCQA]*Z?$/);
         }
@@ -105,7 +107,7 @@ describe("properties", () => {
     await fc.assert(
       fc.property(path, (path) => {
         const normalized = normalizePath(path);
-        const joined = splitPath(path).flat();
+        const joined = splitPathIntoSubpaths(path).flat();
         // Without the movetos added after `Z`, it is the normalized path.
         let start: unknown;
         let next = 0;

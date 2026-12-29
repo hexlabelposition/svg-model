@@ -15,17 +15,17 @@ import type { SvgNormalizedPathSegment, SvgPathSegment } from "./types";
  *
  * @example
  * ```ts
- * splitPath(parsePath("M0 0 h4 v4 z m1 1 h2")!).map(stringifyPath);
+ * splitPathIntoSubpaths(parsePath("M0 0 h4 v4 z m1 1 h2")!).map(stringifyPath);
  * // ["M0 0 L4 0 L4 4 Z", "M1 1 L3 1"]
  *
- * splitPath(parsePath("M1 2 h4 v4 z h-3")!).map(stringifyPath);
+ * splitPathIntoSubpaths(parsePath("M1 2 h4 v4 z h-3")!).map(stringifyPath);
  * // ["M1 2 L5 2 L5 6 Z", "M1 2 L-2 2"]
  * ```
  *
  * @throws {TypeError} If the first segment is not `M` or `m` or a segment
  *   has an unknown type, as in `normalizePath`.
  */
-export function splitPath(
+export function splitPathIntoSubpaths(
   path: readonly SvgPathSegment[],
 ): SvgNormalizedPathSegment[][] {
   const result: SvgNormalizedPathSegment[][] = [];

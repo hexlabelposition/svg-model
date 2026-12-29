@@ -8,7 +8,7 @@ import {
 import type { SvgPathSegment } from "../paths";
 import { addExact, fragmentIds, shapeNames } from "../shared";
 import { readPosition, readSize, shapeToPath } from "../shapes";
-import { identity, multiplyMatrix, type SvgMatrix } from "../transforms";
+import { identity, multiplyMatrices, type SvgMatrix } from "../transforms";
 import {
   findPath,
   isHidden,
@@ -346,7 +346,7 @@ function measureUse(
   const x = readPosition(use, "x");
   const y = readPosition(use, "y");
   if (x === undefined || y === undefined) return undefined;
-  const outer = multiplyMatrix(matrix, translation({ x, y }));
+  const outer = multiplyMatrices(matrix, translation({ x, y }));
 
   if (target.name === "symbol") {
     if (sheets.display || sheets.size || sheets.move) return undefined;
@@ -368,7 +368,7 @@ function measureUse(
       viewport &&
       measureElement(
         target,
-        multiplyMatrix(outer, viewport),
+        multiplyMatrices(outer, viewport),
         context,
         true,
         paint,

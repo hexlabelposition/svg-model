@@ -123,11 +123,11 @@ function functionMatrix(fn: SvgTransformFunction): SvgMatrix {
  * ```ts
  * const translate = { a: 1, b: 0, c: 0, d: 1, e: 10, f: 0 };
  * const scale = { a: 2, b: 0, c: 0, d: 2, e: 0, f: 0 };
- * multiplyMatrix(translate, scale);
+ * multiplyMatrices(translate, scale);
  * // { a: 2, b: 0, c: 0, d: 2, e: 10, f: 0 }: scales, then moves
  * ```
  */
-export function multiplyMatrix(m: SvgMatrix, n: SvgMatrix): SvgMatrix {
+export function multiplyMatrices(m: SvgMatrix, n: SvgMatrix): SvgMatrix {
   return matrix(
     m.a * n.a + m.c * n.b,
     m.b * n.a + m.d * n.b,
@@ -163,7 +163,7 @@ export function getTransformMatrix(
   let result = identity();
   for (const [index, fn] of functions.entries()) {
     const next = functionMatrix(fn);
-    result = index === 0 ? next : multiplyMatrix(result, next);
+    result = index === 0 ? next : multiplyMatrices(result, next);
   }
   return result;
 }

@@ -1,7 +1,7 @@
-import { splitPath } from "./split";
+import { splitPathIntoSubpaths } from "./split";
 import type { SvgNormalizedPathSegment, SvgPathSegment } from "./types";
 
-/** Appends a subpath from `splitPath`, drawn backwards, to `result`. */
+/** Appends a subpath from `splitPathIntoSubpaths`, drawn backwards, to `result`. */
 function reverseSubpath(
   subpath: readonly SvgNormalizedPathSegment[],
   result: SvgNormalizedPathSegment[],
@@ -57,7 +57,7 @@ function reverseSubpath(
  * Subpaths come in the opposite order, so the point at a distance from the
  * start is the one that was at that distance from the end. A closed subpath
  * stays closed and keeps its starting point. To keep the order of the
- * subpaths, reverse each one that `splitPath` gives.
+ * subpaths, reverse each one that `splitPathIntoSubpaths` gives.
  *
  * The fill is the same when the whole path is reversed. Reversing only some
  * subpaths can open or fill holes under `fill-rule="nonzero"`
@@ -79,7 +79,7 @@ export function reversePath(
   path: readonly SvgPathSegment[],
 ): SvgNormalizedPathSegment[] {
   const result: SvgNormalizedPathSegment[] = [];
-  for (const subpath of splitPath(path).reverse()) {
+  for (const subpath of splitPathIntoSubpaths(path).reverse()) {
     reverseSubpath(subpath, result);
   }
   return result;

@@ -23,7 +23,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 
 - **Spec data** is the largest part: `isSvgElementName`, `isSvgAttributeName` and `getPresentationValue` carry the generated element and attribute objects, with the value types that the typed reads need.
 - **Colors** are mostly the named color table, which `parseColor` reads and `stringifyColor` checks names against.
-- **Path functions** that measure or rewrite path data, `getPathBounds`, `getPathLength`, `getPathPointAtLength`, `measurePath`, `minifyPath`, `pathToCubics`, `reversePath`, `splitPath` and `transformPath`, include `normalizePath`, and `transformPath` also `getTransformMatrix`. `roundAllPaths` adds the path and transform functions, `parseStyle` and the reads of `viewBox` and lengths it uses, and `applyTransformsToPaths` mostly `transformPath` and `minifyPath`.
+- **Path functions** that measure or rewrite path data, `getPathBounds`, `getPathLength`, `getPathPointAtLength`, `measurePath`, `minifyPath`, `pathToCubics`, `reversePath`, `splitPathIntoSubpaths` and `transformPath`, include `normalizePath`, and `transformPath` also `getTransformMatrix`. `roundAllPaths` adds the path and transform functions, `parseStyle` and the reads of `viewBox` and lengths it uses, and `applyTransformsToPaths` mostly `transformPath` and `minifyPath`.
 
 | Export                       | Minified, kB | Gzipped, kB |
 | ---------------------------- | ------------ | ----------- |
@@ -102,7 +102,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `parsePath`                  | 1.5          | 0.7         |
 | `stringifyPath`              | 1.0          | 0.5         |
 | `normalizePath`              | 1.9          | 0.9         |
-| `splitPath`                  | 2.1          | 0.9         |
+| `splitPathIntoSubpaths`      | 2.1          | 0.9         |
 | `reversePath`                | 2.8          | 1.2         |
 | `isClosedPath`               | 0.2          | 0.1         |
 | `roundPath`                  | 2.4          | 1.2         |
@@ -138,7 +138,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `stringifyTransform`         | 1.0          | 0.5         |
 | `minifyTransform`            | 3.5          | 1.5         |
 | `getTransformMatrix`         | 1.0          | 0.6         |
-| `multiplyMatrix`             | 0.2          | 0.2         |
+| `multiplyMatrices`           | 0.2          | 0.2         |
 | `invertMatrix`               | 0.4          | 0.3         |
 | `canInvertMatrix`            | 0.4          | 0.3         |
 | `isIdentityMatrix`           | 0.1          | 0.1         |
@@ -148,7 +148,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `removeComments`             | 0.6          | 0.3         |
 | `minifyAllPaths`             | 6.9          | 2.7         |
 | `minifyAllTransforms`        | 5.2          | 2.2         |
-| `getPathPrecision`           | 0.4          | 0.3         |
+| `getPathDecimalPlaces`       | 0.4          | 0.3         |
 | `roundAllPaths`              | 19.9         | 7.9         |
 | `simplifyAllPaths`           | 20.9         | 8.4         |
 | `applyTransformsToPaths`     | 18.6         | 7.4         |

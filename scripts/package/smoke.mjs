@@ -52,7 +52,7 @@ same(
   svg.stringifyPath(svg.pathToCubics(svg.parsePath("M0 0h3"))),
   "M0 0 C1 0 2 0 3 0",
 );
-same(svg.splitPath([...path, ...path]).length, 2);
+same(svg.splitPathIntoSubpaths([...path, ...path]).length, 2);
 same(svg.measurePath(path).getPointAtLength(13), { x: 10, y: 3, angle: 90 });
 const matrix = svg.getTransformMatrix(svg.parseTransform("translate(1 2)"));
 same(

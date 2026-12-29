@@ -3,7 +3,7 @@ export {
   getTransformMatrix,
   isIdentityMatrix,
   invertMatrix,
-  multiplyMatrix,
+  multiplyMatrices,
   transformPoint,
 } from "./matrix";
 export { minifyTransform } from "./minify";

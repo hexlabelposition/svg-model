@@ -11,7 +11,7 @@ import { readPosition, readSize, toUserUnits } from "../shapes";
 import {
   getTransformMatrix,
   identity,
-  multiplyMatrix,
+  multiplyMatrices,
   parseTransform,
   type SvgMatrix,
   type SvgPoint,
@@ -211,8 +211,8 @@ function readTransform(
   const origin = readOrigin(element, box);
   if (origin === undefined) return undefined;
   if (origin.x === 0 && origin.y === 0) return matrix;
-  return multiplyMatrix(
-    multiplyMatrix(translation(origin), matrix),
+  return multiplyMatrices(
+    multiplyMatrices(translation(origin), matrix),
     translation({ x: -origin.x, y: -origin.y }),
   );
 }
@@ -310,11 +310,11 @@ export function placeElement(
 
   const transform = readTransform(element, fillBox);
   if (transform === undefined) return undefined;
-  let matrix = multiplyMatrix(outer, transform);
+  let matrix = multiplyMatrices(outer, transform);
   if (name === "svg") {
     const viewport = sheets.size ? undefined : readViewport(element, use);
     if (viewport === undefined) return undefined;
-    matrix = multiplyMatrix(matrix, viewport);
+    matrix = multiplyMatrices(matrix, viewport);
   }
   return Object.values(matrix).every(Number.isFinite) ? matrix : undefined;
 }
