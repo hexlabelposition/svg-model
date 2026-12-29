@@ -113,16 +113,16 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `measurePath`                | 7.4          | 3.5         |
 | `pathToCubics`               | 3.6          | 1.6         |
 | `simplifyPath`               | 8.1          | 3.5         |
-| `shapeToPath`                | 9.3          | 3.6         |
-| `replaceShapeWithPath`       | 11.1         | 4.2         |
-| `canReplaceShapeWithPath`    | 9.9          | 3.8         |
+| `shapeToPath`                | 9.4          | 3.6         |
+| `replaceShapeWithPath`       | 11.2         | 4.2         |
+| `canReplaceShapeWithPath`    | 10.6         | 4.1         |
 | `isShape`                    | 0.2          | 0.1         |
 | **Layout**                   |              |             |
-| `getElementMatrix`           | 28.2         | 10.8        |
-| `getAllElementMatrices`      | 28.1         | 10.7        |
-| `getElementBounds`           | 35.4         | 13.6        |
+| `getElementMatrix`           | 28.3         | 10.8        |
+| `getAllElementMatrices`      | 28.2         | 10.8        |
+| `getElementBounds`           | 35.5         | 13.6        |
 | `getAllElementBounds`        | 35.1         | 13.5        |
-| `fitViewBox`                 | 38.6         | 14.8        |
+| `fitViewBox`                 | 38.7         | 14.8        |
 | `transformElement`           | 7.0          | 3.0         |
 | `hasAnimations`              | 3.9          | 1.5         |
 | **References**               |              |             |
@@ -156,10 +156,10 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `removeEditorData`           | 2.2          | 1.0         |
 | `removeUnusedIds`            | 4.2          | 2.0         |
 | `removeUnusedNamespaces`     | 0.7          | 0.4         |
-| `removeInvisibleElements`    | 29.9         | 11.9        |
+| `removeInvisibleElements`    | 30.0         | 12.0        |
 | `removeRedundantAttributes`  | 13.9         | 5.4         |
-| `optimizeDocument`           | 70.0         | 26.0        |
-| `optimizeSvgString`          | 89.7         | 32.4        |
+| `optimizeDocument`           | 70.1         | 26.0        |
+| `optimizeSvgString`          | 89.8         | 32.4        |
 | `removeFormattingWhitespace` | 1.5          | 0.7         |
 
 ## Optimization

@@ -41,6 +41,7 @@ function rectToPath(
 
   const right = addExact(x, width);
   const bottom = addExact(y, height);
+  if (!areFinite(right, bottom)) return undefined;
   if (rx === 0 || ry === 0) {
     return [
       { type: "M", x, y },
@@ -68,6 +69,10 @@ function rectToPath(
     { type: "Z" },
   ];
 }
+
+/** Whether sums of large numbers are still numbers a path can have. */
+const areFinite = (...values: number[]): boolean =>
+  values.every(Number.isFinite);
 
 /** A clockwise quarter of an ellipse to a point. */
 const quarter = (
@@ -103,11 +108,15 @@ function ellipseToPath(
   }
   if (rx <= 0 || ry <= 0) return [];
   const right = addExact(cx, rx);
+  const bottom = addExact(cy, ry);
+  const left = addExact(cx, -rx);
+  const top = addExact(cy, -ry);
+  if (!areFinite(right, bottom, left, top)) return undefined;
   return [
     { type: "M", x: right, y: cy },
-    quarter(rx, ry, cx, addExact(cy, ry)),
-    quarter(rx, ry, addExact(cx, -rx), cy),
-    quarter(rx, ry, cx, addExact(cy, -ry)),
+    quarter(rx, ry, cx, bottom),
+    quarter(rx, ry, left, cy),
+    quarter(rx, ry, cx, top),
     quarter(rx, ry, right, cy),
     { type: "Z" },
   ];
@@ -192,8 +201,8 @@ function pointsToPath(
  * same direction, which dashes depend on.
  *
  * A shape that draws nothing, such as a `rect` without a width, gives `[]`.
- * The result is `undefined` for any other element, for an invalid value, and
- * for one the element alone does not tell, such as `50%` or `2em`. Absolute
+ * The result is `undefined` for any other element, for an invalid value, for
+ * an outline beyond the largest number, and for a value the element alone does not tell, such as `50%` or `2em`. Absolute
  * units such as `mm` are converted to user units.
  *
  * Geometry properties in the `style` attribute, such as `r: 5px`, win over

@@ -1,6 +1,6 @@
 import { isElement, localName, type SvgElement } from "../ast";
 import { removeStyleProperty } from "../attributes";
-import { stringifyPath, type SvgPathSegment } from "../paths";
+import { stringifyPath } from "../paths";
 import { shapeToPath } from "./shape-to-path";
 
 /** The attributes that give each shape its outline, which `d` replaces. */
@@ -41,7 +41,7 @@ export function replaceShapeWithPath(element: SvgElement): boolean {
   if (element.name === "path") return true;
   const outline = readOutline(element);
   if (outline === undefined) return false;
-  const { names, path } = outline;
+  const { names, d } = outline;
 
   element.name = "path";
   for (const name of names) {
@@ -51,14 +51,14 @@ export function replaceShapeWithPath(element: SvgElement): boolean {
   }
   // It did nothing on the shape, but would win over the attribute on a path.
   removeStyleProperty(element, "d");
-  element.attributes.d = stringifyPath(path);
+  element.attributes.d = d;
   return true;
 }
 
 /**
  * Checks whether {@link replaceShapeWithPath} can turn an element into a
  * `<path>`, without changing it: whether it would return `true`, as it also
- * does for a `<path>`.
+ * does for a `<path>`, whose `d` is not checked.
  *
  * @example
  * ```ts
@@ -77,13 +77,13 @@ export function canReplaceShapeWithPath(element: SvgElement): boolean {
  */
 function readOutline(
   element: SvgElement,
-): { names: readonly string[]; path: SvgPathSegment[] } | undefined {
+): { names: readonly string[]; d: string } | undefined {
   const names = geometry.get(element.name);
   if (names === undefined || isOutlineAnimated(element, names)) {
     return undefined;
   }
   const path = shapeToPath(element);
-  return path && { names, path };
+  return path && { names, d: stringifyPath(path) };
 }
 
 /** Whether an animation in a shape changes one of the attributes. */

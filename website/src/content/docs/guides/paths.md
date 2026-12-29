@@ -192,7 +192,7 @@ som.stringify(box); // <path fill="red" d="M0 0 L10 0 L10 6 L0 6 Z"/>
 
 It returns `false` and changes nothing when the element is not a shape, when its outline is not known, as with `50%`, or when an `<animate>` or `<set>` inside of it changes the outline. A rule in a `<style>` that selects the old name, such as `rect { … }`, no longer applies to the element.
 
-`canReplaceShapeWithPath` tells the result without changing the element, for example to disable a button in an editor:
+`canReplaceShapeWithPath` tells the result without changing the element, for example to disable a button in an editor. For a `<path>` both return `true`, whatever its `d` is:
 
 ```ts
 import * as som from "svg-model";

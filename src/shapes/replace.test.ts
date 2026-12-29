@@ -110,10 +110,16 @@ describe("canReplaceShapeWithPath", () => {
     ]),
     createElement("g"),
     createElement("svg:rect"),
+    createElement("path", { d: "M1" }),
+    createElement("rect", { x: 1e308, width: 1e308, height: 1 }),
+    createElement("rect", { y: 1e308, width: 1, height: 1e308, rx: 1 }),
+    createElement("circle", { cx: 1e308, r: 1e308 }),
+    createElement("ellipse", { cy: -1e308, rx: 1, ry: 1e308 }),
   ])("tells what replaceShapeWithPath returns for %j", (element) => {
     const before = structuredClone(element);
     const can = canReplaceShapeWithPath(element);
     expect(element).toEqual(before);
     expect(can).toBe(replaceShapeWithPath(element));
+    if (!can) expect(element).toEqual(before);
   });
 });
