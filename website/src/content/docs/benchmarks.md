@@ -90,6 +90,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `stringifyColor`             | 4.4          | 2.0         |
 | `normalizeColor`             | 5.6          | 2.6         |
 | `extractColors`              | 12.6         | 5.0         |
+| `getUniqueColors`            | 16.7         | 6.6         |
 | `replaceColor`               | 16.9         | 6.6         |
 | `replaceAllColors`           | 18.0         | 7.1         |
 | `minifyColor`                | 7.5          | 3.3         |

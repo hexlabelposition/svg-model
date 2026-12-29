@@ -73,6 +73,7 @@ export {
 } from "./attributes";
 export {
   extractColors,
+  getUniqueColors,
   minifyColor,
   minifyAllColors,
   normalizeColor,

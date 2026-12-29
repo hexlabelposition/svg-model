@@ -48,21 +48,16 @@ A color is found where it is written, not where it shows:
 
 ## List distinct colors
 
-`#F00` and `red` are the same color in two notations. To show a palette, bring the colors to one form with `normalizeColor` and `stringifyColor`:
+`#F00` and `red` are the same color in two notations. `getUniqueColors` lists each color once, in one form, for example to show a palette:
 
 ```ts
 import * as som from "svg-model";
-// or: import { normalizeColor, stringifyColor } from "svg-model";
+// or: import { getUniqueColors } from "svg-model";
 
-const colors = som
-  .extractColors(icon)
-  .flatMap(({ color }) =>
-    color ? [som.stringifyColor(som.normalizeColor(color))] : [],
-  );
-
-[...new Set(colors)];
-// ["#f00", "#00f"]
+som.getUniqueColors(icon); // ["#f00", "#00f"]
 ```
+
+The colors are in the order they first appear, and `replaceColor` takes them as they are. Only written colors are listed, not the black of shapes without a `fill`.
 
 ## Replace a color
 

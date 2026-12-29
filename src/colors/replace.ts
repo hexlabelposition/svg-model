@@ -7,7 +7,7 @@ import { scanColors } from "./scan";
  * Returns the normalized form of a color as a string, so that colors which
  * look the same compare equal.
  */
-const colorKey = (color: SvgColor): string =>
+export const colorKey = (color: SvgColor): string =>
   stringifyColor(normalizeColor(color));
 
 /**

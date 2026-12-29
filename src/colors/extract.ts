@@ -22,8 +22,7 @@ import { scanColors, type SvgColorUse } from "./scan";
  * out. `none`, `context-fill`, `context-stroke` and `url(…)` without a
  * fallback color are reported without a `color`.
  *
- * To list each distinct color once, normalize the colors and compare them as
- * strings.
+ * To list each distinct color once, use `getUniqueColors`.
  *
  * @example
  * ```ts
@@ -31,12 +30,6 @@ import { scanColors, type SvgColorUse } from "./scan";
  *   '<svg><style>.a { fill: #F00 }</style><path fill="red" stroke="none"/></svg>',
  * );
  * extractColors(document).map((use) => use.value); // ["#F00", "red", "none"]
- *
- * const distinct = new Set(
- *   extractColors(document).flatMap(({ color }) =>
- *     color === undefined ? [] : [stringifyColor(normalizeColor(color))],
- *   ),
- * ); // Set { "#f00" }
  * ```
  */
 export function extractColors(parent: SvgParent): SvgColorUse[] {

@@ -6,6 +6,7 @@ import { describe, expect, test } from "vitest";
 import {
   clone,
   extractColors,
+  getUniqueColors,
   findAll,
   fitViewBox,
   stringifyColor,
@@ -202,6 +203,7 @@ function checkColors(input: string): string | undefined {
     const unused = ["#010203", "#030201"].find((key) => !keys.includes(key));
     if (unused === undefined) return "no unused color";
 
+    expect(getUniqueColors(document)).toEqual([...new Set(keys)]);
     for (const key of new Set(keys)) {
       const copy = clone(document);
       const count = replaceColor(copy, key, unused);

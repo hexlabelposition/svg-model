@@ -396,7 +396,7 @@ The module works with colors where they are written, not with the color an eleme
 - **Animations** count, so that a replaced color does not come back when they run. Values that are added to another color do not, since they are not colors that show.
 - **`<style>` sheets** count, because editors use them: Illustrator writes `.st0{fill:#D1DAE5;}`. Each text and CDATA child is read on its own, so a rule split by an XML comment is not read, and nested CSS rules are skipped.
 - **Paints without a color,** such as `none`, are reported, so that the result also tells which shapes are unpainted.
-- **No helper for distinct colors:** it would only wrap one line.
+- **`getUniqueColors` compares colors as `replaceColor` does.** It is a [quick function](#quick-functions): without the step of normalizing, which is easy to miss, `#F00` and `red` would be two colors.
 
 #### One color for all
 

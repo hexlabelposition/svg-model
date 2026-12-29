@@ -75,6 +75,7 @@ same(dot.attributes.transform, "scale(2)");
 const icon = svg.parse('<svg><path d="M0 0h1v1z"/></svg>');
 same(svg.replaceAllColors(icon, "currentColor"), 1);
 same(svg.getRoot(icon).attributes.fill, "currentColor");
+same(svg.getUniqueColors(icon), ["currentColor"]);
 
 svg.removeComments(document);
 same(svg.prefixIds(document, "x_"), true);
