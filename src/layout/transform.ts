@@ -3,6 +3,7 @@ import { parseStyle } from "../attributes";
 import { addExact } from "../shared";
 import {
   getTransformMatrix,
+  isIdentityMatrix,
   parseTransform,
   stringifyTransform,
   type SvgMatrix,
@@ -37,10 +38,8 @@ const moving = /^(?:-webkit-)?(?:transform|translate|rotate|scale|zoom|offset)/;
 /** Lists with more functions are written as one matrix. */
 const maxFunctions = 3;
 
-const doesNothing = (fn: SvgTransformFunction): boolean => {
-  const { a, b, c, d, e, f } = getTransformMatrix([fn]);
-  return a === 1 && b === 0 && c === 0 && d === 1 && e === 0 && f === 0;
-};
+const doesNothing = (fn: SvgTransformFunction): boolean =>
+  isIdentityMatrix(getTransformMatrix([fn]));
 
 /** Writes two functions as one, or returns `undefined` if they differ. */
 function merge(

@@ -90,6 +90,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `parseColor`                 | 6.9          | 2.9         |
 | `stringifyColor`             | 4.4          | 2.0         |
 | `normalizeColor`             | 5.6          | 2.6         |
+| `isSameColor`                | 11.0         | 4.5         |
 | `extractColors`              | 12.6         | 5.0         |
 | `getUniqueColors`            | 16.7         | 6.6         |
 | `replaceColor`               | 16.9         | 6.6         |
@@ -102,6 +103,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `normalizePath`              | 1.9          | 0.9         |
 | `splitPath`                  | 2.1          | 0.9         |
 | `reversePath`                | 2.8          | 1.2         |
+| `isClosedPath`               | 0.2          | 0.1         |
 | `roundPath`                  | 2.4          | 1.2         |
 | `minifyPath`                 | 4.9          | 2.0         |
 | `getPathBounds`              | 4.3          | 2.0         |
@@ -112,11 +114,12 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `simplifyPath`               | 8.1          | 3.5         |
 | `shapeToPath`                | 9.3          | 3.6         |
 | `replaceShapeWithPath`       | 11.0         | 4.1         |
+| `isShape`                    | 0.2          | 0.1         |
 | **Layout**                   |              |             |
 | `getElementMatrix`           | 28.2         | 10.8        |
 | `getAllElementMatrices`      | 28.1         | 10.7        |
 | `getElementBounds`           | 35.4         | 13.6        |
-| `getAllElementBounds`        | 35.0         | 13.5        |
+| `getAllElementBounds`        | 35.1         | 13.5        |
 | `fitViewBox`                 | 38.6         | 14.8        |
 | `transformElement`           | 7.0          | 3.0         |
 | **References**               |              |             |
@@ -128,16 +131,17 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | **Transforms**               |              |             |
 | `parseTransform`             | 1.4          | 0.7         |
 | `stringifyTransform`         | 1.0          | 0.5         |
-| `minifyTransform`            | 3.4          | 1.5         |
+| `minifyTransform`            | 3.5          | 1.5         |
 | `getTransformMatrix`         | 1.0          | 0.6         |
 | `multiplyMatrix`             | 0.2          | 0.2         |
 | `invertMatrix`               | 0.2          | 0.2         |
+| `isIdentityMatrix`           | 0.1          | 0.1         |
 | `transformPoint`             | 0.1          | 0.1         |
 | `transformPath`              | 5.9          | 2.6         |
 | **Optimization passes**      |              |             |
 | `removeComments`             | 0.6          | 0.3         |
 | `minifyAllPaths`             | 6.9          | 2.7         |
-| `minifyAllTransforms`        | 5.1          | 2.2         |
+| `minifyAllTransforms`        | 5.2          | 2.2         |
 | `getPathPrecision`           | 0.3          | 0.3         |
 | `roundAllPaths`              | 19.7         | 7.8         |
 | `simplifyAllPaths`           | 20.6         | 8.3         |
@@ -149,7 +153,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `removeInvisibleElements`    | 29.6         | 11.8        |
 | `removeRedundantAttributes`  | 13.7         | 5.3         |
 | `optimizeDocument`           | 69.7         | 25.8        |
-| `optimizeSvgString`          | 89.4         | 32.2        |
+| `optimizeSvgString`          | 89.5         | 32.3        |
 | `removeFormattingWhitespace` | 1.5          | 0.7         |
 
 ## Optimization

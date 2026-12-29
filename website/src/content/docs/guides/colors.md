@@ -59,6 +59,16 @@ som.getUniqueColors(icon); // ["#f00", "#00f"]
 
 The colors are in the order they first appear, and `replaceColor` takes them as they are. Only written colors are listed, not the black of shapes without a `fill`.
 
+To compare two colors, use `isSameColor`:
+
+```ts
+import * as som from "svg-model";
+// or: import { isSameColor } from "svg-model";
+
+som.isSameColor("red", "#F00"); // true
+som.isSameColor("red", "#f008"); // false: half-transparent
+```
+
 ## Replace a color
 
 `replaceColor` changes every color that looks the same, whatever notation it is written in, and returns how many it replaced:

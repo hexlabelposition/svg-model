@@ -1,3 +1,4 @@
+export { isClosedPath } from "./closed";
 export { minifyPath } from "./minify";
 export { normalizePath } from "./normalize";
 export { parsePath } from "./parse";

@@ -78,6 +78,16 @@ som.stringifyPath(som.reversePath(som.parsePath("M0 0 h4 q2 0 2 2")!));
 // "M6 2 Q6 0 4 0 L0 0"
 ```
 
+`isClosedPath` tells whether every part of a path ends with `Z`:
+
+```ts
+import * as som from "svg-model";
+// or: import { isClosedPath } from "svg-model";
+
+som.isClosedPath(som.parsePath("M0 0 h4 v4 z")!); // true
+som.isClosedPath(som.parsePath("M0 0 h4 v4 L0 0")!); // false: only comes back
+```
+
 - **Holes.** A subpath that is a hole is filled when it becomes a path of its own. `splitPath` does not keep outlines and their holes together.
 - **Closed subpaths** stay closed when reversed, and start at the same point.
 - **The order of subpaths** is reversed too. To keep it, use `splitPath(path).flatMap(reversePath)`.
@@ -158,6 +168,16 @@ It takes `<rect>`, `<circle>`, `<ellipse>`, `<line>`, `<polyline>`, `<polygon>` 
 - **`undefined`** for any other element, an invalid value, or one that depends on the viewport or font, such as `50%` or `2em`.
 
 A `<style>` sheet, the `transform` and the stroke are not taken into account.
+
+`isShape` checks whether a node is one of these elements, and works with `findAll`:
+
+```ts
+import * as som from "svg-model";
+// or: import { findAll, isShape } from "svg-model";
+
+const drawing = som.parse("<svg><g><rect/><path/></g><text>a</text></svg>");
+som.findAll(drawing, som.isShape).map((shape) => shape.name); // ["rect", "path"]
+```
 
 `shapeToPath` leaves the element alone. To turn the element itself into a `<path>`, use `replaceShapeWithPath`:
 

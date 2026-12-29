@@ -1,5 +1,6 @@
 export {
   getTransformMatrix,
+  isIdentityMatrix,
   invertMatrix,
   multiplyMatrix,
   transformPoint,

@@ -24,6 +24,23 @@ const matrix = (
 export const identity = (): SvgMatrix => matrix(1, 0, 0, 1, 0, 0);
 
 /**
+ * Checks whether a matrix is the identity, which leaves every point where it
+ * is.
+ *
+ * The numbers are compared exactly, so what is left of rounding counts: the
+ * matrix of `rotate(30) rotate(-30)` may differ from the identity by 10⁻¹⁶.
+ *
+ * @example
+ * ```ts
+ * isIdentityMatrix(getTransformMatrix(parseTransform("rotate(360)")!)); // true
+ * isIdentityMatrix(getTransformMatrix(parseTransform("scale(2)")!)); // false
+ * ```
+ */
+export function isIdentityMatrix({ a, b, c, d, e, f }: SvgMatrix): boolean {
+  return a === 1 && b === 0 && c === 0 && d === 1 && e === 0 && f === 0;
+}
+
+/**
  * The cosines and sines of the multiples of 90°, by quarter turn.
  */
 const rightAngles: readonly (readonly [number, number])[] = [

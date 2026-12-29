@@ -80,6 +80,11 @@ same(svg.getUniqueColors(icon), ["currentColor"]);
 same(svg.removeElement(icon, svg.findElement(icon, "path")), true);
 same(svg.stringify(icon), '<svg fill="currentColor"/>');
 
+same(svg.isShape(rect), true);
+same(svg.isClosedPath(path), true);
+same(svg.isIdentityMatrix(matrix), false);
+same(svg.isSameColor("red", "#f00"), true);
+
 svg.removeComments(document);
 same(svg.prefixIds(document, "x_"), true);
 same(svg.prefixClasses(document, "x_"), true);

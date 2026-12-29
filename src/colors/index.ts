@@ -19,5 +19,6 @@ export { normalizeColor } from "./normalize";
 export { extractColors } from "./extract";
 export { replaceColor } from "./replace";
 export { replaceAllColors } from "./replace-all";
+export { isSameColor } from "./same";
 export { getUniqueColors } from "./unique";
 export type { SvgColorProperty, SvgColorUse } from "./scan";

@@ -25,6 +25,7 @@ import {
   isComment,
   isText,
   isElement,
+  isShape,
   minifyAllColors,
   minifyPath,
   minifyAllPaths,
@@ -492,24 +493,13 @@ function checkPaths(input: string): string | undefined {
   return undefined;
 }
 
-const shapeNames = new Set([
-  "rect",
-  "circle",
-  "ellipse",
-  "line",
-  "polyline",
-  "polygon",
-  "path",
-]);
-
 /**
  * Returns a description of the first shape that does not convert to a path
  * that stringifyPath writes, or `undefined`.
  */
 function checkShapes(input: string): string | undefined {
   try {
-    for (const element of findAll(parse(input), isElement)) {
-      if (!shapeNames.has(element.name)) continue;
+    for (const element of findAll(parse(input), isShape)) {
       const path = shapeToPath(element);
       if (path === undefined) {
         const values = Object.values(element.attributes);

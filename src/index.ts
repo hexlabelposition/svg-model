@@ -75,6 +75,7 @@ export {
 export {
   extractColors,
   getUniqueColors,
+  isSameColor,
   minifyColor,
   minifyAllColors,
   normalizeColor,
@@ -152,6 +153,7 @@ export {
   type SvgRepairCode,
 } from "./parse";
 export {
+  isClosedPath,
   minifyPath,
   normalizePath,
   parsePath,
@@ -179,7 +181,12 @@ export {
   type SvgReference,
   type SvgReferences,
 } from "./references";
-export { replaceShapeWithPath, shapeToPath } from "./shapes";
+export {
+  isShape,
+  replaceShapeWithPath,
+  shapeToPath,
+  type SvgShape,
+} from "./shapes";
 export {
   getPresentationValue,
   isSvgAttributeName,
@@ -194,6 +201,7 @@ export { stringify, type StringifyOptions } from "./stringify";
 export {
   getTransformMatrix,
   invertMatrix,
+  isIdentityMatrix,
   minifyTransform,
   multiplyMatrix,
   parseTransform,

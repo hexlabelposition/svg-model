@@ -1,4 +1,4 @@
-import { getTransformMatrix } from "./matrix";
+import { getTransformMatrix, isIdentityMatrix } from "./matrix";
 import { stringifyTransform } from "./stringify";
 import type { SvgMatrix, SvgTransformFunction } from "./types";
 
@@ -76,9 +76,6 @@ const sameMatrix = (m: SvgMatrix, n: SvgMatrix): boolean =>
   m.e === n.e &&
   m.f === n.f;
 
-const isIdentity = (m: SvgMatrix): boolean =>
-  sameMatrix(m, { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 });
-
 /**
  * Lists that may write a matrix with fewer functions: one function, or a
  * translation and a scale. Each is used only if its matrix is exactly the
@@ -143,7 +140,9 @@ export function minifyTransform(
   // Checks the functions as `stringifyTransform` does.
   stringifyTransform(functions);
   const matrix = getTransformMatrix(functions);
-  const kept = functions.filter((fn) => !isIdentity(getTransformMatrix([fn])));
+  const kept = functions.filter(
+    (fn) => !isIdentityMatrix(getTransformMatrix([fn])),
+  );
   let shortest: string | undefined;
   for (const list of [kept, ...shorterLists(matrix)]) {
     if (!sameMatrix(getTransformMatrix(list), matrix)) continue;
