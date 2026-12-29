@@ -152,6 +152,64 @@ describe("createSprite", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  test("keeps names that are not in the icon from meeting those of others", () => {
+    const styled = icon(
+      box,
+      style("@keyframes k{to{r:1}}.x{animation:k 1s}"),
+      element("path", { id: "g", class: "x" }),
+    );
+    const outside = icon(
+      { class: "a_x" },
+      style(".own{animation:a_k 1s ease}"),
+      element("path", { class: "own a_x page" }),
+      element("use", { href: "#a_g" }),
+      element("path", { fill: "url(#a_1_g)" }),
+    );
+    const expected = [
+      element("symbol", { id: "a", ...box }, [
+        style("@keyframes a_2_k{to{r:1}}.a_2_x{animation:a_2_k 1s}"),
+        element("path", { id: "a_2_g", class: "a_2_x" }),
+      ]),
+      element("symbol", { id: "b", class: "a_x" }, [
+        style(".b_own{animation:a_k 1s ease}"),
+        element("path", { class: "b_own a_x page" }),
+        element("use", { href: "#a_g" }),
+        element("path", { fill: "url(#a_1_g)" }),
+      ]),
+    ];
+    expect(symbols({ a: styled, b: outside })).toEqual(expected);
+    expect(symbols({ b: outside, a: styled })).toEqual(expected.reverse());
+  });
+
+  test("keeps a class without a rule from meeting one of its own icon", () => {
+    const one = icon(
+      {},
+      style(".x{fill:red}"),
+      element("path", { class: "x a_x" }),
+    );
+    expect(symbols({ a: one })).toEqual([
+      element("symbol", { id: "a" }, [
+        style(".a_1_x{fill:red}"),
+        element("path", { class: "a_1_x a_x" }),
+      ]),
+    ]);
+  });
+
+  test.each([element("use", { href: "#a" }), style("#a{fill:red}")])(
+    "throws for a reference to another icon: %j",
+    (node) => {
+      const icons = [
+        { id: "a", document: icon(box) },
+        { id: "b", document: icon(box, node) },
+      ];
+      expect(() => createSprite(icons)).toThrow(
+        /^The icon "b" cannot be in a sprite: it refers to the id "a"/,
+      );
+      // The id is not taken here.
+      expect(createSprite(icons.slice(1)).children).toHaveLength(1);
+    },
+  );
+
   test("keeps a namespace prefix", () => {
     const document: SvgDocument = {
       type: "document",
@@ -178,7 +236,7 @@ describe("createSprite", () => {
     "/* path{} */",
     "",
   ])("takes the style sheet %j", (sheet) => {
-    expect(symbols({ a: icon(box, style(sheet)) })).toHaveLength(1);
+    expect(symbols({ one: icon(box, style(sheet)) })).toHaveLength(1);
   });
 
   test.each([

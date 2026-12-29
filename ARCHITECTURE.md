@@ -557,6 +557,7 @@ The module works on elements, not on values, and only `fitViewBox` and `transfor
 ### Sprites
 
 - **Icons that cannot be isolated throw** rather than change others.
+- **Names that an icon does not define** stay as they are: a class that the page may style, or a link to an id elsewhere. The prefixes are chosen so that no name in the sprite becomes the same. An id of a symbol cannot change, so an icon that refers to one throws.
 - **A `transform`, `clip-path`, `mask` or `filter` on the root throws,** as it works on the box of the root in pixels of the page, and browsers show another picture on a symbol. One that a class of the root sets is not found.
 - **An array, not an object,** keeps the order of icons with keys such as `"123"`.
 - **When something in the icon refers to the id of its root,** a `<g>` around the content keeps it, since the symbol has the id of the icon.

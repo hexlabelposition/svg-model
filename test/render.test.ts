@@ -370,6 +370,29 @@ describe.skipIf(browser.document === undefined)(
       },
     );
 
+    test("draws an icon in a sprite without the styles of another", async () => {
+      const wrap = (content: string) =>
+        parse(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${content}</svg>`,
+        );
+      const plain = wrap('<path class="a_x" d="M10 10h80v80H10z"/>');
+      const sprite = createSprite([
+        {
+          id: "a",
+          document: wrap('<style>.x{fill:red}</style><path class="x"/>'),
+        },
+        { id: "b", document: plain },
+      ]);
+      getRoot(sprite).children.push(
+        createElement("use", { href: "#b", width: 128, height: 128 }),
+      );
+      const value = difference(
+        await draw(sized(plain)),
+        await draw(sized(sprite)),
+      );
+      expect(value).toBeLessThanOrEqual(1);
+    });
+
     test("draws the same shapes in one color", async () => {
       const wrap = (content: string) =>
         parse(

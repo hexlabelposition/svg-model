@@ -188,8 +188,22 @@ function scanNames(text: string): Names {
  */
 export function prefixClasses(parent: SvgParent, prefix: string): boolean {
   checkPrefix(prefix);
+  const found = findNames(parent);
+  if (found === undefined) return false;
+  insertPrefix(found.places, prefix);
+  return true;
+}
+
+/**
+ * Finds the places that `prefixClasses` changes and the names of classes and
+ * animations that it leaves, as no `<style>` here has them, or returns
+ * `undefined` when it could not change every name.
+ */
+export function findNames(
+  parent: SvgParent,
+): { places: Place[]; kept: ReadonlySet<string> } | undefined {
   const elements = listElements(parent);
-  if (hasUnknownReferences(parent, elements)) return false;
+  if (hasUnknownReferences(parent, elements)) return undefined;
 
   const names: (NamePosition & Place)[] = [];
   let unknownAnimations = false;
@@ -202,7 +216,7 @@ export function prefixClasses(parent: SvgParent, prefix: string): boolean {
           ? undefined
           : sheet.found.sort((a, b) => a.index - b.index);
       });
-      if (found === undefined) return false;
+      if (found === undefined) return undefined;
       names.push(...found);
     }
     const { style } = element.attributes;
@@ -225,12 +239,17 @@ export function prefixClasses(parent: SvgParent, prefix: string): boolean {
     (unknownAnimations ||
       [...rules].some((name) => animationKeywords.has(name.toLowerCase())))
   ) {
-    return false;
+    return undefined;
   }
 
-  const places: Place[] = names.filter(
-    ({ kind, name }) => kind !== "animation" || rules.has(name),
-  );
+  const places: Place[] = [];
+  const kept = new Set<string>();
+  for (const found of names) {
+    if (found.kind !== "animation" || rules.has(found.name)) places.push(found);
+    else if (!animationKeywords.has(found.name.toLowerCase())) {
+      kept.add(found.name);
+    }
+  }
   for (const element of elements) {
     const { attributes } = element;
     const animated = attributes.attributeName?.trim() === "class";
@@ -244,9 +263,9 @@ export function prefixClasses(parent: SvgParent, prefix: string): boolean {
       const words = attribute === "values" ? /[^\s;]+/g : /\S+/g;
       for (const { 0: name, index } of value.matchAll(words)) {
         if (classes.has(name)) places.push({ element, attribute, index });
+        else kept.add(name);
       }
     }
   }
-  insertPrefix(places, prefix);
-  return true;
+  return { places, kept };
 }

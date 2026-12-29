@@ -7,6 +7,7 @@ import {
 } from "../ast";
 import { getStyleProperty, removeStyleProperty } from "../attributes";
 import {
+  findKeptNames,
   findReferences,
   hasUnknownReferences,
   prefixClasses,
@@ -41,16 +42,20 @@ const rootOnly: ReadonlySet<string> = new Set([
 
 /**
  * Returns a prefix for the names in each icon, such as `home_`. No prefix is
- * the start of another or of an id of a symbol, so names cannot meet.
+ * the start of another, of an id of a symbol or of a name that stays as it is
+ * in some icon, so names cannot meet.
  */
-function choosePrefixes(ids: readonly string[]): string[] {
+function choosePrefixes(
+  ids: readonly string[],
+  kept: readonly string[],
+): string[] {
   // `-` does not work in the timing of animations, and a digit cannot start a
   // name, so these change.
   const bases = ids.map((id) => id.replace(/-/g, "_").replace(/^(?=\d)/, "_"));
   // Every prefix ends with `_`, so these are the starts that can matter.
   const starts = (name: string): string[] =>
     Array.from(name.matchAll(/_/g), ({ index }) => name.slice(0, index + 1));
-  const taken = new Set([...ids, ...bases].flatMap(starts));
+  const taken = new Set([...ids, ...bases, ...kept].flatMap(starts));
   const counts = new Map<string, number>();
   for (const base of bases) counts.set(base, (counts.get(base) ?? 0) + 1);
   const chosen = new Set<string>();
@@ -170,7 +175,8 @@ function toSymbol(document: SvgDocument, id: string): SvgElement {
  * size. Without a `viewBox`, the symbol gets one of that size. Ids, classes and
  * `@keyframes` get a prefix made of the id of the icon, as `prefixIds` and
  * `prefixClasses` add it, so that icons do not take each other's gradients and
- * styles.
+ * styles. A class without a rule in its icon stays, and no prefix makes one of
+ * another icon the same.
  *
  * Icons are not optimized; `optimizeDocument` can do that before. To put the
  * sprite into an HTML page, hide it with `width="0" height="0"` and
@@ -191,7 +197,9 @@ function toSymbol(document: SvgDocument, id: string): SvgElement {
  *   or linked, or a `<style>` with a selector that has no class or id, such as
  *   `path`, that selects the root, as `svg` does, or that `prefixIds` or
  *   `prefixClasses` cannot read, or with a `transform`, `clip-path`, `mask` or
- *   `filter` on the root, which work in pixels of the page there. The message has the id of the icon.
+ *   `filter` on the root, which work in pixels of the page there, or with a
+ *   reference to an id that only a symbol of the sprite has. The message has
+ *   the id of the icon.
  */
 export function createSprite(icons: readonly SvgSpriteIcon[]): SvgDocument {
   const seen = new Set<string>();
@@ -204,7 +212,11 @@ export function createSprite(icons: readonly SvgSpriteIcon[]): SvgDocument {
     }
     seen.add(id);
   }
-  const prefixes = choosePrefixes(icons.map(({ id }) => id));
+  const kept = icons.map(({ document }) => findKeptNames(document));
+  const prefixes = choosePrefixes(
+    icons.map(({ id }) => id),
+    kept.flatMap(({ ids, classes }) => [...ids, ...classes]),
+  );
   const symbols = icons.map(({ id, document }, index) => {
     const icon = clone(document);
     if (!hasSvgRoot(icon)) {
@@ -212,7 +224,12 @@ export function createSprite(icons: readonly SvgSpriteIcon[]): SvgDocument {
         `The root of the icon ${JSON.stringify(id)} is not an <svg>, but <${getRoot(icon).name}>`,
       );
     }
-    const problem = isolate(icon, prefixes[index] ?? "");
+    const taken = [...(kept[index]?.ids ?? [])].find((name) => seen.has(name));
+    const problem =
+      isolate(icon, prefixes[index] ?? "") ??
+      (taken === undefined
+        ? undefined
+        : `it refers to the id ${JSON.stringify(taken)}, which is not in it, but is the id of an icon`);
     if (problem !== undefined) {
       throw new Error(
         `The icon ${JSON.stringify(id)} cannot be in a sprite: ${problem}`,
@@ -236,8 +253,9 @@ export function createSprite(icons: readonly SvgSpriteIcon[]): SvgDocument {
 /**
  * Checks whether {@link createSprite} takes an icon, without changing it:
  * whether its root is an `<svg>`, and nothing in it would change other icons or
- * lose its own styles in a sprite. Whether the id for it is valid is not
- * checked.
+ * lose its own styles in a sprite. Its id and the other icons are not known
+ * here, so whether the id is valid, and whether the icon refers to that of
+ * another, is not checked.
  *
  * To tell why an icon cannot be in a sprite, call `createSprite` with it alone
  * and read the message of the error.
