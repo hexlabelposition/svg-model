@@ -14,7 +14,7 @@ import {
   prefixIds,
   selectsGlobally,
 } from "../references";
-import { readSize } from "../shapes";
+import { sizeAsViewBox } from "../shapes";
 
 /** An icon for `createSprite`. */
 export interface SvgSpriteIcon {
@@ -126,16 +126,8 @@ function toSymbol(document: SvgDocument, id: string): SvgElement {
   const root = getRoot(document);
   const attributes: Record<string, string> = { id };
   if (root.attributes.viewBox === undefined) {
-    const width = readSize(root, "width");
-    const height = readSize(root, "height");
-    if (
-      typeof width === "number" &&
-      typeof height === "number" &&
-      width > 0 &&
-      height > 0
-    ) {
-      attributes.viewBox = `0 0 ${String(width)} ${String(height)}`;
-    }
+    const viewBox = sizeAsViewBox(root);
+    if (viewBox !== undefined) attributes.viewBox = viewBox;
   }
   const old = root.attributes.id;
   const isReferenced =

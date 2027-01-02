@@ -86,3 +86,19 @@ export function readPosition(
   const value = readSize(element, name);
   return value === "auto" ? undefined : value;
 }
+
+/**
+ * Returns the `viewBox` that shows an `<svg>` without one as it is, from its
+ * `width` and `height`, or `undefined` if they are not both positive lengths
+ * that can be computed.
+ */
+export function sizeAsViewBox(svg: SvgElement): string | undefined {
+  const width = readSize(svg, "width");
+  const height = readSize(svg, "height");
+  return typeof width === "number" &&
+    typeof height === "number" &&
+    width > 0 &&
+    height > 0
+    ? `0 0 ${String(width)} ${String(height)}`
+    : undefined;
+}

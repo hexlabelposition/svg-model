@@ -122,6 +122,7 @@ export {
   getElementBounds,
   getElementMatrix,
   hasAnimations,
+  removeRootDimensions,
   transformElement,
   type ElementBoundsOptions,
   type FitViewBoxOptions,

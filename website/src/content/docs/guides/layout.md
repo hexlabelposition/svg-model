@@ -154,3 +154,31 @@ It returns `false` and changes nothing when that might spoil the drawing:
 - there are markers, filters, animations or a `<script>`;
 - a length is relative to the `viewBox`, such as `50%`;
 - `preserveAspectRatio` is `none` or `slice`.
+
+## Let the page set the size
+
+`removeRootDimensions` removes `width` and `height` from the root, for icons that take their size from the page. A document without a `viewBox` gets one of the old size, so that it scales:
+
+```ts
+import * as som from "svg-model";
+// or: import { removeRootDimensions } from "svg-model";
+
+const fixed = som.parse(
+  '<svg width="24" height="24"><path d="M4 4h16v16z"/></svg>',
+);
+
+som.removeRootDimensions(fixed); // true
+som.stringify(fixed);
+// <svg viewBox="0 0 24 24"><path d="M4 4h16v16z"/></svg>
+```
+
+- **The empty space stays,** unlike with `fitViewBox`, so icons of one set stay aligned.
+- **Set a size on the page,** such as `width: 1em` in CSS. Without one, an SVG takes all the width it gets.
+- **The proportions** become those of the `viewBox`, if the old size had others.
+
+It returns `false` and changes nothing when the result might look different:
+
+- there is no `viewBox`, and the size is missing or relative, such as `100%`;
+- the `viewBox` is not valid, or its width or height is 0;
+- `preserveAspectRatio` is `none` or `slice`;
+- a `<style>` sets a `width` or `height` on any element, or loads another style sheet.

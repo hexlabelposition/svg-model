@@ -71,6 +71,10 @@ same(svg.replaceShapeWithPath(dot), true);
 same(svg.stringify(dot), '<path d="M0 0 L1 0"/>');
 
 same(svg.transformElement(dot, "scale(2)"), true);
+same(
+  svg.removeRootDimensions(svg.parse('<svg width="24" height="24"/>')),
+  true,
+);
 same(dot.attributes.transform, "scale(2)");
 
 const icon = svg.parse('<svg><path d="M0 0h1v1z"/></svg>');

@@ -12,6 +12,7 @@ import {
   removeInvisibleElements,
   removeMetadata,
   removeRedundantAttributes,
+  removeRootDimensions,
   removeUnusedIds,
   prefixClasses,
   prefixIds,
@@ -437,6 +438,28 @@ describe.skipIf(browser.document === undefined)(
           await draw(sized(wrap(expected))),
         );
         expect(value, before).toBeLessThanOrEqual(1);
+      }
+    });
+
+    test("draws the same without the size of the root", async () => {
+      const content =
+        '<path fill="red" d="M4 4h16v9z"/><rect x="50%" y="75%" width="25%" height="4" fill="blue"/>';
+      const wrap = (attributes: string) =>
+        `<svg xmlns="http://www.w3.org/2000/svg" ${attributes}>${content}</svg>`;
+      const expected = await draw(wrap('width="24" height="24"'));
+      for (const size of [
+        'width="24" height="24"',
+        'width="18pt" height=".25in"',
+        // An image takes no size from `style`, which only works in a page, so
+        // this one is not the same as an image before.
+        'style="width:24px;height:24px"',
+        'width="48" height="48" viewBox="0 0 24 24"',
+      ]) {
+        const document = parse(wrap(size));
+        expect(removeRootDimensions(document)).toBe(true);
+        // At another size, which only a viewBox scales the drawing to.
+        const value = difference(await draw(sized(document)), expected);
+        expect(value, size).toBeLessThanOrEqual(1);
       }
     });
 

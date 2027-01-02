@@ -1,4 +1,5 @@
 export { hasAnimations } from "./animations";
+export { removeRootDimensions } from "./dimensions";
 export { fitViewBox, type FitViewBoxOptions } from "./fit";
 export {
   getAllElementBounds,

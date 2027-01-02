@@ -494,7 +494,7 @@ A cubic curve cannot draw an ellipse, so arcs are approximated by a curve for ea
 
 ### Layout
 
-The module works on elements, not on values, and only `fitViewBox` and `transformElement` change them. When a document does not tell the answer, the result is `undefined` rather than a guess.
+The module works on elements, not on values, and only `fitViewBox`, `removeRootDimensions` and `transformElement` change them. When a document does not tell the answer, the result is `undefined` rather than a guess.
 
 #### Element matrices
 
@@ -545,6 +545,13 @@ The module works on elements, not on values, and only `fitViewBox` and `transfor
 
 - **It only trims.** What was cut at the edge of the old `viewBox` stays out of sight. A page shows free space beside a `viewBox` of other proportions, where such a part would appear, so on an axis where the drawing is cut, the `viewBox` keeps the old proportions or wider ones and may leave some empty space. This holds when the drawing is shown in the proportions of the old `viewBox`.
 - **`true` when it fits**, also when it did before, so `false` always means that it could not tell.
+
+#### Remove the size
+
+- **Not a pass of the preset.** Without a size, an image fills the width it gets, so the picture on a page changes. Whether that is wanted only the caller knows.
+- **Any `width` or `height` in a `<style>` stops it,** as selectors are not matched, and one that selects the root would keep the size.
+- **`none` and `slice` stop it too,** since with them the drawing itself depends on the proportions of the size. With `meet`, only free space around it does.
+- **The `viewBox` of a size** is computed as `createSprite` does it: a size in `style` wins over the attributes, as in a page. Chromium and Firefox ignore it in an `<img>`, and show such a file without a `viewBox` as 300 × 150 with the drawing in a corner.
 
 ### References
 
