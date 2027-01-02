@@ -104,6 +104,7 @@ export {
   getPathLength,
   getPathPointAtLength,
   measurePath,
+  measurePathSegments,
   pathToCubics,
   simplifyPath,
   transformPath,
@@ -111,6 +112,7 @@ export {
   type SvgCubicPathSegment,
   type SvgPathMeasure,
   type SvgPathPoint,
+  type SvgPathSegmentMeasure,
 } from "./geometry";
 export {
   fitViewBox,

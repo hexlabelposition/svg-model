@@ -133,6 +133,24 @@ measure.getPointAtLength(5); // { x: 5, y: 0, angle: 0 }
 
 The measure does not follow later changes of the path.
 
+`measurePathSegments` gives the length of each segment, and the distances along the path at which it starts and ends:
+
+```ts
+import * as som from "svg-model";
+// or: import { measurePathSegments } from "svg-model";
+
+const segments = som.measurePathSegments(som.parsePath("M0 0 H3 V4 Z")!);
+segments.map(({ length }) => length); // [0, 3, 4, 5]
+segments[2];
+// { segment: { type: "L", x: 3, y: 4 }, start: 3, end: 7, length: 4 }
+
+// The segment 5 units along:
+segments.findIndex(({ end }) => end >= 5); // 2
+```
+
+- **One item for each segment** of the path, in the same order, with the segment as `normalizePath` writes it.
+- **`M` has the length 0,** and `Z` that of the line back to the start of the subpath.
+
 ## Convert to cubic curves
 
 `pathToCubics` draws a path with cubic curves only, for morphing, a canvas or a font. Arcs are approximated to within 0.03% of the radius:

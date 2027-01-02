@@ -54,6 +54,7 @@ same(
 );
 same(svg.splitPathIntoSubpaths([...path, ...path]).length, 2);
 same(svg.measurePath(path).getPointAtLength(13), { x: 10, y: 3, angle: 90 });
+same(svg.measurePathSegments(path).at(-1)?.end, 32);
 const matrix = svg.getTransformMatrix(svg.parseTransform("translate(1 2)"));
 same(
   svg.minifyPath(svg.transformPath(path, matrix)),

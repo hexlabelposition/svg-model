@@ -460,6 +460,8 @@ The module works with colors where they are written, not with the color an eleme
 
 `measurePath` returns a snapshot rather than relying on a hidden cache by path object, which would go stale when the path is changed in place. 500 points on a path of 292 segments take 0.14 ms instead of 32 ms. For one point, `getPathPointAtLength` is enough: it stops at the segment that holds the distance.
 
+`measurePathSegments` is a function of its own rather than a field of that measure, so that it does not bring the search for points into a bundle. It keeps segments that draw nothing, so that an index in the result is also one in the path. How curves are divided to measure them is not in the result, since it may change.
+
 #### Converting to cubic curves
 
 A cubic curve cannot draw an ellipse, so arcs are approximated by a curve for each quarter turn or less. The largest distance is 0.027% of the radius, 0.003 units for a radius of 10, so there is no option for it.
