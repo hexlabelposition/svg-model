@@ -179,9 +179,11 @@ export {
 export {
   findReferences,
   hasScripts,
+  indexReferences,
   prefixClasses,
   prefixIds,
   type SvgReference,
+  type SvgReferenceIndex,
   type SvgReferences,
 } from "./references";
 export {

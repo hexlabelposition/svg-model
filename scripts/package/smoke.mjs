@@ -102,3 +102,4 @@ same(
   true,
 );
 same(svg.findReferences(document, "x_a").references.length, 1);
+same(svg.indexReferences(document).references.get("x_a")?.length, 1);

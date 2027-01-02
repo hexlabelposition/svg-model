@@ -1,5 +1,5 @@
 import type { SvgElement, SvgParent } from "../ast";
-import { scanIdReferences } from "./scan";
+import { scanIdReferences, type IdReference } from "./scan";
 
 /** A reference to an id, from `findReferences`. */
 export interface SvgReference {
@@ -24,6 +24,21 @@ export interface SvgReferences {
 }
 
 /**
+ * Adds a reference to the list of an id, unless the list has the same
+ * attribute or `<style>` already. Those of one value follow each other.
+ */
+export function addReference(
+  list: SvgReference[],
+  reference: IdReference,
+): void {
+  const { element } = reference;
+  const attribute = "attribute" in reference ? reference.attribute : undefined;
+  const last = list.at(-1);
+  if (last?.element === element && last.attribute === attribute) return;
+  list.push(attribute === undefined ? { element } : { element, attribute });
+}
+
+/**
  * Finds what refers to an id in a document or element, itself included: the
  * shapes that a gradient fills, the `<use>` of a symbol, the text that a mask
  * covers.
@@ -43,6 +58,8 @@ export interface SvgReferences {
  * another, the path is not one of the second gradient
  * (ARCHITECTURE.md#references).
  *
+ * Each call reads the whole document. For many ids, use {@link indexReferences}.
+ *
  * @example
  * ```ts
  * // <svg><linearGradient id="a"/><path fill="url(#a)"/></svg>
@@ -54,14 +71,7 @@ export function findReferences(parent: SvgParent, id: string): SvgReferences {
   const { references, complete } = scanIdReferences(parent);
   const found: SvgReference[] = [];
   for (const reference of references) {
-    if (!reference.ids.includes(id)) continue;
-    const { element } = reference;
-    const attribute =
-      "attribute" in reference ? reference.attribute : undefined;
-    // Those of one value follow each other.
-    const last = found.at(-1);
-    if (last?.element === element && last.attribute === attribute) continue;
-    found.push(attribute === undefined ? { element } : { element, attribute });
+    if (reference.ids.includes(id)) addReference(found, reference);
   }
   return { references: found, complete };
 }

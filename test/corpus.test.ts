@@ -47,6 +47,7 @@ import {
   removeInvisibleElements,
   removeUnusedIds,
   findReferences,
+  indexReferences,
   prefixClasses,
   prefixIds,
   removeUnusedNamespaces,
@@ -905,7 +906,8 @@ function checkPrefixed(input: string): string | undefined {
 /**
  * Returns a description of the first failed check of findReferences, or
  * `undefined` when it lists every attribute that `href` or `url(#…)` finds an
- * element with, and removeUnusedIds keeps the ids it lists references for.
+ * element with, removeUnusedIds keeps the ids it lists references for, and
+ * indexReferences has the same ids and references.
  */
 function checkReferences(input: string): string | undefined {
   try {
@@ -921,8 +923,22 @@ function checkReferences(input: string): string | undefined {
       findAll(kept, isElement).map(({ attributes }) => attributes.id),
     );
     const listed = new Set<string>();
+    const index = indexReferences(document);
+    expect(new Set(index.targets.keys())).toEqual(ids);
     for (const id of ids) {
       const { references, complete } = findReferences(document, id);
+      const indexed = index.references.get(id) ?? [];
+      if (
+        index.complete !== complete ||
+        indexed.length !== references.length ||
+        !indexed.every(
+          ({ element, attribute }, i) =>
+            element === references[i]?.element &&
+            attribute === references[i].attribute,
+        )
+      ) {
+        return `indexReferences differs for ${id}`;
+      }
       for (const { attribute } of references) {
         listed.add(`${attribute ?? "style"}: ${id}`);
       }

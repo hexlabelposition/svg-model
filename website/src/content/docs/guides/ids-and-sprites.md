@@ -29,6 +29,32 @@ complete; // true
 - **Only direct references.** If a path uses the gradient `b` and `b` links to `a`, only `b` refers to `a`.
 - **The id does not have to exist,** so you can look for broken references too.
 
+### All ids at once
+
+Each call of `findReferences` reads the whole document. For many ids, `indexReferences` lists all of them in one pass: `targets` has the elements with each id, and `references` what refers to it:
+
+```ts
+import * as som from "svg-model";
+// or: import { indexReferences } from "svg-model";
+
+const drawing = som.parse(
+  '<svg><mask id="a"/><mask id="b"/><path mask="url(#a)" fill="url(#c)"/></svg>',
+);
+const index = som.indexReferences(drawing);
+index.references.get("a")?.length; // 1
+
+// Not used:
+[...index.targets.keys()].filter((id) => !index.references.has(id)); // ["b"]
+
+// Missing:
+[...index.references.keys()].filter((id) => !index.targets.has(id)); // ["c"]
+```
+
+- **Check `complete`** here too: when it is `false`, an id without references may still be used. And a link from another file, such as `sprite.svg#home`, is never known.
+- **A missing id is not always a mistake.** A selector in a `<style>` may match nothing, and in an HTML page the element may be elsewhere.
+- **More than one element** in `targets` means that the id is repeated.
+- **The index** describes the document as it was, and does not follow later changes.
+
 ## Several SVGs on one page
 
 SVGs in one HTML page share their ids, so the gradient of one can end up in another. A prefix for each keeps them apart:

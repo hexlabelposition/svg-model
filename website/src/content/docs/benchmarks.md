@@ -126,8 +126,9 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `transformElement`           | 7.0          | 3.0         |
 | `hasAnimations`              | 3.9          | 1.5         |
 | **References**               |              |             |
-| `findReferences`             | 4.1          | 2.0         |
+| `findReferences`             | 4.2          | 2.0         |
 | `hasScripts`                 | 1.0          | 0.5         |
+| `indexReferences`            | 4.4          | 2.1         |
 | `prefixClasses`              | 5.8          | 2.6         |
 | `prefixIds`                  | 4.7          | 2.2         |
 | **Sprites**                  |              |             |
