@@ -38,6 +38,7 @@ The size of each export in a bundle that imports nothing else, from `bun run siz
 | `clone`                      | 0.5          | 0.2         |
 | `createElement`              | 0.3          | 0.3         |
 | `removeElement`              | 0.3          | 0.2         |
+| `removeElements`             | 0.5          | 0.3         |
 | `walk`                       | 0.2          | 0.2         |
 | `find`                       | 0.3          | 0.2         |
 | `findAll`                    | 0.3          | 0.2         |

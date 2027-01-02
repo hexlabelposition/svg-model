@@ -113,24 +113,23 @@ som.stringify(doc);
 
 Text on both sides of a removed element stays as two text nodes. They are written as one text, so `parse` reads back one node.
 
-Children are an array, so you can also change them as any other array, for example to put an element first with `unshift`. Since `removeElement` searches the tree each time, remove many elements from a large document in one walk:
+To remove many elements, pass a test to `removeElements`. It goes through the tree once, while `removeElement` searches it each time:
 
 ```ts
 import * as som from "svg-model";
-// or: import { walk } from "svg-model";
+// or: import { removeElements } from "svg-model";
 
 const drawing = som.parse(
   "<svg><metadata/><g><desc>a</desc><path/></g><desc>b</desc></svg>",
 );
 const unwanted = ["metadata", "desc"];
-som.walk(drawing, (node) => {
-  if (node.type !== "element") return;
-  node.children = node.children.filter(
-    (child) => child.type !== "element" || !unwanted.includes(child.name),
-  );
-});
+som.removeElements(drawing, ({ name }) => unwanted.includes(name)); // 3
 som.stringify(drawing); // <svg><g><path/></g></svg>
 ```
+
+It returns how many it removed, without counting what was inside of them, and never removes the root. The test gets the parent of the element too.
+
+Children are an array, so you can also change them as any other array, for example to put an element first with `unshift`.
 
 Attributes can be numbers, which are written as strings, and a string among the children becomes a text node:
 

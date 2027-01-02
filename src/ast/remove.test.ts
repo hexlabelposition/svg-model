@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { clone } from "./clone";
 import { createElement as element } from "./create";
-import { removeElement } from "./remove";
+import { removeElement, removeElements } from "./remove";
 import type { SvgDocument } from "./types";
 import { findAllElements } from "./walk";
 
@@ -55,5 +55,71 @@ describe("removeElement", () => {
     expect(removeElement(document, root)).toBe(false);
     expect(removeElement(root, root)).toBe(false);
     expect(document.children).toEqual([root]);
+  });
+});
+
+describe("removeElements", () => {
+  const isGroup = ({ name }: { name: string }) => name === "g";
+
+  test("removes elements at any depth and keeps other nodes", () => {
+    const group = element("g", {}, [element("path"), "a", element("desc")]);
+    const root = element("svg", {}, ["\n", element("desc"), "\n", group]);
+    const { children } = root;
+    expect(removeElements(root, ({ name }) => name === "desc")).toBe(2);
+    expect(root).toEqual(
+      element("svg", {}, [
+        "\n",
+        "\n",
+        element("g", {}, [element("path"), "a"]),
+      ]),
+    );
+    expect(root.children).toBe(children);
+  });
+
+  test("counts an element inside a removed one with it", () => {
+    const inner = element("g", {}, [element("g"), element("path")]);
+    const outer = element("g", {}, [inner]);
+    const root = element("svg", {}, [outer, element("path"), element("g")]);
+    const tested: string[] = [];
+    const count = removeElements(root, (one) => {
+      tested.push(one.name);
+      return isGroup(one);
+    });
+    expect(count).toBe(2);
+    expect(tested).toEqual(["g", "path", "g"]);
+    expect(root).toEqual(element("svg", {}, [element("path")]));
+    // What is removed stays whole.
+    expect(outer.children).toEqual([inner]);
+    expect(inner.children).toHaveLength(2);
+  });
+
+  test("keeps the starting element and the root of a document", () => {
+    const root = element("g", {}, [element("g"), element("g")]);
+    const document: SvgDocument = { type: "document", children: [root] };
+    expect(removeElements(document, isGroup)).toBe(2);
+    expect(removeElements(root, isGroup)).toBe(0);
+    expect(document.children).toEqual([element("g")]);
+  });
+
+  test("calls the test with the parent, on the whole tree", () => {
+    const root = element("svg", {}, [element("a"), element("b")]);
+    const count = removeElements(
+      root,
+      (one, parent) => parent === root && parent.children.length === 2,
+    );
+    expect(count).toBe(2);
+    expect(root.children).toEqual([]);
+  });
+
+  test("changes nothing when the test throws", () => {
+    const root = element("svg", {}, [element("a"), element("b")]);
+    const copy = clone(root);
+    expect(() =>
+      removeElements(root, ({ name }) => {
+        if (name === "b") throw new Error("b");
+        return true;
+      }),
+    ).toThrow("b");
+    expect(root).toEqual(copy);
   });
 });

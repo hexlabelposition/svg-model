@@ -79,6 +79,10 @@ same(svg.getRoot(icon).attributes.fill, "currentColor");
 same(svg.getUniqueColors(icon), ["currentColor"]);
 
 same(svg.removeElement(icon, svg.findElement(icon, "path")), true);
+same(
+  svg.removeElements(icon, () => false),
+  0,
+);
 same(svg.stringify(icon), '<svg fill="currentColor"/>');
 
 same(svg.isShape(rect), true);

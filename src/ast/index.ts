@@ -24,7 +24,7 @@ export {
   isInstruction,
   isText,
 } from "./guards";
-export { removeElement } from "./remove";
+export { removeElement, removeElements } from "./remove";
 export { getRoot } from "./root";
 export { find, findAll, findAllElements, findElement, walk } from "./walk";
 // For other modules; not part of the package API.

@@ -155,7 +155,7 @@ A name tells what a function works on and whether it changes it, so that two fun
 - **The input is in the name** where the verb alone does not tell it: `getPathBounds` takes path data, `getElementBounds` an element, `optimizeDocument` a document.
 - **`parse…` reads a string, `stringify…` writes one,** and `minify…` of one value returns its shortest string.
 - **`get…` changes nothing.** `getNumber` reads an attribute of an element, `parseNumber` a string.
-- **`All` means everything in the tree,** where a function for one value or element exists too: `minifyPath` returns a string, `minifyAllPaths` changes every path of a document. The two never differ by a plural `s` alone.
+- **`All` means everything in the tree,** where a function for one value or element exists too: `minifyPath` returns a string, `minifyAllPaths` changes every path of a document. The two never differ by a plural `s` alone. The one exception is `removeElements`, since `removeAllElements` would read as removing every element; it takes a test where `removeElement` takes an element, so TypeScript finds a mix-up.
 - **`is…`, `has…` and `can…` return a boolean** and change nothing. Where a document may not tell the answer, there is no such function, since `false` would hide that.
 - **Plain words** rather than jargon: `applyTransformsToPaths`, not "bake".
 
@@ -327,7 +327,7 @@ Typed reads parse attribute values that are numbers, lengths and similar simple 
 
 ### Deferred
 
-- **Bulk operations across a tree** (rename, remove or set an attribute on every matching element) are not added: with `findAll` they are a one-line loop over plain objects, so a helper would only wrap plain access.
+- **Bulk operations across a tree** (rename, remove or set an attribute on every matching element) are not added: with `findAll` they are a one-line loop over plain objects, so a helper would only wrap plain access. Removing the elements themselves is the exception, `removeElements`: nodes do not link to their parents, so a loop of `removeElement` searches the tree for each one, and a fast version is easy to get wrong.
 
 ## Modules
 
