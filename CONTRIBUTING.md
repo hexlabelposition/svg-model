@@ -42,7 +42,7 @@ bun run check
 - Tests on Bun 1.2.23 and latest, and on Deno 2.
 - Tests in Chromium, Firefox and WebKit.
 - The documentation site is built and published to GitHub Pages by the website workflow, when a GitHub release is published, except a pre-release, or when it is run by hand.
-- Markdown formatting check, in the docs workflow. Changes to Markdown alone skip CI and run only this; changes to `LICENSE` alone run nothing.
+- Markdown formatting check and a test of the examples in the documentation, in the docs workflow. Changes to Markdown alone skip CI and run only this; changes to `LICENSE` alone run nothing.
 - The checks of the code are in `checks.yml`, which the CI and release workflows call. CI skips commits whose message starts with `chore: release v`: the release workflow checks them, and publishes only if the checks pass. A release commit pushed without its tag is not checked; run CI on it by hand.
 
 **Release:** pushing a signed `vX.Y.Z` tag that matches `package.json` runs the same checks as CI, builds the package in a job without publishing permissions, stages it on npm with trusted publishing (OIDC, no long-lived token, provenance attached) and then, in a job of its own that cannot publish to npm, creates a draft of the GitHub release with generated notes. A release or draft the tag already has is kept. A staged version becomes installable only after a maintainer approves it with 2FA; the trusted publisher may stage but not publish. Pre-release versions (`X.Y.Z-beta.N`) are staged under the `next` dist-tag. The workflow stops before building if the tag is lightweight or GitHub does not verify its signature. The tag, the approval and publishing the draft are the only manual steps; the package is built and tested in regular CI too, so packaging problems show up before a tag.
@@ -80,6 +80,7 @@ To release, check that CI on `main` is green: a pushed tag publishes, and an npm
 - Every change to `parse` or `stringify` keeps the round-trip property: `parse(stringify(parse(x)))` equals `parse(x)`.
 - Functions that measure or draw are compared with browsers on random input. What a test checks, its tolerance and where browsers differ are explained in the test, not in [ARCHITECTURE](ARCHITECTURE.md).
 - Every corpus file and every icon parses, round-trips and produces stable output.
+- The TypeScript examples in the README and on the documentation site compile, run and give the values in their comments (`test/docs-examples.test.ts`). An example that needs something from outside of its page, such as the DOM, is marked as `ts no-run`.
 - Third-party fixtures keep their licenses in `test/fixtures/licenses/` and are never shipped in the package.
 
 ## Dependency policy

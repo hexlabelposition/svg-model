@@ -1,8 +1,9 @@
 name: Docs
 
-# Checks Markdown formatting, which CI does not. Changes to documentation alone
-# skip CI and run only this. An update of Prettier, in bun.lock, may format
-# Markdown in another way, so it runs this too.
+# Checks Markdown formatting, which CI does not, and the examples in the
+# documentation, which CI checks too. Changes to documentation alone skip CI and
+# run only this. An update of Prettier, in bun.lock, may format Markdown in
+# another way, so it runs this too.
 on:
   push:
     branches: [main]
@@ -32,3 +33,21 @@ jobs:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
       - run: bun run docs:check
+
+  examples:
+    name: Check examples
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: bun install --frozen-lockfile
+      - run: bun run test:node test/docs-examples.test.ts
